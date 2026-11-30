@@ -113,20 +113,20 @@ tarkistuksen jälkeen.
 
 ```shell
 export AWS_REGION=eu-west-1
-TILI=$(aws sts get-caller-identity --query Account --output text)
-HOLVI=$(aws backup list-backup-vaults \
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+VAULT=$(aws backup list-backup-vaults \
   --query "BackupVaultList[?contains(BackupVaultName,'BackupsBackupVault')].BackupVaultName | [0]" --output text)
-KLUSTERI=$(aws rds describe-db-clusters \
+CLUSTER=$(aws rds describe-db-clusters \
   --query "DBClusters[?contains(DBClusterIdentifier,'-database-dbstack')].DBClusterIdentifier | [0]" --output text)
-KANTA=$(aws rds describe-db-clusters --db-cluster-identifier "$KLUSTERI" \
+DATABASE=$(aws rds describe-db-clusters --db-cluster-identifier "$CLUSTER" \
   --query 'DBClusters[0].DatabaseName' --output text)
-SALAISUUS=$(aws secretsmanager list-secrets \
+SECRET=$(aws secretsmanager list-secrets \
   --query "SecretList[?starts_with(Name,'DbStackSecret')].ARN | [0]" --output text)
-PISTE=$(aws backup list-recovery-points-by-backup-vault --backup-vault-name "$HOLVI" \
+RECOVERY_POINT=$(aws backup list-recovery-points-by-backup-vault --backup-vault-name "$VAULT" \
   --by-resource-type Aurora \
   --query 'reverse(sort_by(RecoveryPoints,&CreationDate))[0].RecoveryPointArn' --output text)
-TESTI=kitu-restore-test
-echo "$TILI $HOLVI $KLUSTERI $KANTA $PISTE"
+TEST_CLUSTER=kitu-restore-test
+echo "$ACCOUNT $VAULT $CLUSTER $DATABASE $RECOVERY_POINT"
 ```
 
 Tarkista tulosteesta, että tili on se, jossa aiot testata.
@@ -150,17 +150,17 @@ Palautuspisteen mukana on tallessa alkuperäisen klusterin asetukset (aliverkkor
 suojausryhmä, KMS-avain). Niistä vaihdetaan vain klusterin nimi.
 
 ```shell
-aws backup get-recovery-point-restore-metadata --backup-vault-name "$HOLVI" \
-  --recovery-point-arn "$PISTE" --query RestoreMetadata --output json |
-  jq --arg nimi "$TESTI" \
-    'del(.["aws:backup:request-id"], .["InformationalOnly:StorageEncrypted"]) | .DBClusterIdentifier=$nimi' \
+aws backup get-recovery-point-restore-metadata --backup-vault-name "$VAULT" \
+  --recovery-point-arn "$RECOVERY_POINT" --query RestoreMetadata --output json |
+  jq --arg name "$TEST_CLUSTER" \
+    'del(.["aws:backup:request-id"], .["InformationalOnly:StorageEncrypted"]) | .DBClusterIdentifier=$name' \
     > restore-metadata.json
 
-TYO=$(aws backup start-restore-job --recovery-point-arn "$PISTE" --resource-type Aurora \
-  --iam-role-arn "arn:aws:iam::$TILI:role/service-role/AWSBackupDefaultServiceRole" \
+JOB=$(aws backup start-restore-job --recovery-point-arn "$RECOVERY_POINT" --resource-type Aurora \
+  --iam-role-arn "arn:aws:iam::$ACCOUNT:role/service-role/AWSBackupDefaultServiceRole" \
   --metadata file://restore-metadata.json --query RestoreJobId --output text)
 
-aws backup describe-restore-job --restore-job-id "$TYO" --query '[Status,StatusMessage]' --output text
+aws backup describe-restore-job --restore-job-id "$JOB" --query '[Status,StatusMessage]' --output text
 ```
 
 Toista viimeistä komentoa, kunnes tila on `COMPLETED`. Valmistumisesta tulee ilmoitus myös
@@ -173,18 +173,18 @@ AWS Backup palauttaa Aurorasta pelkän klusterin: siinä ei ole yhtään instans
 palautustyö ei vielä todista mitään.
 
 ```shell
-aws rds modify-db-cluster --db-cluster-identifier "$TESTI" --apply-immediately \
+aws rds modify-db-cluster --db-cluster-identifier "$TEST_CLUSTER" --apply-immediately \
   --serverless-v2-scaling-configuration MinCapacity=0.5,MaxCapacity=2
-aws rds wait db-cluster-available --db-cluster-identifier "$TESTI"
+aws rds wait db-cluster-available --db-cluster-identifier "$TEST_CLUSTER"
 
-aws rds create-db-instance --db-instance-identifier "$TESTI-writer" \
-  --db-cluster-identifier "$TESTI" --engine aurora-postgresql \
+aws rds create-db-instance --db-instance-identifier "$TEST_CLUSTER-writer" \
+  --db-cluster-identifier "$TEST_CLUSTER" --engine aurora-postgresql \
   --db-instance-class db.serverless --no-publicly-accessible
-aws rds wait db-instance-available --db-instance-identifier "$TESTI-writer"
+aws rds wait db-instance-available --db-instance-identifier "$TEST_CLUSTER-writer"
 
-TESTI_ARN=$(aws rds describe-db-clusters --db-cluster-identifier "$TESTI" \
+TEST_CLUSTER_ARN=$(aws rds describe-db-clusters --db-cluster-identifier "$TEST_CLUSTER" \
   --query 'DBClusters[0].DBClusterArn' --output text)
-aws rds enable-http-endpoint --resource-arn "$TESTI_ARN"
+aws rds enable-http-endpoint --resource-arn "$TEST_CLUSTER_ARN"
 ```
 
 Data API avataan omalla `enable-http-endpoint`-komennollaan: `modify-db-cluster`in
@@ -197,17 +197,17 @@ Palautettu klusteri käyttää samoja tunnuksia kuin alkuperäinen, joten varsin
 salaisuus kelpaa sellaisenaan.
 
 ```shell
-KYSELY="select
+QUERY="select
   (select max(version::int) from flyway_schema_history where success) as flyway,
   (select count(*) from yki_suoritus) as yki,
-  (select max(last_modified) from yki_suoritus) as yki_viimeisin,
+  (select max(last_modified) from yki_suoritus) as yki_latest,
   (select count(*) from vkt_suoritus) as vkt,
   (select count(*) from koto_suoritus) as koto,
   (select count(*) from yki_arvioija) as arvioijat,
-  (select max(time_started) from scheduled_execution_logs) as viimeisin_ajo"
+  (select max(time_started) from scheduled_execution_logs) as latest_run"
 
-aws rds-data execute-statement --resource-arn "$TESTI_ARN" --secret-arn "$SALAISUUS" \
-  --database "$KANTA" --sql "$KYSELY" --format-records-as JSON \
+aws rds-data execute-statement --resource-arn "$TEST_CLUSTER_ARN" --secret-arn "$SECRET" \
+  --database "$DATABASE" --sql "$QUERY" --format-records-as JSON \
   --query formattedRecords --output text | jq .
 ```
 
@@ -217,31 +217,31 @@ Palautus on kunnossa, kun
 - `flyway` on sama kuin varsinaisessa klusterissa (tai se versio, joka oli käytössä tilannekuvan
   hetkellä),
 - rivimäärät ovat samaa luokkaa kuin varsinaisessa klusterissa ja
-- `viimeisin_ajo` on hieman ennen tilannekuvan ottohetkeä. Tietokannan ajat ovat UTC-aikaa.
+- `latest_run` on hieman ennen tilannekuvan ottohetkeä. Tietokannan ajat ovat UTC-aikaa.
 
 Tilannekuvan todellinen ottohetki ei ole palautuspisteen `CreationDate`, joka on varmuuskopiotyön
 ajastettu alkamisaika. Dev-tilin testissä tilannekuva oli otettu 2 h 23 min sen jälkeen.
 Todellisen hetken näkee näin:
 
 ```shell
-aws rds describe-db-cluster-snapshots --db-cluster-snapshot-identifier "${PISTE##*cluster-snapshot:}" \
+aws rds describe-db-cluster-snapshots --db-cluster-snapshot-identifier "${RECOVERY_POINT##*cluster-snapshot:}" \
   --query 'DBClusterSnapshots[0].SnapshotCreateTime' --output text
 ```
 
 **6. Poista väliaikainen klusteri**
 
 ```shell
-aws rds delete-db-instance --db-instance-identifier "$TESTI-writer" --skip-final-snapshot
-aws rds delete-db-cluster --db-cluster-identifier "$TESTI" --skip-final-snapshot \
+aws rds delete-db-instance --db-instance-identifier "$TEST_CLUSTER-writer" --skip-final-snapshot
+aws rds delete-db-cluster --db-cluster-identifier "$TEST_CLUSTER" --skip-final-snapshot \
   --delete-automated-backups
-aws rds wait db-cluster-deleted --db-cluster-identifier "$TESTI"
+aws rds wait db-cluster-deleted --db-cluster-identifier "$TEST_CLUSTER"
 
 aws rds describe-db-clusters --query 'DBClusters[].DBClusterIdentifier' --output text
 ```
 
 Viimeisen komennon tulosteessa saa olla enää vain varsinainen klusteri. Jos poisto hylätään
 poistosuojan vuoksi, poista suoja ensin testiklusterilta komennolla
-`aws rds modify-db-cluster --db-cluster-identifier "$TESTI" --no-deletion-protection --apply-immediately`.
+`aws rds modify-db-cluster --db-cluster-identifier "$TEST_CLUSTER" --no-deletion-protection --apply-immediately`.
 
 ## Päivittäiset eräajot
 
