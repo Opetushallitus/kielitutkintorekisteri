@@ -131,7 +131,10 @@ order (because of dependencies):
 10. **`Route53HealthChecks`** (region: `us-east-1`) — HTTPS check against the
     public domain; alarm wired to `usEastAlarmsStack.investigationActions`.
 11. **`Backups`** — AWS Backup plan that protects the Aurora cluster; backup-job
-    state changes go to the alarm SNS topic.
+    state changes go to the alarm SNS topic. The plan's selection role can only
+    take backups; a restore needs `AWSBackupDefaultServiceRole`. The restore
+    test runbook is in `docs/technical/yllapito.md` ("Varmuuskopion
+    palautustesti").
 12. **`KoskiAuditLogsIntegration`** — a CloudWatch Logs subscription filter on
     the audit log group → Lambda → SQS in the KOSKI account. The Lambda assumes
     a role (`kitu-sqs-sender`) that the KOSKI account creates with a matching
