@@ -341,7 +341,7 @@ service:
     const memoryAlarm = this.service.service
       .metricMemoryUtilization()
       .createAlarm(this, "MemoryUtilization", {
-        threshold: 50,
+        threshold: 90,
         evaluationPeriods: 1,
       })
     memoryAlarm.addAlarmAction(snsAction, ...props.investigationActions)

@@ -248,7 +248,11 @@ other CDK-provided Lambda, see _Stack lifecycle_.
   spans in the `ApplicationSignals` namespace.
 - Health check: 2 successful pings × 10s = 20s to healthy. Deployment drain
   timeout 5s.
-- Alarms attached: 5xx count ≥ 4 over the period; CPU > 50%; memory > 50%.
+- Alarms attached: 5xx count ≥ 4 over the period; CPU > 50%; memory ≥ 90%.
+  The memory threshold sits above the JVM heap cap on purpose: the heap may grow
+  to 75% of the task (`-XX:MaxRAMPercentage=75.0` in the `Dockerfile`) and the JVM
+  keeps what it has taken, so a lower threshold fires on every nightly
+  tehtäväpankki import that parses a package.
   All three trigger SNS, plus an investigation when `automaticInvestigations`
   is on for the env.
 - An S3 bucket for `tehtavapankki` (`kitu-bucket-<env>`) is created and the
