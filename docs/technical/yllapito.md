@@ -90,6 +90,159 @@ resurssit) tai Slack-/hälytysputkea.
   tahallisia — älä käytä ohitettuja numeroita uudelleen.
 - Skeeman dokumentaatio generoidaan SchemaSpy-työkalulla `build_docs`-vaiheessa (`docs/build.sh`).
 
+### Varmuuskopiot
+
+Tietokannasta on jokaisessa ympäristössä kaksi toisistaan riippumatonta varmuuskopiota:
+
+- **AWS Backup** (`infra/lib/backups-stack.ts`) ottaa Aurora-klusterista päivittäisen, viikoittaisen
+  ja kuukausittaisen tilannekuvan ja säilyttää niitä viisi vuotta.
+- **Auroran omat automaattiset varmuuskopiot** mahdollistavat palautuksen mihin tahansa hetkeen,
+  mutta vain vuorokauden ajalta.
+
+### Varmuuskopion palautustesti
+
+Testi palauttaa AWS Backupin uusimman palautuspisteen **uuteen, väliaikaiseen klusteriin**
+varsinaisen klusterin rinnalle, tarkistaa datan kyselyillä ja poistaa klusterin. Varsinaiseen
+klusteriin ei kosketa, eikä sovellus huomaa testiä. Ohje on ajettu Dev-tilillä 30.11.2026.
+
+Komennot ajetaan kohdetilin AWS CloudShellissa (tai paikallisesti kyseisen tilin profiililla).
+Tuotannossa väliaikainen klusteri sisältää tuotannon henkilötiedot, joten se poistetaan heti
+tarkistuksen jälkeen.
+
+**1. Hae lähtötiedot**
+
+```shell
+export AWS_REGION=eu-west-1
+TILI=$(aws sts get-caller-identity --query Account --output text)
+HOLVI=$(aws backup list-backup-vaults \
+  --query "BackupVaultList[?contains(BackupVaultName,'BackupsBackupVault')].BackupVaultName | [0]" --output text)
+KLUSTERI=$(aws rds describe-db-clusters \
+  --query "DBClusters[?contains(DBClusterIdentifier,'-database-dbstack')].DBClusterIdentifier | [0]" --output text)
+KANTA=$(aws rds describe-db-clusters --db-cluster-identifier "$KLUSTERI" \
+  --query 'DBClusters[0].DatabaseName' --output text)
+SALAISUUS=$(aws secretsmanager list-secrets \
+  --query "SecretList[?starts_with(Name,'DbStackSecret')].ARN | [0]" --output text)
+PISTE=$(aws backup list-recovery-points-by-backup-vault --backup-vault-name "$HOLVI" \
+  --by-resource-type Aurora \
+  --query 'reverse(sort_by(RecoveryPoints,&CreationDate))[0].RecoveryPointArn' --output text)
+TESTI=kitu-restore-test
+echo "$TILI $HOLVI $KLUSTERI $KANTA $PISTE"
+```
+
+Tarkista tulosteesta, että tili on se, jossa aiot testata.
+
+**2. Varmista palautusrooli**
+
+Varmuuskopiosuunnitelman oma rooli saa vain ottaa varmuuskopioita. Palautukseen tarvitaan rooli,
+jolla on `AWSBackupServiceRolePolicyForRestores`:
+
+```shell
+aws iam list-attached-role-policies --role-name AWSBackupDefaultServiceRole \
+  --query 'AttachedPolicies[].PolicyName' --output text
+```
+
+Jos roolia ei ole, AWS Backup -konsoli luo sen, kun palautuksen aloittaa konsolista ja valitsee
+roolikohtaan "Default role". Sen jälkeen voi jatkaa tästä ohjeesta.
+
+**3. Käynnistä palautus**
+
+Palautuspisteen mukana on tallessa alkuperäisen klusterin asetukset (aliverkkoryhmä,
+suojausryhmä, KMS-avain). Niistä vaihdetaan vain klusterin nimi.
+
+```shell
+aws backup get-recovery-point-restore-metadata --backup-vault-name "$HOLVI" \
+  --recovery-point-arn "$PISTE" --query RestoreMetadata --output json |
+  jq --arg nimi "$TESTI" \
+    'del(.["aws:backup:request-id"], .["InformationalOnly:StorageEncrypted"]) | .DBClusterIdentifier=$nimi' \
+    > restore-metadata.json
+
+TYO=$(aws backup start-restore-job --recovery-point-arn "$PISTE" --resource-type Aurora \
+  --iam-role-arn "arn:aws:iam::$TILI:role/service-role/AWSBackupDefaultServiceRole" \
+  --metadata file://restore-metadata.json --query RestoreJobId --output text)
+
+aws backup describe-restore-job --restore-job-id "$TYO" --query '[Status,StatusMessage]' --output text
+```
+
+Toista viimeistä komentoa, kunnes tila on `COMPLETED`. Valmistumisesta tulee ilmoitus myös
+hälytyskanavalle.
+
+**4. Lisää klusteriin instanssi ja avaa Data API**
+
+AWS Backup palauttaa Aurorasta pelkän klusterin: siinä ei ole yhtään instanssia, ei Serverless v2
+-kapasiteettirajoja eikä Data APIa. Ilman instanssia dataa ei voi lukea, joten pelkkä onnistunut
+palautustyö ei vielä todista mitään.
+
+```shell
+aws rds modify-db-cluster --db-cluster-identifier "$TESTI" --apply-immediately \
+  --serverless-v2-scaling-configuration MinCapacity=0.5,MaxCapacity=2
+aws rds wait db-cluster-available --db-cluster-identifier "$TESTI"
+
+aws rds create-db-instance --db-instance-identifier "$TESTI-writer" \
+  --db-cluster-identifier "$TESTI" --engine aurora-postgresql \
+  --db-instance-class db.serverless --no-publicly-accessible
+aws rds wait db-instance-available --db-instance-identifier "$TESTI-writer"
+
+TESTI_ARN=$(aws rds describe-db-clusters --db-cluster-identifier "$TESTI" \
+  --query 'DBClusters[0].DBClusterArn' --output text)
+aws rds enable-http-endpoint --resource-arn "$TESTI_ARN"
+```
+
+Data API avataan omalla `enable-http-endpoint`-komennollaan: `modify-db-cluster`in
+`--enable-http-endpoint`-valitsin ei tee Serverless v2 -klusterille mitään eikä anna virhettä.
+Avaaminen kestää noin minuutin, ja siihen asti kyselyt vastaavat `HttpEndpointNotEnabledException`.
+
+**5. Tarkista data**
+
+Palautettu klusteri käyttää samoja tunnuksia kuin alkuperäinen, joten varsinaisen klusterin
+salaisuus kelpaa sellaisenaan.
+
+```shell
+KYSELY="select
+  (select max(version::int) from flyway_schema_history where success) as flyway,
+  (select count(*) from yki_suoritus) as yki,
+  (select max(last_modified) from yki_suoritus) as yki_viimeisin,
+  (select count(*) from vkt_suoritus) as vkt,
+  (select count(*) from koto_suoritus) as koto,
+  (select count(*) from yki_arvioija) as arvioijat,
+  (select max(time_started) from scheduled_execution_logs) as viimeisin_ajo"
+
+aws rds-data execute-statement --resource-arn "$TESTI_ARN" --secret-arn "$SALAISUUS" \
+  --database "$KANTA" --sql "$KYSELY" --format-records-as JSON \
+  --query formattedRecords --output text | jq .
+```
+
+Aja sama kysely vertailuksi varsinaiseen klusteriin vaihtamalla `--resource-arn`iin sen ARN.
+Palautus on kunnossa, kun
+
+- `flyway` on sama kuin varsinaisessa klusterissa (tai se versio, joka oli käytössä tilannekuvan
+  hetkellä),
+- rivimäärät ovat samaa luokkaa kuin varsinaisessa klusterissa ja
+- `viimeisin_ajo` on hieman ennen tilannekuvan ottohetkeä. Tietokannan ajat ovat UTC-aikaa.
+
+Tilannekuvan todellinen ottohetki ei ole palautuspisteen `CreationDate`, joka on varmuuskopiotyön
+ajastettu alkamisaika. Dev-tilin testissä tilannekuva oli otettu 2 h 23 min sen jälkeen.
+Todellisen hetken näkee näin:
+
+```shell
+aws rds describe-db-cluster-snapshots --db-cluster-snapshot-identifier "${PISTE##*cluster-snapshot:}" \
+  --query 'DBClusterSnapshots[0].SnapshotCreateTime' --output text
+```
+
+**6. Poista väliaikainen klusteri**
+
+```shell
+aws rds delete-db-instance --db-instance-identifier "$TESTI-writer" --skip-final-snapshot
+aws rds delete-db-cluster --db-cluster-identifier "$TESTI" --skip-final-snapshot \
+  --delete-automated-backups
+aws rds wait db-cluster-deleted --db-cluster-identifier "$TESTI"
+
+aws rds describe-db-clusters --query 'DBClusters[].DBClusterIdentifier' --output text
+```
+
+Viimeisen komennon tulosteessa saa olla enää vain varsinainen klusteri. Jos poisto hylätään
+poistosuojan vuoksi, poista suoja ensin testiklusterilta komennolla
+`aws rds modify-db-cluster --db-cluster-identifier "$TESTI" --no-deletion-protection --apply-immediately`.
+
 ## Päivittäiset eräajot
 
 Ks. [Eräajot](../db-scheduler).
