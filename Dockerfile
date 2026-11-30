@@ -34,4 +34,7 @@ COPY --from=backend-builder --chown=10001:10001 /kitu/server/target/kitu-0.0.1-S
 
 USER 10001
 
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "kitu-0.0.1-SNAPSHOT.jar"]
+# G1 palauttaa keon käyttöjärjestelmälle vain roskienkeruun yhteydessä, ja
+# hiljaisella palvelulla keruiden väli on kymmeniä minuutteja. Jaksollinen
+# keruu käynnistyy, kun edellisestä keruusta on kulunut 5 minuuttia.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-XX:G1PeriodicGCInterval=300000", "-jar", "kitu-0.0.1-SNAPSHOT.jar"]
