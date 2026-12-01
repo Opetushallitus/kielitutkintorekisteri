@@ -20,7 +20,7 @@ so the series dropped two parts it used to have (Ilkka, 24.11.2026):
 2. **Sanasto** — term / meaning / name in code
 3. **Elinkaari** — what happens to the data, as tables of "tilanne → mitä tapahtuu"
 4. **Tekninen yleiskuva** — packages, tables, external interfaces, views, eräajot, rights and secrets
-5. **Ansat ja päätökset** — each item **Sääntö / Miksi only**
+5. **Ansat ja päätökset** — each item **Sääntö / Miksi**, plus **Miten** when the maintainer needs steps to follow (e.g. deleting an orphan stack in the AWS console)
 6. **Ylläpito** — where to look, typical support requests, manual operations
 7. **Kokeile itse** — the demo
 8. **Lisälukemista** — docs and a table of tests to read; not covered in the session
