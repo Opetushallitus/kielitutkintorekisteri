@@ -273,7 +273,7 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi, sekä tarvittaessa,
   Varmista lopuksi viikkotarkistuksella, ettei tileille jäänyt orpoja stackeja: GitHub → Actions →
   `AWS audit` → Run workflow.
 
-### Lambda-runtimea ei kiinnitetä
+### Lambda-runtimen versiota ei ole fiksattu
 
 - **Sääntö:** Lambda-funktiot käyttävät arvoa `Runtime.NODEJS_LATEST`. Älä vaihda sitä kiinteään
   versioon.
@@ -318,51 +318,11 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi, sekä tarvittaessa,
 - **Miten:** kun lisäät ketjuun työn, kopioi ehto edelliseltä työltä:
   `if: ${{ !cancelled() && needs.<edellinen>.result == 'success' }}`.
 
-### `needs`-viittauksen kohde on oltava `needs`-listalla
-
-- **Sääntö:** kun työn ehto viittaa toiseen työhön (`needs.<työ>`), lisää se työn `needs`-listalle
-  ja aja `./scripts/check-workflows.sh`.
-- **Miksi:** GitHub ei pidä puuttuvaa työtä virheenä, vaan viittaus on tyhjä ja ehto jää
-  toteutumatta. `actionlint` huomaa tämän.
-
-### `merge_group`-käynnistin ja Renovaten `platformAutomerge` pysyvät
-
-- **Sääntö:** älä poista `build.yml`-tiedostosta käynnistintä `merge_group` äläkä
-  Renovaten asetuksista arvoa `platformAutomerge: true`.
-- **Miksi:** ilman käynnistintä pakolliset tarkistukset eivät raportoi jonossa, eikä mikään pääse
-  mainiin. Ilman jälkimmäistä Renovate yrittää yhdistää PR:n ohi jonon, ja GitHub hylkää sen.
-- **Miten:** kun muutat `build.yml`-tiedoston `on:`-lohkoa tai töiden nimiä, seuraa oman PR:si
-  kulku jonon läpi. Pakollisten tarkistusten nimet ovat rulesetissä `Main` (GitHub → Settings →
-  Rules → Rulesets), ja työn nimen muutos on tehtävä myös sinne.
-
-### Diff-työllä ei ole GitHub-ympäristöä
-
-- **Sääntö:** älä lisää `_deploy-env.yml`-tiedoston `diff`-työlle `environment`-asetusta äläkä
-  siirrä sitä `deploy`-työn `concurrency`-ryhmään.
-- **Miksi:** ympäristö antaisi PR:n koodille deploy-roolin. Yhteisessä ryhmässä uusi diff voisi
-  perua käynnissä olevan deployn.
-
-### OIDC trust policy on täsmällinen
-
-- **Sääntö:** roolien trust policyissa on tarkat arvot, ja ympäristön nimi kirjoitetaan kuten
-  workflow-tiedostossa (`Dev`, ei `dev`). Älä väljennä ehtoja jokerimerkeillä.
-- **Miksi:** vertailu erottaa isot ja pienet kirjaimet. Putki päivittää trust policyn roolilla
-  itsellään, joten virhe näkyy vasta seuraavassa ajossa, jolloin putki ei enää pääse tilille.
-- **Miten:** jos putki ei enää pääse tilille (`AssumeRoleWithWebIdentity` epäonnistuu), korjaa
-  koodi ja deployaa stack omalta koneelta tilin ylläpitäjän profiililla:
-  `cd infra && TAG=$(git rev-parse main) AWS_PROFILE=oph-ktr-dev npx cdk deploy --exclusively 'Dev/GithubActions'`.
-
-### Route53 hosted zone ei kuulu CDK-appiin
-
-- **Sääntö:** älä siirrä ympäristön Route53 hosted zonea CDK:n hallintaan.
-- **Miksi:** CDK ei voi poistaa resurssia, jota se ei omista. `Dns`-stack ja Service-stack vain
-  hakevat hosted zonen nimellä.
-
 ### Tuotannon vikasietoisuudesta ei säästetä
 
 - **Sääntö:** tuotannon tietokannan reader-instanssi ja kolme NAT gatewayta pysyvät.
 - **Miksi:** untuvalla ja QA:lla kustannuksia on karsittu, koska niiden ei tarvitse kestää
-  availability zonen menetystä. Tuotannossa saatavuus menee säästön edelle.
+  availability zonen menetystä. Tuotannossa saatavuus menee rahan säästön edelle.
 
 ### `infra/README.md` päivitetään samassa commitissa
 
@@ -462,63 +422,6 @@ diff /tmp/cdk-ennen/assembly-Dev/DevService*.template.json /tmp/cdk-jalkeen/asse
 Muutos näkyy kolmessa templatessa, jokaisen ympäristön Service-stackissa, ja ero on yksi rivi:
 `"Memory": "4096"` → `"8192"`. Saman eron `cdk diff` kirjoittaisi PR:n kommentiksi jokaisesta
 tilistä. Peru muutos lopuksi: `git checkout lib/service-stack.ts`.
-
-### Rikkinäinen workflow
-
-Poista tiedostosta `.github/workflows/build.yml` työn `deploy_dev` `needs`-listalta rivi
-`- list_changes` ja aja tarkistus repositorion juuressa:
-
-```shell
-./scripts/check-workflows.sh
-```
-
-`actionlint` ilmoittaa: `property "list_changes" is not defined in object type {…}`. GitHub ei
-ilmoittaisi mitään, vaan PR:n diffit jäisivät ajamatta. Peru muutos:
-`git checkout .github/workflows/build.yml`.
-
-### Image omalla koneella
-
-Rakenna image samalla tavalla kuin putki ja aja se paikallista tietokantaa vasten:
-
-```shell
-docker compose up -d db
-docker compose exec -T db psql -U kitu -d postgres -c 'CREATE DATABASE "kitu-perehdytys"'
-
-docker build --build-arg OS_PATCH_DATE=$(date -u +%F) -t kitu:perehdytys .
-
-docker run --rm --name kitu-perehdytys -p 8081:8080 \
-  --add-host=host.docker.internal:host-gateway \
-  -e SPRING_PROFILES_ACTIVE=local,local-opintopolku \
-  -e SPRING_DATASOURCE_URL='jdbc:postgresql://host.docker.internal:5432/kitu-perehdytys?stringtype=unspecified' \
-  kitu:perehdytys
-```
-
-Toisessa ikkunassa:
-
-```shell
-curl http://localhost:8081/kielitutkinnot/actuator/health
-docker exec kitu-perehdytys id
-```
-
-- Kontti ajaa käynnistyessään migraatiot tyhjään tietokantaan, kuten uusi task deployssa.
-- Health check vastaa `{"groups":["liveness","readiness"],"status":"UP"}`. Samaa osoitetta
-  load balancer kutsuu ennen kuin se ohjaa liikenteen uudelle taskille.
-- `id` näyttää käyttäjän `app` (10001), ei pääkäyttäjää.
-- Sovellus aukeaa osoitteessa `http://localhost:8081/kielitutkinnot`.
-
-Lopuksi pysäytä kontti (Ctrl-C) ja siivoa:
-
-```shell
-docker compose exec -T db psql -U kitu -d postgres -c 'DROP DATABASE "kitu-perehdytys"'
-docker rmi kitu:perehdytys
-```
-
-### Kokeiltavaa itse
-
-- Vaihda tiedostossa `accounts.ts` untuvan `natGateways` arvoksi 2 ja katso, mitkä resurssit
-  Network-stackin templateen tulevat lisää.
-- Avaa GitHubista jonkin infra-PR:n kommentit ja vertaa niitä siihen, mitä PR muutti.
-- Avaa viimeisin mainin `Build`-ajo ja katso, mitkä työt ohitettiin ja miksi.
 
 ## 8. Lisälukemista
 
