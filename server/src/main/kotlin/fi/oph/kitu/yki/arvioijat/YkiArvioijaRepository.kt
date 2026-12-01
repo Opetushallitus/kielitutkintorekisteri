@@ -555,10 +555,16 @@ class CustomYkiArvioijaRepositoryImpl(
                       WHERE kausi.arvioija_id = yki_arvioija.id
                         AND (kausi.paattymispaiva IS NULL OR kausi.paattymispaiva >= :tanaan)
                   )
-               OR EXISTS (
-                      SELECT 1 FROM yki_arviointioikeus
-                      WHERE yki_arviointioikeus.arvioija_id = yki_arvioija.id
-                        AND ${Rekisterointitila.SQL} <> '${Rekisterointitila.PASSIVOITU}'
+               OR (
+                      NOT EXISTS (
+                          SELECT 1 FROM yki_arvioija_arviointikausi kausi
+                          WHERE kausi.arvioija_id = yki_arvioija.id
+                      )
+                      AND EXISTS (
+                          SELECT 1 FROM yki_arviointioikeus
+                          WHERE yki_arviointioikeus.arvioija_id = yki_arvioija.id
+                            AND ${Rekisterointitila.SQL} <> '${Rekisterointitila.PASSIVOITU}'
+                      )
                   )
             ORDER BY id
             """.trimIndent(),

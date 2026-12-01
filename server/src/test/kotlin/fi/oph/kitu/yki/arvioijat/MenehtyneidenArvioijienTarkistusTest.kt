@@ -202,6 +202,32 @@ class MenehtyneidenArvioijienTarkistusTest(
     }
 
     @Test
+    fun `erahausta puuttuva arvioija haetaan yksitellen`() {
+        tallenna(arvioijaOid(1), voimassa())
+
+        tarkista(emptyMap(), yksitellen = mapOf(arvioijaOid(1) to kuollut))
+
+        assertEquals(1, ilmoitukset.size)
+    }
+
+    @Test
+    fun `projektion rivi ei pida arvioijaa aktiivisena kun kausimasterin kaudet ovat paattyneet`() {
+        val id = tallenna(arvioijaOid(1), voimassa())
+        jdbc.update("DELETE FROM yki_arvioija_arviointikausi WHERE arvioija_id = ?", id)
+        jdbc.update(
+            "INSERT INTO yki_arvioija_arviointikausi (arvioija_id, alkupaiva, paattymispaiva) VALUES (?, ?, ?)",
+            id,
+            tanaan.minusYears(5),
+            tanaan.minusDays(1),
+        )
+
+        tarkista(mapOf(arvioijaOid(1) to kuollut))
+
+        assertTrue(kysytyt.isEmpty())
+        assertTrue(ilmoitukset.isEmpty())
+    }
+
+    @Test
     fun `ONR-virhe kaataa ajon eika ilmoitusta laheteta`() {
         tallenna(arvioijaOid(1), voimassa())
 
@@ -222,6 +248,7 @@ class MenehtyneidenArvioijienTarkistusTest(
     private fun tarkista(
         onr: Map<Oid, OppijanumerorekisteriHenkilo>?,
         hetki: Instant = this.hetki,
+        yksitellen: Map<Oid, OppijanumerorekisteriHenkilo> = emptyMap(),
     ): List<MenehtynytArvioija> {
         val stub =
             object : OppijanumeroService by oppijanumeroService {
@@ -232,6 +259,11 @@ class MenehtyneidenArvioijienTarkistusTest(
                     return onr?.filterKeys { it in henkiloOids }?.right()
                         ?: OppijanumeroException.NullResponse(EmptyRequest()).left()
                 }
+
+                override fun getHenkiloByHenkiloOid(
+                    henkiloOid: Oid,
+                ): Either<OppijanumeroException, OppijanumerorekisteriHenkilo> =
+                    yksitellen[henkiloOid]?.right() ?: oppijanumeroService.getHenkiloByHenkiloOid(henkiloOid)
             }
         val kanava =
             object : Ilmoituskanava {
