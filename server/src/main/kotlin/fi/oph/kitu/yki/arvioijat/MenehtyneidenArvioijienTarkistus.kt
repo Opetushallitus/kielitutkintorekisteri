@@ -2,7 +2,10 @@ package fi.oph.kitu.yki.arvioijat
 
 import fi.oph.kitu.ilmoitukset.Ilmoitus
 import fi.oph.kitu.ilmoitukset.Ilmoituskanava
+import fi.oph.kitu.oid.Oid
+import fi.oph.kitu.oppijanumero.OppijanumeroException
 import fi.oph.kitu.oppijanumero.OppijanumeroService
+import fi.oph.kitu.oppijanumero.OppijanumerorekisteriHenkilo
 import fi.oph.kitu.util.TimeService
 import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.webmvc.Links
@@ -28,7 +31,8 @@ class MenehtyneidenArvioijienTarkistus(
     @WithSpan
     fun tarkista(): List<MenehtynytArvioija> {
         val aktiiviset = repository.findAktiivisetArvioijat(timeService.today())
-        val henkilot = oppijanumeroService.getHenkilotByHenkiloOids(aktiiviset.map { it.oid }).getOrThrow()
+        val eranHenkilot = oppijanumeroService.getHenkilotByHenkiloOids(aktiiviset.map { it.oid }).getOrThrow()
+        val henkilot = eranHenkilot + haeYksitellen(aktiiviset.map { it.oid }.filter { it !in eranHenkilot })
 
         val tuntemattomat = aktiiviset.filter { it.oid !in henkilot }
         if (tuntemattomat.isNotEmpty()) {
@@ -53,10 +57,22 @@ class MenehtyneidenArvioijienTarkistus(
             .setAttribute("menehtyneitaHavaittu", menehtyneet.size.toLong())
 
         if (menehtyneet.isNotEmpty()) {
+            logger.info("Menehtyneiksi tai passivoiduiksi havaitut YKI-arvioijat (id:t {})", menehtyneet.map { it.id })
             ilmoituskanava.laheta(menehtyneidenIlmoitus(menehtyneet))
         }
         return menehtyneet
     }
+
+    private fun haeYksitellen(oidit: List<Oid>): Map<Oid, OppijanumerorekisteriHenkilo> =
+        oidit
+            .mapNotNull { oid ->
+                oppijanumeroService.getHenkiloByHenkiloOid(oid).fold(
+                    ifLeft = { virhe ->
+                        if (virhe is OppijanumeroException.OppijaNotFoundException) null else throw virhe
+                    },
+                    ifRight = { oid to it },
+                )
+            }.toMap()
 
     companion object {
         const val RIVEJA_ENINTAAN = 25
