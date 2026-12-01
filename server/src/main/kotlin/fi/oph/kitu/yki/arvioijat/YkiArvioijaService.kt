@@ -57,10 +57,18 @@ class YkiArvioijaService(
 
     /** ONR-kyselyn epaonnistuminen on eri asia kuin "ei turvakieltoa", ks. [Turvakieltotieto]. */
     @WithSpan
-    fun haeTurvakielto(oid: Oid): Turvakieltotieto =
+    fun haeTurvakielto(oid: Oid): Turvakieltotieto = haeOnrTila(oid).turvakielto
+
+    @WithSpan
+    fun haeOnrTila(oid: Oid): ArvioijanOnrTila =
         oppijanumeroService.getHenkiloByMasterOid(oid).fold(
-            ifLeft = { Turvakieltotieto.EI_TIEDOSSA },
-            ifRight = { if (it.turvakielto == true) Turvakieltotieto.ON else Turvakieltotieto.EI },
+            ifLeft = { ArvioijanOnrTila(Turvakieltotieto.EI_TIEDOSSA, null) },
+            ifRight = {
+                ArvioijanOnrTila(
+                    turvakielto = if (it.turvakielto == true) Turvakieltotieto.ON else Turvakieltotieto.EI,
+                    menehtymishavainto = Menehtymishavainto.of(it),
+                )
+            },
         )
 
     @WithSpan

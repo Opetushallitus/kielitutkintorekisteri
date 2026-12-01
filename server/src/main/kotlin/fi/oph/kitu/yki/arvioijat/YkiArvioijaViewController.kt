@@ -247,12 +247,15 @@ class YkiArvioijaViewController(
             arvioijaService.haeArvioija(id)
                 ?: throw YkiArvioijaNotFoundError()
 
+        val onrTila = arvioijaService.haeOnrTila(arvioija.arvioijaOid)
+
         return ResponseEntity.ok(
             YkiArvioijaTiedotPage.render(
                 arvioija = arvioija,
                 kaudet = kausiService.haeKaudet(id),
                 muutosloki = kausiService.haeMuutosloki(id),
-                turvakielto = arvioijaService.haeTurvakielto(arvioija.arvioijaOid),
+                turvakielto = onrTila.turvakielto,
+                menehtymishavainto = onrTila.menehtymishavainto,
                 flash = viewMessage?.consume(),
                 muokkausKaytossa = asetukset.muokkausKaytossa,
                 integraatioKaytossa = asetukset.integraatioKaytossa,

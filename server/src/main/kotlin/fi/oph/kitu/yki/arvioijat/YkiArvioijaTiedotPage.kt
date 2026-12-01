@@ -46,6 +46,7 @@ object YkiArvioijaTiedotPage {
         kaudet: List<YkiArviointikausiEntity>,
         muutosloki: List<YkiArvioijaKausiEntity>,
         turvakielto: Turvakieltotieto,
+        menehtymishavainto: Menehtymishavainto?,
         flash: ViewMessageData?,
         muokkausKaytossa: Boolean,
         integraatioKaytossa: Boolean,
@@ -57,6 +58,8 @@ object YkiArvioijaTiedotPage {
             viewMessage(flash)
 
             turvakielto.varoitus?.let { warningMessage(it) }
+
+            menehtymishavainto?.let { warningMessage(it.varoitus) }
 
             if (CurrentUser.hasAuthority(Authority.YKI_ARVIOIJAREKISTERI)) {
                 buttonGroup {

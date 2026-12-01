@@ -31,6 +31,7 @@ data class OppijanumerorekisteriHenkilo(
     val yhteystiedotRyhma: List<Yhteystietoryhma>?,
     val yksilointivirheet: List<Yksilointivirhe>?,
     val passinumerot: List<String>?,
+    val kuolinpaiva: LocalDate? = null,
 ) {
     fun hetut() = (listOfNotNull(hetu) + (kaikkiHetut.orEmpty())).distinct()
 

@@ -532,6 +532,23 @@ class YkiArvioijaKausiTest(
     }
 
     @Test
+    fun `tietosivu varoittaa oppijanumerorekisterissa kuolleeksi merkitysta henkilosta`() {
+        val menehtynyt = "1.2.246.562.24.99000000194"
+        repository.tallenna(testiarvioija(menehtynyt))
+        val varoitus = "Henkilölle on kirjattu kuolinpäivä oppijanumerorekisterissä"
+
+        fun tietosivu(oid: String) =
+            mockMvc
+                .perform(get("/yki/arvioijat/${idOf(oid)}").session(session()))
+                .andReturn()
+                .response
+                .getContentAsString(Charsets.UTF_8)
+
+        assertContains(tietosivu(menehtynyt), varoitus)
+        assertFalse(tietosivu(petro).contains(varoitus))
+    }
+
+    @Test
     fun `lukuoikeus ei paase kausilomakkeelle`() {
         val id = idOf(petro)
 
