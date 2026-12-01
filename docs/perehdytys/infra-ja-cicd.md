@@ -248,7 +248,7 @@ Osa asetuksista ei ole koodissa vaan GitHubin ja AWS:n asetuksissa:
 
 ## 5. Ansat ja päätökset
 
-Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
+Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi, sekä tarvittaessa, miten toimitaan.
 
 ### Poistettu stack poistetaan myös tileiltä
 
@@ -256,6 +256,22 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
   jokaiselta tililtä samassa muutoksessa.
 - **Miksi:** CDK ei poista stackia, joka katoaa koodista. Stack jää tilille, eikä mikään enää päivitä
   sen resursseja, esimerkiksi Lambda-funktioiden runtimeja.
+- **Miten:** poista stack AWS-konsolista jokaiselta tililtä, jolla se on:
+  1. Kirjaudu tilille ja valitse oikeasta yläkulmasta region. Useimmat stackit ovat regionissa
+     `eu-west-1`, `AlarmsUsEast1` ja `Route53HealthChecks` regionissa `us-east-1`.
+  2. Avaa CloudFormation → Stacks ja valitse poistettava stack, esimerkiksi `Dev-Bastion`.
+  3. Katso Resources-välilehdeltä, mitä stack sisältää. Resurssi, jonka removal policy on
+     `RETAIN` (esimerkiksi S3-bucket tai KMS-avain), jää tilille stackin poiston jälkeen, ja siitä
+     päätetään erikseen.
+  4. Valitse Delete ja vahvista. Tila on `DELETE_IN_PROGRESS`, kunnes stack katoaa listalta.
+  5. Jos tilaksi jää `DELETE_FAILED`, Events-välilehti kertoo, mikä resurssi esti poiston. Jos
+     syy on toisen stackin käyttämä export, poista ensin sitä käyttävä stack.
+  6. Toista muilla tileillä.
+
+  Saman voi tehdä komentoriviltä:
+  `aws cloudformation delete-stack --stack-name Dev-Bastion --region eu-west-1 --profile oph-ktr-dev`.
+  Varmista lopuksi viikkotarkistuksella, ettei tileille jäänyt orpoja stackeja: GitHub → Actions →
+  `AWS audit` → Run workflow.
 
 ### Lambda-runtimea ei kiinnitetä
 
@@ -263,6 +279,10 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
   versioon.
 - **Miksi:** arvo seuraa `aws-cdk-lib`-kirjaston versiota, jonka Renovate päivittää. Jokainen
   deploy pitää runtimen ajan tasalla ilman käsityötä.
+- **Miten:** uusi Lambda tehdään kuten nykyiset: `NodejsFunction`, jolle annetaan
+  `runtime: Runtime.NODEJS_LATEST` (malli tiedostossa `koski-audit-logs-integration-stack.ts`).
+  Jos AWS varoittaa vanhenevasta runtimesta, etsi viikkotarkistuksella orpo stack äläkä muuta
+  koodia.
 
 ### Migraation on toimittava vanhan version kanssa
 
@@ -270,6 +290,9 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
 - **Miksi:** uusi task ajaa migraatiot käynnistyessään, ja vanha task palvelee liikennettä
   samaan aikaan. Jos uusi versio ei käynnisty, vanha versio jää ajoon jo migroitua tietokantaa
   vasten.
+- **Miten:** tee rikkova muutos kahdessa PR:ssä. Ensimmäinen lisää uuden sarakkeen tai taulun ja
+  koodin, joka ei enää käytä vanhaa. Toinen poistaa vanhan sarakkeen tai taulun vasta, kun
+  ensimmäinen on tuotannossa.
 
 ### Salaisuus luodaan ennen deployta
 
@@ -277,6 +300,14 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
   Secrets Manageriin.
 - **Miksi:** ECS hakee salaisuudet taskin käynnistyessä. Jos salaisuus puuttuu, uusi task ei
   käynnisty ja deploy epäonnistuu.
+- **Miten:** tee jokaisella ympäristötilillä (Dev, Test, Prod) regionissa `eu-west-1`:
+  1. Avaa AWS-konsolissa Secrets Manager → Store a new secret.
+  2. Valitse Other type of secret ja Plaintext, ja korvaa kentän sisältö pelkällä salaisuuden
+     arvolla.
+  3. Anna nimi täsmälleen samana kuin koodissa, esimerkiksi `kielitesti-token`.
+
+  Lisää salaisuus vasta sen jälkeen `service-stack.ts`-tiedoston `secrets`-lohkoon ja viittaa
+  sen ympäristömuuttujaan sovelluksen asetuksissa (`${KIELITESTI_TOKEN}`).
 
 ### Deploy-työn ehto tarkistaa riippuvuuden tuloksen itse
 
@@ -284,6 +315,8 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
   `result == 'success'`. Älä korvaa niitä oletusehdolla.
 - **Miksi:** testityöt voivat olla ohitettuja. Oletusehdolla ohitettu riippuvuus ohittaisi myös
   kaikki sitä seuraavat työt, eli koko deploy-ketjun.
+- **Miten:** kun lisäät ketjuun työn, kopioi ehto edelliseltä työltä:
+  `if: ${{ !cancelled() && needs.<edellinen>.result == 'success' }}`.
 
 ### `needs`-viittauksen kohde on oltava `needs`-listalla
 
@@ -298,6 +331,9 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
   Renovaten asetuksista arvoa `platformAutomerge: true`.
 - **Miksi:** ilman käynnistintä pakolliset tarkistukset eivät raportoi jonossa, eikä mikään pääse
   mainiin. Ilman jälkimmäistä Renovate yrittää yhdistää PR:n ohi jonon, ja GitHub hylkää sen.
+- **Miten:** kun muutat `build.yml`-tiedoston `on:`-lohkoa tai töiden nimiä, seuraa oman PR:si
+  kulku jonon läpi. Pakollisten tarkistusten nimet ovat rulesetissä `Main` (GitHub → Settings →
+  Rules → Rulesets), ja työn nimen muutos on tehtävä myös sinne.
 
 ### Diff-työllä ei ole GitHub-ympäristöä
 
@@ -312,7 +348,9 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
   workflow-tiedostossa (`Dev`, ei `dev`). Älä väljennä ehtoja jokerimerkeillä.
 - **Miksi:** vertailu erottaa isot ja pienet kirjaimet. Putki päivittää trust policyn roolilla
   itsellään, joten virhe näkyy vasta seuraavassa ajossa, jolloin putki ei enää pääse tilille.
-  Korjaus on paikallinen deploy stackille `<Ympäristö>/GithubActions`.
+- **Miten:** jos putki ei enää pääse tilille (`AssumeRoleWithWebIdentity` epäonnistuu), korjaa
+  koodi ja deployaa stack omalta koneelta tilin ylläpitäjän profiililla:
+  `cd infra && TAG=$(git rev-parse main) AWS_PROFILE=oph-ktr-dev npx cdk deploy --exclusively 'Dev/GithubActions'`.
 
 ### Route53 hosted zone ei kuulu CDK-appiin
 
