@@ -25,8 +25,8 @@ so the series dropped two parts it used to have (Ilkka, 24.11.2026):
 7. **Kokeile itse** — the demo
 8. **Lisälukemista** — docs and a table of tests to read; not covered in the session
 
-The agenda table at the top lists these headings, with "Kysymykset" before the last one and the
-last marked "(ei käydä läpi)".
+The agenda table at the top lists these headings as they are, with "Kysymykset" before the last
+one. No "(demo)" or "(ei käydä läpi)" markers (Ilkka, 1.12.2026).
 
 **Left out by default:** a "Koodipolut" section (step-by-step class tables) and "Testit" lines
 under the traps, plus traps that only concern how the test suite is set up. Ask the user before

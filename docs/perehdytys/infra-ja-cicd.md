@@ -8,9 +8,9 @@
 | 4. Tekninen yleiskuva              |
 | 5. Ansat ja päätökset              |
 | 6. Ylläpito                        |
-| 7. Kokeile itse (demo)             |
+| 7. Kokeile itse                    |
 | Kysymykset                         |
-| 8. Lisälukemista (ei käydä läpi)   |
+| 8. Lisälukemista                   |
 
 ## 1. Mikä tämä on ja kuka tekee mitä
 
