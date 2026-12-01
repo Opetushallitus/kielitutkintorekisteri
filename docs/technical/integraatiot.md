@@ -166,6 +166,11 @@ valmis suoritus, jonka arvosanat tutkinnon vastaanottaja on kirjannut KIOSiin. K
 
 Henkilötietojen ja oppijanumeroiden nouto.
 
+YKI-arvioijarekisteri tarkistaa lisäksi viikoittain (`MenehtyneidenArvioijienTarkistus`), onko
+aktiivinen arvioija passivoitu tai merkitty kuolleeksi oppijanumerorekisterissä. Haku on yksi eräkutsu
+(`getHenkilotByHenkiloOids`), eikä vastauksesta tallenneta mitään. Havainnosta lähtee ilmoitus
+Slackiin ja sähköpostiin, ja sama tieto näkyy varoituksena arvioijan tietosivulla.
+
 - `OppijanumerorekisteriClient.getUser(...)` → `Either<OppijanumeroException, Oppija>`.
 - Virhetyypit: `OppijaNotFoundException`, `BadRequest`, `UnexpectedError`, `MalformedResponse`,
   `NullResponse`. `HasResponse` merkitsee ne, joilla on raaka HTTP-vastaus liitteenä.

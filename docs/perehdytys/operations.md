@@ -79,13 +79,14 @@ Kolme asiaa, jotka kannattaa panna merkille:
 
 ### Muut ilmoitukset
 
-| Ilmoitus                               | Mistä tulee                                              | Mitä tehdään                                                          |
-| -------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------- |
-| "YKI-suorituksia saapuu" ja yhteenveto | Solki lähettää arvioituja suorituksia tuotantoon         | Ei mitään. Tieto menee myös sähköpostilla OPH:lle.                    |
-| AWS Health                             | AWS ilmoittaa tulevasta muutoksesta                      | Lue ilmoitus ja tee muutos ennen määräpäivää.                         |
-| ECR-skannaus                           | Uudessa imagessa on `CRITICAL`- tai `HIGH`-haavoittuvuus | Päivitä riippuvuus tai pohjaimage.                                    |
-| AWS Backup                             | Varmuuskopio tai palautus valmistui tai epäonnistui      | Onnistunut: ei mitään. Epäonnistunut: selvitä AWS Backup -konsolista. |
-| Build tai AWS audit epäonnistui        | GitHub Actions, mainin ajo                               | Avaa ajo linkistä. Ks. [Infra ja CI/CD](./infra-ja-cicd.md).          |
+| Ilmoitus                                             | Mistä tulee                                                                               | Mitä tehdään                                                                     |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| "YKI-suorituksia saapuu" ja yhteenveto               | Solki lähettää arvioituja suorituksia tuotantoon                                          | Ei mitään. Tieto menee myös sähköpostilla OPH:lle.                               |
+| "YKI-arvioija on passivoitu tai merkitty kuolleeksi" | Viikoittainen eräajo löysi oppijanumerorekisteristä menehtyneen tai passivoidun arvioijan | Ei mitään. OPH:n virkailija saa saman sähköpostilla ja passivoi arviointikaudet. |
+| AWS Health                                           | AWS ilmoittaa tulevasta muutoksesta                                                       | Lue ilmoitus ja tee muutos ennen määräpäivää.                                    |
+| ECR-skannaus                                         | Uudessa imagessa on `CRITICAL`- tai `HIGH`-haavoittuvuus                                  | Päivitä riippuvuus tai pohjaimage.                                               |
+| AWS Backup                                           | Varmuuskopio tai palautus valmistui tai epäonnistui                                       | Onnistunut: ei mitään. Epäonnistunut: selvitä AWS Backup -konsolista.            |
+| Build tai AWS audit epäonnistui                      | GitHub Actions, mainin ajo                                                                | Avaa ajo linkistä. Ks. [Infra ja CI/CD](./infra-ja-cicd.md).                     |
 
 ### Eräajon virhe
 
@@ -125,11 +126,11 @@ traceista.
 
 ### Slack-kanavat
 
-| Kanava                                   | Sisältö                                           |
-| ---------------------------------------- | ------------------------------------------------- |
-| `kielitutkintorekisteri-alerts`          | Tuotannon ja Util-tilin hälytykset ja ilmoitukset |
-| `kielitutkintorekisteri-alerts-dev-test` | Untuvan ja QA:n hälytykset ja ilmoitukset         |
-| `kielitutkintorekisteri`                 | Tuotannon YKI-suoritusilmoitukset                 |
+| Kanava                                   | Sisältö                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| `kielitutkintorekisteri-alerts`          | Tuotannon ja Util-tilin hälytykset ja ilmoitukset                 |
+| `kielitutkintorekisteri-alerts-dev-test` | Untuvan ja QA:n hälytykset ja ilmoitukset                         |
+| `kielitutkintorekisteri`                 | Tuotannon YKI-suoritusilmoitukset ja arvioijarekisterin herätteet |
 
 ### Etusivu ja virhenäkymät
 

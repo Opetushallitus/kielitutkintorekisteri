@@ -89,6 +89,17 @@ Arvioijarekisterin ylläpitoajot ovat aina olemassa. Solki-lähetysajot (`Laheta
 rekisteröidään vain, jos `kitu.yki.arvioijarekisteri.integraatio.enabled=true`; muuten ne eivät
 näy käyttöliittymässä lainkaan.
 
+### Tarkista YKI-arvioijien tila oppijanumerorekisterista
+
+Viikoittainen ajo (maanantaisin 07:00, `kitu.yki.scheduling.tarkistaMenehtyneetArvioijat.schedule`),
+joka hakee oppijanumerorekisteristä yhdellä eräkutsulla jokaisen arvioijan, jolla on voimassa oleva
+tai tuleva arviointikausi. Jos henkilölle on kirjattu kuolinpäivä tai hänet on passivoitu
+oppijanumerorekisterissä, ajo lähettää yhden ilmoituksen Slackiin ja sähköpostiin. Ilmoituksessa on
+linkki jokaisen arvioijan tietosivulle, ei henkilötietoja. Virkailija tarkistaa tilanteen ja passivoi
+arviointikaudet, minkä jälkeen arvioija ei enää ole mukana tarkistuksessa. Käsittelemätön arvioija
+on ilmoituksessa joka viikko. Ajo ei muuta rekisterin tietoja. Jos oppijanumerorekisteri ei vastaa
+tai ilmoituksen lähetys epäonnistuu, ajo merkitään epäonnistuneeksi.
+
 ### Laheta YKI-arvioijat Solkiin
 
 Lähettää Solkiin ne arvioijamerkinnät, joita ei ole vielä saatu siirrettyä. Ajetaan 15 minuutin
