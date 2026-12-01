@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="650" viewBox="0 0 1600 650">
+  <title>Operations – mistä viat ja virheet näkee</title>
+  <defs>
+    <style>
+    text { font-family: Helvetica, Arial, sans-serif; fill: #1f2937; }
+    .tausta { fill: #ffffff; }
+    .otsikko { font-size: 24px; font-weight: bold; }
+    .alaotsikko { font-size: 13px; fill: #4b5563; }
+    .kaista { fill: #f8fafc; stroke: #e2e8f0; stroke-width: 1; }
+    .kaistan-nimi { font-size: 12px; font-weight: bold; fill: #64748b; letter-spacing: 0.5px; }
+    .laatikko rect { stroke-width: 1.5; }
+    .nimi { font-size: 14px; font-weight: bold; }
+    .lisatieto { font-size: 11px; fill: #4b5563; }
+    .kitu rect { fill: #dbe7f5; stroke: #0b3c6e; stroke-width: 3; }
+    .kios rect { fill: #f7e4ef; stroke: #cc79a7; stroke-width: 2.5; }
+    .oph rect { fill: #eef7fd; stroke: #56b4e9; }
+    .ulkoinen rect { fill: #fdf1d6; stroke: #e69f00; }
+    .infra rect { fill: #e3f2e7; stroke: #117733; }
+    .toimija rect { fill: #f3f4f6; stroke: #6b7280; }
+    .ryhma { fill: #f5f9fd; stroke: #56b4e9; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .ryhman-nimi { font-size: 14px; font-weight: bold; fill: #0b3c6e; }
+    .nuoli path { fill: none; stroke: #1a1a1a; stroke-width: 1.6; }
+    .heti path { stroke: #0072b2; stroke-width: 2.2; }
+    .ajastettu path { stroke: #d55e00; stroke-width: 2.2; }
+    .pull path { stroke-dasharray: 7 4; }
+    .kayttaja path { stroke: #949494; stroke-width: 1.4; }
+    .nuolen-teksti rect { fill: #ffffff; fill-opacity: 0.92; }
+    .nuolen-teksti text { font-size: 11.5px; }
+    .ei-kaytossa { opacity: 0.5; }
+    .selite { font-size: 11.5px; }
+    </style>
+    <marker id="karki-heti" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 z" fill="#0072b2"/>
+    </marker>
+    <marker id="karki-ajastettu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 z" fill="#d55e00"/>
+    </marker>
+    <marker id="karki-push" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 z" fill="#1a1a1a"/>
+    </marker>
+    <marker id="karki-pull" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 z" fill="#1a1a1a"/>
+    </marker>
+    <marker id="karki-kayttaja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 z" fill="#949494"/>
+    </marker>
+  </defs>
+  <rect class="tausta" x="0" y="0" width="1600" height="650"/>
+  <g id="otsikko">
+    <text class="otsikko" x="24" y="34">Operations – mistä viat ja virheet näkee</text>
+    <text class="alaotsikko" x="24" y="54">Perehdytys: Operations · tilanne 1.12.2026</text>
+  </g>
+  <g id="selite">
+    <g class="laatikko kitu">
+      <rect x="660" y="14" width="22" height="14" rx="3"/>
+    </g>
+    <text class="selite" x="688" y="25">Kielitutkintorekisteri</text>
+    <g class="laatikko infra">
+      <rect x="842.825" y="14" width="22" height="14" rx="3"/>
+    </g>
+    <text class="selite" x="870.825" y="25">AWS</text>
+    <g class="laatikko ulkoinen">
+      <rect x="910.9375" y="14" width="22" height="14" rx="3"/>
+    </g>
+    <text class="selite" x="938.9375" y="25">Ulkoinen palvelu</text>
+    <g class="laatikko toimija">
+      <rect x="1057.5375" y="14" width="22" height="14" rx="7"/>
+    </g>
+    <text class="selite" x="1085.5375" y="25">Käyttäjä</text>
+    <g class="nuoli heti">
+      <path d="M 660,44 L 690,44" marker-end="url(#karki-heti)"/>
+    </g>
+    <text class="selite" x="696" y="48">ilmoitus tai mittari</text>
+    <g class="nuoli push">
+      <path d="M 834.75,44 L 864.75,44" marker-end="url(#karki-push)"/>
+    </g>
+    <text class="selite" x="870.75" y="48">virhevastaus</text>
+    <g class="nuoli kayttaja">
+      <path d="M 961.2,44 L 991.2,44" marker-end="url(#karki-kayttaja)"/>
+    </g>
+    <text class="selite" x="997.2" y="48">ihminen lukee</text>
+    <text class="selite" x="1093.6875" y="48">nuoli = tiedon kulkusuunta</text>
+  </g>
+  <g id="kaista-halytykset">
+    <rect class="kaista" x="20" y="70" width="1560" height="400" rx="10"/>
+    <text class="kaistan-nimi" x="34" y="90">TEKNISET VIAT: HÄLYTYKSET JA ILMOITUKSET</text>
+  </g>
+  <g id="kaista-integraatiovirheet">
+    <rect class="kaista" x="20" y="490" width="1560" height="140" rx="10"/>
+    <text class="kaistan-nimi" x="34" y="510">DATASTA JOHTUVAT VIRHEET</text>
+  </g>
+  <g id="sovellus" class="laatikko kitu">
+    <rect x="40" y="115" width="250" height="70" rx="8"/>
+    <text class="nimi" x="165" y="146.5" text-anchor="middle">Kielitutkintorekisteri</text>
+    <text class="lisatieto" x="165" y="163.5" text-anchor="middle">sovelluksen loki</text>
+  </g>
+  <g id="aws-mittarit" class="laatikko infra">
+    <rect x="40" y="215" width="250" height="60" rx="8"/>
+    <text class="nimi" x="165" y="241.5" text-anchor="middle">Load balancer, ECS, Route53</text>
+    <text class="lisatieto" x="165" y="258.5" text-anchor="middle">5xx, CPU, muisti, health check</text>
+  </g>
+  <g id="aws-ilmoitukset" class="laatikko infra">
+    <rect x="40" y="310" width="250" height="60" rx="8"/>
+    <text class="nimi" x="165" y="336.5" text-anchor="middle">AWS Health, ECR, AWS Backup</text>
+    <text class="lisatieto" x="165" y="353.5" text-anchor="middle">ennakkoilmoitukset, skannaus, varmuuskopiot</text>
+  </g>
+  <g id="github" class="laatikko ulkoinen">
+    <rect x="40" y="395" width="250" height="60" rx="8"/>
+    <text class="nimi" x="165" y="421.5" text-anchor="middle">GitHub Actions</text>
+    <text class="lisatieto" x="165" y="438.5" text-anchor="middle">Build tai AWS audit epäonnistuu</text>
+  </g>
+  <g id="log-group" class="laatikko infra">
+    <rect x="380" y="115" width="170" height="70" rx="8"/>
+    <text class="nimi" x="465" y="146.5" text-anchor="middle">Log group</text>
+    <text class="lisatieto" x="465" y="163.5" text-anchor="middle">KituService</text>
+  </g>
+  <g id="metric-filter" class="laatikko infra">
+    <rect x="670" y="115" width="170" height="70" rx="8"/>
+    <text class="nimi" x="755" y="146.5" text-anchor="middle">Metric filter</text>
+    <text class="lisatieto" x="755" y="163.5" text-anchor="middle">LogErrors, LogWarnings</text>
+  </g>
+  <g id="alarm" class="laatikko infra">
+    <rect x="920" y="115" width="150" height="160" rx="8"/>
+    <text class="nimi" x="995" y="184" text-anchor="middle">Alarm</text>
+    <text class="lisatieto" x="995" y="201" text-anchor="middle">raja ylittyy</text>
+    <text class="lisatieto" x="995" y="216" text-anchor="middle">5 minuutin jaksolla</text>
+  </g>
+  <g id="sns" class="laatikko infra">
+    <rect x="1140" y="195" width="130" height="80" rx="8"/>
+    <text class="nimi" x="1205" y="239" text-anchor="middle">SNS topic</text>
+  </g>
+  <g id="chatbot" class="laatikko infra">
+    <rect x="1310" y="195" width="120" height="80" rx="8"/>
+    <text class="nimi" x="1370" y="239" text-anchor="middle">AWS Chatbot</text>
+  </g>
+  <g id="slack" class="laatikko ulkoinen">
+    <rect x="1470" y="195" width="95" height="80" rx="8"/>
+    <text class="nimi" x="1517.5" y="239" text-anchor="middle">Slack</text>
+  </g>
+  <g id="kehittaja" class="laatikko toimija">
+    <rect x="1470" y="100" width="95" height="50" rx="28"/>
+    <text class="nimi" x="1517.5" y="129" text-anchor="middle">Kehittäjä</text>
+  </g>
+  <g id="sovellus-log-group" class="nuoli heti">
+    <path d="M 290,150 L 380,150" marker-end="url(#karki-heti)"/>
+    <g class="nuolen-teksti">
+      <rect x="300" y="124" width="70" height="20" rx="3"/>
+      <text x="335" y="138" text-anchor="middle">
+        <tspan x="335" y="138">JSON-rivit</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="log-group-metric-filter" class="nuoli heti">
+    <path d="M 550,150 L 670,150" marker-end="url(#karki-heti)"/>
+    <g class="nuolen-teksti">
+      <rect x="572" y="124" width="76" height="20" rx="3"/>
+      <text x="610" y="138" text-anchor="middle">
+        <tspan x="610" y="138">WARN, ERROR</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="metric-filter-alarm" class="nuoli heti">
+    <path d="M 840,150 L 920,150" marker-end="url(#karki-heti)"/>
+    <g class="nuolen-teksti">
+      <rect x="839" y="124" width="82" height="20" rx="3"/>
+      <text x="880" y="138" text-anchor="middle">
+        <tspan x="880" y="138">rivien määrä</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="aws-mittarit-alarm" class="nuoli heti">
+    <path d="M 290,245 L 920,245" marker-end="url(#karki-heti)"/>
+    <g class="nuolen-teksti">
+      <rect x="576" y="225" width="58" height="20" rx="3"/>
+      <text x="605" y="239" text-anchor="middle">
+        <tspan x="605" y="239">mittarit</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="alarm-sns" class="nuoli heti">
+    <path d="M 1070,235 L 1140,235" marker-end="url(#karki-heti)"/>
+  </g>
+  <g id="aws-ilmoitukset-sns" class="nuoli heti">
+    <path d="M 290,340 L 1205,340 L 1205,275" marker-end="url(#karki-heti)"/>
+    <g class="nuolen-teksti">
+      <rect x="570" y="320" width="70" height="20" rx="3"/>
+      <text x="605" y="334" text-anchor="middle">
+        <tspan x="605" y="334">tapahtumat</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="sns-chatbot" class="nuoli heti">
+    <path d="M 1270,235 L 1310,235" marker-end="url(#karki-heti)"/>
+  </g>
+  <g id="chatbot-slack" class="nuoli heti">
+    <path d="M 1430,235 L 1470,235" marker-end="url(#karki-heti)"/>
+  </g>
+  <g id="github-slack" class="nuoli heti">
+    <path d="M 290,425 L 1517,425 L 1517,275" marker-end="url(#karki-heti)"/>
+    <g class="nuolen-teksti">
+      <rect x="579" y="405" width="52" height="20" rx="3"/>
+      <text x="605" y="419" text-anchor="middle">
+        <tspan x="605" y="419">webhook</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="slack-kehittaja" class="nuoli kayttaja">
+    <path d="M 1517,195 L 1517,150" marker-end="url(#karki-kayttaja)"/>
+  </g>
+  <g id="ulkoiset-jarjestelmat" class="laatikko ulkoinen">
+    <rect x="40" y="530" width="250" height="70" rx="8"/>
+    <text class="nimi" x="165" y="561.5" text-anchor="middle">KOSKI, Solki, Koealusta,</text>
+    <text class="lisatieto" x="165" y="578.5" text-anchor="middle">Hakemuspalvelu, Oppijanumerorekisteri</text>
+  </g>
+  <g id="virheet" class="laatikko kitu">
+    <rect x="660" y="525" width="280" height="80" rx="8"/>
+    <text class="nimi" x="800" y="554" text-anchor="middle">Kielitutkintorekisteri</text>
+    <text class="lisatieto" x="800" y="571" text-anchor="middle">virhe tallennetaan tietokantaan</text>
+    <text class="lisatieto" x="800" y="586" text-anchor="middle">ei hälytystä</text>
+  </g>
+  <g id="virkailija" class="laatikko toimija">
+    <rect x="1310" y="535" width="255" height="60" rx="28"/>
+    <text class="nimi" x="1437.5" y="561.5" text-anchor="middle">OPH-virkailija ja kehittäjä</text>
+    <text class="lisatieto" x="1437.5" y="578.5" text-anchor="middle">etusivu ja virhenäkymät</text>
+  </g>
+  <g id="ulkoiset-virheet" class="nuoli push">
+    <path d="M 290,565 L 660,565" marker-end="url(#karki-push)"/>
+    <g class="nuolen-teksti">
+      <rect x="413" y="532" width="125" height="34" rx="3"/>
+      <text x="475" y="546" text-anchor="middle">
+        <tspan x="475" y="546">tietue hylätään tai</tspan>
+        <tspan x="475" y="560">henkilöä ei löydy</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="virheet-virkailija" class="nuoli kayttaja">
+    <path d="M 940,565 L 1310,565" marker-end="url(#karki-kayttaja)"/>
+    <g class="nuolen-teksti">
+      <rect x="1038" y="545" width="173" height="20" rx="3"/>
+      <text x="1125" y="559" text-anchor="middle">
+        <tspan x="1125" y="559">virheiden määrät ja sisältö</tspan>
+      </text>
+    </g>
+  </g>
+</svg>

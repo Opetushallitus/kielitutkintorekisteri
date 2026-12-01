@@ -35,7 +35,12 @@ It is dated by `PEREHDYTYKSEN_PAIVAYS` and uses `s.legend` with its own arrow li
 colour means who causes the transition. Re-verify the states against `yki/Arviointitila.kt` and
 `tiedontuontischema/YkiSuoritusValidation.kt`.
 
-All nine are **generated** by `kaaviot.py` in this skill directory. The script is the source of
+`operations-signaalit.svg` belongs to `docs/perehdytys/operations.md`: how technical faults reach
+Slack (log → log group → metric filter → alarm → SNS topic → Chatbot) and how data errors end up
+on the etusivu instead. It is dated by `OPERATIONS_PAIVAYS` and has its own arrow list. Re-verify
+it against `infra/lib/log-groups-stack.ts`, `alarms-stack.ts` and `slack-notifier.yml`.
+
+All ten are **generated** by `kaaviot.py` in this skill directory. The script is the source of
 truth for layout; every coordinate is set by hand in it (no auto-layout).
 
 ## Workflow

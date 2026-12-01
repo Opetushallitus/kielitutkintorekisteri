@@ -21,7 +21,8 @@ Suositeltu lukujärjestys:
    haku Koealustalta, versiot S3:ssa ja tietokannassa sekä sisällön selaus
 6. [Infra ja CI/CD](./infra-ja-cicd.md) — AWS-ympäristöt CDK-koodina ja putki, joka vie mainin
    muutokset untuvalle, QA:lle ja tuotantoon
-7. Operations: hälytykset, päivitykset ja muu jatkuva ylläpito (tulossa)
+7. [Operations: hälytykset, päivitykset ja jatkuva ylläpito](./operations.md) — mistä viat ja
+   virheet näkee, miten hälytyksiin reagoidaan ja miten päivitykset kulkevat
 
 ## Tutoriaalin rakenne
 
