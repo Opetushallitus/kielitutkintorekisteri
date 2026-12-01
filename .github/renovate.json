@@ -1,6 +1,6 @@
 {
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
-  "lockFileMaintenance": { "enabled": true },
+  "lockFileMaintenance": { "enabled": true, "automerge": true },
   "postUpdateOptions": ["npmDedupe"],
   "skipInstalls": false,
   "platformAutomerge": true,
