@@ -1,28 +1,28 @@
 # Infra ja CI/CD
 
-| Agenda                             |
-| ---------------------------------- |
-| 1. Mikä tämä on ja kuka tekee mitä |
-| 2. Sanasto                         |
-| 3. Muutoksen elinkaari             |
-| 4. Tekninen yleiskuva              |
-| 5. Ansat ja päätökset              |
-| 6. Ylläpito                        |
-| 7. Kokeile itse                    |
-| Kysymykset                         |
-| 8. Lisälukemista                   |
+| Agenda                 |
+| ---------------------- |
+| 1. Vastuualueet        |
+| 2. Sanasto             |
+| 3. Muutoksen elinkaari |
+| 4. Tekninen yleiskuva  |
+| 5. Ansat ja päätökset  |
+| 6. Ylläpito            |
+| 7. Kokeile itse        |
+| Kysymykset             |
+| 8. Lisälukemista       |
 
-## 1. Mikä tämä on ja kuka tekee mitä
+## 1. Vastuualueet
 
-Kielitutkintorekisteri ajetaan AWS:ssä kolmessa ympäristössä: untuva (kehitys), QA (testi) ja
+Kielitutkintorekisteri ajetaan AWS:ssä kolmessa ympäristössä: Untuva (dev), QA/Pallero (test) ja
 tuotanto. Jokainen ympäristö on omalla AWS-tilillään, ja kaikki kolme rakennetaan samasta koodista:
-hakemiston `infra/` AWS CDK -sovelluksesta. Neljäs tili, Util, säilyttää sovelluksen Docker-imaget.
+hakemiston `infra/` AWS CDK -appista. Neljäs tili, Util, säilyttää sovelluksen Docker-imaget.
 
-Mainiin päätynyt muutos kulkee GitHub Actionsin putkessa (`.github/workflows/build.yml`) ilman
+Main-haaraan päätynyt muutos kulkee GitHub Actionsin putkessa (`.github/workflows/build.yml`) ilman
 käsin tehtäviä vaiheita untuvalle, QA:lle ja tuotantoon. Sama putki vie sekä sovelluksen uuden
 version että infrastruktuurin muutokset.
 
-### Kuka tekee mitä
+### Deployment-putki
 
 | Osapuoli               | Rooli                                                                                                 |
 | ---------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -30,9 +30,9 @@ version että infrastruktuurin muutokset.
 | Renovate               | Avaa riippuvuuspäivitysten PR:t ja lisää pienet päivitykset jonoon itse.                              |
 | GitHub Actions         | Ajaa testit ja tarkistukset, rakentaa imagen, deployaa ympäristöt ja julkaisee dokumentaatiosivuston. |
 | Merge queue            | Testaa PR:n mainin kärkeä vasten ja siirtää mainin testattuun committiin.                             |
-| Util-tili              | ECR-repositorio `kitu`, josta jokainen ympäristö hakee imagen.                                        |
+| Util-tili              | ECR repository `kitu`, josta jokainen ympäristö hakee imagen.                                         |
 | Dev-, Test-, Prod-tili | Ympäristön resurssit: verkko, tietokanta, palvelu, lokit, hälytykset ja varmuuskopiot.                |
-| AWS CDK                | Muuntaa `infra/`-hakemiston TypeScript-koodin CloudFormation-pinoiksi ja päivittää ne.                |
+| AWS CDK                | Muuntaa `infra/`-hakemiston TypeScript-koodin CloudFormation-stackeiksi ja päivittää ne.              |
 
 ```
 PR ──► merge queue ──► main
@@ -50,39 +50,39 @@ Kolme asiaa, jotka kannattaa panna merkille:
   odotusaikaa. Tuotantoon päätyvän koodin tarkistuspiste on PR ja merge queue.
 - **Image rakennetaan kerran.** Sama commitin SHA:lla tagattu image viedään untuvalle, QA:lle ja
   tuotantoon. Ympäristöjen erot ovat Spring-profiilissa ja tiedostossa `infra/lib/accounts.ts`.
-- **Infra ja sovellus kulkevat samassa putkessa.** `cdk deploy` päivittää ympäristön kaikki pinot.
-  Sovelluksen uusi versio on yksi muutos muiden joukossa: palvelupinon imagen tagi vaihtuu.
+- **Infra ja sovellus kulkevat samassa putkessa.** `cdk deploy` päivittää ympäristön kaikki stackit.
+  Sovelluksen uusi versio on yksi muutos muiden joukossa: Service-stackin imagen tagi vaihtuu.
 
 ## 2. Sanasto
 
-| Termi                | Merkitys                                                                                                            | Koodissa                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Pino                 | CloudFormation-pino: joukko AWS-resursseja, jotka luodaan, päivitetään ja poistetaan yhdessä.                       | `infra/lib/*-stack.ts`                                      |
-| Stage                | CDK:n ryhmä pinoja, jotka viedään yhdelle tilille. Niitä on neljä.                                                  | `Util`, `Dev`, `Test`, `Prod` (`infra/bin/infra.ts`)        |
-| Ympäristö            | Kielitutkintorekisterin yksi asennus. Samalla ympäristöllä on eri nimi eri paikoissa, ks. taulukko alla.            | `deploymentAccounts` (`infra/lib/accounts.ts`)              |
-| Util-tili            | Jaettu tili, jossa on vain imagerepositorio ja siihen liittyvät roolit ja ilmoitukset.                              | `UtilityStage`                                              |
-| Image                | Sovelluksen Docker-image. Tagi on commitin SHA, eikä tagia voi kirjoittaa uudelleen.                                | `Dockerfile`, `ContainerRepositoryStack`                    |
-| `TAG`                | Ympäristömuuttuja, joka kertoo CDK:lle, mikä image palveluun viedään.                                               | `getEnv("TAG")`                                             |
-| Synteesi             | CDK-koodin ajo, joka tuottaa CloudFormation-pohjat hakemistoon `cdk.out`. Ei kosketa AWS:ään.                       | `npx cdk synth`                                             |
-| Deploy ja diff       | Deploy päivittää pinot. Diff vertaa synteesin tulosta tilillä oleviin pinoihin ja kirjoittaa erot PR:n kommentiksi. | `_deploy-env.yml`: työt `deploy` ja `diff`                  |
-| Merge queue          | GitHubin jono, jonka kautta kaikki muutokset tulevat mainiin.                                                       | `on: merge_group`                                           |
-| Pakollinen tarkistus | Työ, jonka on onnistuttava tai ohituttava ennen kuin PR pääsee mainiin.                                             | repositorion ruleset `Main`                                 |
-| OIDC-rooli           | AWS-rooli, jonka GitHub Actions saa käyttöönsä ilman tallennettuja avaimia.                                         | `kitu-github-actions-role`, `kitu-github-actions-diff-role` |
-| GitHub-ympäristö     | GitHubin asetus, joka antaa deploy-työlle tilin numeron ja rajaa, mistä haarasta deployn saa ajaa.                  | `environment:` työn määrittelyssä                           |
-| Bootstrap            | CDK:n oma pino ja roolit, joiden on oltava tilillä ennen ensimmäistä deployta.                                      | pino `CDKToolkit`, roolit `cdk-hnb659fds-*`                 |
-| Orpo pino            | Pino, joka on poistettu koodista mutta on yhä tilillä. Mikään ei enää päivitä sitä.                                 | `infra/scripts/audit-deployed-stacks.sh`                    |
+| Termi                | Merkitys                                                                                                              | Koodissa                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Stack                | CloudFormation-stack: joukko AWS-resursseja, jotka luodaan, päivitetään ja poistetaan yhdessä.                        | `infra/lib/*-stack.ts`                                      |
+| Stage                | CDK:n ryhmä stackeja, jotka viedään yhdelle tilille. Niitä on neljä.                                                  | `Util`, `Dev`, `Test`, `Prod` (`infra/bin/infra.ts`)        |
+| Ympäristö            | Kielitutkintorekisterin yksi asennus. Samalla ympäristöllä on eri nimi eri paikoissa, ks. taulukko alla.              | `deploymentAccounts` (`infra/lib/accounts.ts`)              |
+| Util-tili            | Jaettu tili, jossa on vain ECR repository ja siihen liittyvät roolit ja ilmoitukset.                                  | `UtilityStage`                                              |
+| Image                | Sovelluksen Docker-image. Tagi on commitin SHA, eikä tagia voi kirjoittaa uudelleen.                                  | `Dockerfile`, `ContainerRepositoryStack`                    |
+| `TAG`                | Ympäristömuuttuja, joka kertoo CDK:lle, mikä image palveluun viedään.                                                 | `getEnv("TAG")`                                             |
+| Synth                | CDK-koodin ajo, joka tuottaa CloudFormation-templatet hakemistoon `cdk.out`. Ei kosketa AWS:ään.                      | `npx cdk synth`                                             |
+| Deploy ja diff       | Deploy päivittää stackit. Diff vertaa synthin tulosta tilillä oleviin stackeihin ja kirjoittaa erot PR:n kommentiksi. | `_deploy-env.yml`: työt `deploy` ja `diff`                  |
+| Merge queue          | GitHubin jono, jonka kautta kaikki muutokset tulevat mainiin.                                                         | `on: merge_group`                                           |
+| Pakollinen tarkistus | Työ, jonka on onnistuttava tai ohituttava ennen kuin PR pääsee mainiin.                                               | repositorion ruleset `Main`                                 |
+| OIDC-rooli           | AWS-rooli, jonka GitHub Actions saa käyttöönsä ilman tallennettuja avaimia.                                           | `kitu-github-actions-role`, `kitu-github-actions-diff-role` |
+| GitHub-ympäristö     | GitHubin asetus, joka antaa deploy-työlle tilin numeron ja rajaa, mistä haarasta deployn saa ajaa.                    | `environment:` työn määrittelyssä                           |
+| Bootstrap            | CDK:n oma stack ja roolit, joiden on oltava tilillä ennen ensimmäistä deployta.                                       | stack `CDKToolkit`, roolit `cdk-hnb659fds-*`                |
+| Orpo stack           | Stack, joka on poistettu koodista mutta on yhä tilillä. Mikään ei enää päivitä sitä.                                  | `infra/scripts/audit-deployed-stacks.sh`                    |
 
 ### Ympäristöjen nimet
 
-| Stage ja pinojen etuliite | Tili           | Spring-profiili | AWS-profiili   | Osoite                                                   |
-| ------------------------- | -------------- | --------------- | -------------- | -------------------------------------------------------- |
-| `Util`                    | `961341524988` | —               | `oph-ktr-util` | —                                                        |
-| `Dev`                     | `682033502734` | `untuva`        | `oph-ktr-dev`  | `https://virkailija.untuvaopintopolku.fi/kielitutkinnot` |
-| `Test`                    | `961341546901` | `qa`            | `oph-ktr-test` | `https://virkailija.testiopintopolku.fi/kielitutkinnot`  |
-| `Prod`                    | `515966535475` | `prod`          | `oph-ktr-prod` | `https://virkailija.opintopolku.fi/kielitutkinnot`       |
+| Stage ja stackien etuliite | Tili           | Spring-profiili | AWS-profiili   | Osoite                                                   |
+| -------------------------- | -------------- | --------------- | -------------- | -------------------------------------------------------- |
+| `Util`                     | `961341524988` | —               | `oph-ktr-util` | —                                                        |
+| `Dev`                      | `682033502734` | `untuva`        | `oph-ktr-dev`  | `https://virkailija.untuvaopintopolku.fi/kielitutkinnot` |
+| `Test`                     | `961341546901` | `qa`            | `oph-ktr-test` | `https://virkailija.testiopintopolku.fi/kielitutkinnot`  |
+| `Prod`                     | `515966535475` | `prod`          | `oph-ktr-prod` | `https://virkailija.opintopolku.fi/kielitutkinnot`       |
 
 Puheessa ympäristöt ovat untuva, QA ja tuotanto. Koodissa `Dev` ja `untuva` tarkoittavat samaa
-ympäristöä, samoin `Test` ja `qa`.
+ympäristöä, samoin `Test`, `qa` ja `Pallero`. Vaihtelevat nimet ovat perua eri tiimien käytännöistä.
 
 ## 3. Muutoksen elinkaari
 
@@ -94,10 +94,10 @@ ympäristöä, samoin `Test` ja `qa`.
 | PR koskee `infra/`-hakemistoa | Lisäksi ajetaan `cdk diff` tileille Util, Dev, Test ja Prod, ja jokaisesta tulee PR:ään oma kommentti.                                                                        |
 | PR lisätään jonoon            | Jono yhdistää PR:n mainin kärkeen ja ajaa tarkistukset uudelleen. Image rakennetaan, mutta sitä ei viedä ECR:ään. Diffiä ja deployta ei ajeta.                                |
 | Jono hyväksyy                 | Main siirtyy täsmälleen siihen committiin, jonka jono testasi.                                                                                                                |
-| Mainin ajo alkaa              | Testejä ei ajeta uudelleen, koska jono on jo testannut saman commitin. Image rakennetaan ja viedään ECR:ään. Util-tilin pinot päivitetään.                                    |
-| Dev                           | Alkaa, kun image on ECR:ssä. Päivittää untuvan pinot.                                                                                                                         |
-| Test                          | Alkaa, kun Dev onnistui. Päivittää QA:n pinot.                                                                                                                                |
-| Prod                          | Alkaa, kun Test onnistui. Päivittää tuotannon pinot.                                                                                                                          |
+| Mainin ajo alkaa              | Testejä ei ajeta uudelleen, koska jono on jo testannut saman commitin. Image rakennetaan ja viedään ECR:ään. Util-tilin stackit päivitetään.                                  |
+| Dev                           | Alkaa, kun image on ECR:ssä. Päivittää untuvan stackit.                                                                                                                       |
+| Test                          | Alkaa, kun Dev onnistui. Päivittää QA:n stackit.                                                                                                                              |
+| Prod                          | Alkaa, kun Test onnistui. Päivittää tuotannon stackit.                                                                                                                        |
 | Dokumentaatio                 | Alkaa, kun Prod onnistui. Rakentaa ja julkaisee GitHub Pages -sivuston: nämä sivut, tietokantakaaviot ja komponenttikaaviot.                                                  |
 
 Testit ajetaan vain tarvittaessa: työ `List changes` katsoo, mitä polkuja muutos koskee.
@@ -107,15 +107,15 @@ pakolliseksi tarkistukseksi.
 ### Mitä yhden ympäristön deploy tekee
 
 1. Työ kirjautuu ympäristön tilille OIDC-roolilla `kitu-github-actions-role`.
-2. `npx cdk deploy --exclusively "<Ympäristö>/**"` syntetisoi sovelluksen ja päivittää ympäristön
-   pinot riippuvuusjärjestyksessä. Pino, jossa mikään ei muuttunut, ohitetaan.
-3. Palvelupinon imagen tagi on muuttunut, joten ECS käynnistää uuden tehtävän vanhan rinnalle.
-4. Uusi tehtävä ajaa käynnistyessään tietokannan Flyway-migraatiot.
-5. Kuormantasaaja kutsuu osoitetta `/kielitutkinnot/actuator/health`. Kun uusi tehtävä vastaa
-   kahdesti peräkkäin, liikenne siirtyy sille ja vanha tehtävä pysäytetään.
+2. `npx cdk deploy --exclusively "<Ympäristö>/**"` ajaa synthin ja päivittää ympäristön
+   stackit riippuvuusjärjestyksessä. Stack, jossa mikään ei muuttunut, ohitetaan.
+3. Service-stackin imagen tagi on muuttunut, joten ECS käynnistää uuden taskin vanhan rinnalle.
+4. Uusi task ajaa käynnistyessään tietokannan Flyway-migraatiot.
+5. Load balancer kutsuu osoitetta `/kielitutkinnot/actuator/health`. Kun uusi task vastaa
+   kahdesti peräkkäin, liikenne siirtyy sille ja vanha task pysäytetään.
 
 Deploy-työn lokissa näkyy CloudFormationin etenemisen lisäksi sovelluksen oma loki, koska työ
-seuraa lokiryhmää `KituService` deployn ajan.
+seuraa log groupia `KituService` deployn ajan.
 
 ### Kun jokin epäonnistuu
 
@@ -123,8 +123,8 @@ seuraa lokiryhmää `KituService` deployn ajan.
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Tarkistus epäonnistuu PR:ssä             | PR:ää ei voi lisätä jonoon.                                                                         |
 | Tarkistus epäonnistuu jonossa            | PR poistetaan jonosta, eikä main muutu.                                                             |
-| Uusi tehtävä ei käynnisty tai ei vastaa  | ECS:n circuit breaker palauttaa edellisen version, ja vanha tehtävä jatkaa. Deploy-työ epäonnistuu. |
-| Pinon päivitys epäonnistuu               | CloudFormation palauttaa pinon edelliseen tilaan. Deploy-työ epäonnistuu.                           |
+| Uusi task ei käynnisty tai ei vastaa     | ECS:n circuit breaker palauttaa edellisen version, ja vanha task jatkaa. Deploy-työ epäonnistuu.    |
+| Stackin päivitys epäonnistuu             | CloudFormation palauttaa stackin edelliseen tilaan. Deploy-työ epäonnistuu.                         |
 | Deploy epäonnistuu yhdessä ympäristössä  | Seuraavia ympäristöjä ei päivitetä. Jos Dev epäonnistuu, QA ja tuotanto jäävät edelliseen versioon. |
 | Mikä tahansa mainin ajon työ epäonnistuu | `slack-notifier.yml` lähettää Slackiin ilmoituksen, jossa on linkit epäonnistuneisiin töihin.       |
 
@@ -136,64 +136,64 @@ Epäonnistuneen työn voi käynnistää uudelleen GitHubin ajosivulta. Ketju jat
 
 | Tiedosto                               | Sisältö                                                                         |
 | -------------------------------------- | ------------------------------------------------------------------------------- |
-| `infra/bin/infra.ts`                   | CDK-sovelluksen juuri: luo staget `Util`, `Dev`, `Test` ja `Prod`               |
+| `infra/bin/infra.ts`                   | CDK-appin juuri: luo staget `Util`, `Dev`, `Test` ja `Prod`                     |
 | `infra/lib/accounts.ts`                | Ympäristöjen erot: tili, verkko, osoite, Slack-kanavat, KOSKI-järjestelmän tili |
-| `infra/lib/environment-stage.ts`       | Yhden ympäristön pinot ja niiden väliset riippuvuudet                           |
-| `infra/lib/utility-stage.ts`           | Util-tilin pinot                                                                |
-| `infra/lib/*-stack.ts`                 | Pinot, yksi tiedostoa kohden                                                    |
+| `infra/lib/environment-stage.ts`       | Yhden ympäristön stackit ja niiden väliset riippuvuudet                         |
+| `infra/lib/utility-stage.ts`           | Util-tilin stackit                                                              |
+| `infra/lib/*-stack.ts`                 | Stackit, yksi tiedostoa kohden                                                  |
 | `infra/README.md`                      | Infran tarkka kuvaus. Päivitetään samassa commitissa kuin infra.                |
 | `Dockerfile`                           | Sovelluksen image                                                               |
 | `.github/workflows/build.yml`          | Putki: tarkistukset, image, deploy-ketju, dokumentaatio                         |
 | `.github/workflows/_deploy-env.yml`    | Yhden ympäristön deploy tai diff. `build.yml` kutsuu tätä neljästi.             |
-| `.github/workflows/aws-audit.yml`      | Viikoittainen tarkistus: orvot pinot ja vanhentuneet Lambda-ajonaikaversiot     |
+| `.github/workflows/aws-audit.yml`      | Viikoittainen tarkistus: orvot stackit ja vanhentuneet Lambda-runtimet          |
 | `.github/workflows/codeql.yml`         | CodeQL-analyysi                                                                 |
 | `.github/workflows/slack-notifier.yml` | Ilmoitus Slackiin, kun mainin `Build`- tai `AWS audit` -ajo epäonnistuu         |
 | `.github/renovate.json`                | Renovaten asetukset                                                             |
 | `.mise.toml`                           | Työkalujen versiot. Sama tiedosto ohjaa kehittäjän konetta ja CI:tä.            |
 
-### Ympäristön pinot
+### Ympäristön stackit
 
-Jokaisessa ympäristössä on samat 13 pinoa. Pinon nimi tilillä on `<Stage>-<Pino>`, esimerkiksi
+Jokaisessa ympäristössä on samat 13 stackia. Stackin nimi tilillä on `<Stage>-<Stack>`, esimerkiksi
 `Prod-Service`.
 
-| Pino                        | Sisältö                                                                                        |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `AccountSettings`           | Tilin laajuinen S3:n julkisen pääsyn esto                                                      |
-| `GithubActions`             | GitHub Actionsin OIDC-roolit                                                                   |
-| `Alarms`, `AlarmsUsEast1`   | Hälytysten SNS-aiheet ja Slack-yhteys                                                          |
-| `Dns`                       | Hakee käsin luodun Route53-vyöhykkeen. Ei luo resursseja.                                      |
-| `LogGroups`                 | Sovelluksen lokiryhmät, niiden salausavain ja lokeista lasketut hälytykset                     |
-| `Network`                   | VPC, aliverkot ja NAT-yhdyskäytävät                                                            |
-| `Connections`               | Kuormantasaajan, palvelun ja tietokannan suojausryhmät                                         |
-| `Database`                  | Aurora PostgreSQL Serverless v2 -klusteri                                                      |
-| `Service`                   | ECS Fargate -palvelu, kuormantasaaja, varmenne, tehtäväpankin S3-bucket ja palvelun hälytykset |
-| `Route53HealthChecks`       | Julkisen osoitteen saatavuustarkistus                                                          |
-| `Backups`                   | AWS Backup -suunnitelma tietokannalle                                                          |
-| `KoskiAuditLogsIntegration` | Auditlokin välitys KOSKI-järjestelmän tilille                                                  |
+| Stack                       | Sisältö                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| `AccountSettings`           | Tilin laajuinen S3 Block Public Access                                                           |
+| `GithubActions`             | GitHub Actionsin OIDC-roolit                                                                     |
+| `Alarms`, `AlarmsUsEast1`   | Hälytysten SNS-topicit ja Slack-yhteys                                                           |
+| `Dns`                       | Hakee käsin luodun Route53 hosted zonen. Ei luo resursseja.                                      |
+| `LogGroups`                 | Sovelluksen log groupit, niiden KMS-avain ja lokeista lasketut hälytykset                        |
+| `Network`                   | VPC, subnetit ja NAT gatewayt                                                                    |
+| `Connections`               | Load balancerin, servicen ja tietokannan security groupit                                        |
+| `Database`                  | Aurora PostgreSQL Serverless v2 -cluster                                                         |
+| `Service`                   | ECS Fargate -service, load balancer, certificate, tehtäväpankin S3-bucket ja palvelun hälytykset |
+| `Route53HealthChecks`       | Julkisen osoitteen health check                                                                  |
+| `Backups`                   | AWS Backup plan tietokannalle                                                                    |
+| `KoskiAuditLogsIntegration` | Auditlokin välitys KOSKI-järjestelmän tilille                                                    |
 
-`AlarmsUsEast1` ja `Route53HealthChecks` ovat alueella `us-east-1`, kaikki muu alueella
-`eu-west-1`. Util-tilillä on neljä pinoa: `AccountSettings`, `GithubActions`, `Alarms` ja
-`ImageBuilds`, jossa imagerepositorio on.
+`AlarmsUsEast1` ja `Route53HealthChecks` ovat regionissa `us-east-1`, kaikki muu regionissa
+`eu-west-1`. Util-tilillä on neljä stackia: `AccountSettings`, `GithubActions`, `Alarms` ja
+`ImageBuilds`, jossa ECR repository on.
 
 ### Ajossa oleva palvelu
 
-| Osa        | Toteutus                                                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Sovellus   | Yksi ECS Fargate -tehtävä, 2 vCPU:ta ja 4 Gt muistia. Tehtävässä on sovelluskontti ja OpenTelemetry-kerääjä sen rinnalla. |
-| Liikenne   | Julkinen kuormantasaaja, joka ohjaa HTTP:n HTTPS:ään. Varmenne tulee ACM:stä.                                             |
-| Tietokanta | Aurora PostgreSQL 16.4, Serverless v2. Yksityisessä aliverkossa, ja vain palvelun suojausryhmä pääsee siihen.             |
-| Tiedostot  | S3-bucket `kitu-bucket-<ympäristö>` tehtäväpankille                                                                       |
-| Lokit      | CloudWatch Logs: `KituService` ja `KituServiceAudit`                                                                      |
-| Asetukset  | Ympäristömuuttujat tehtävän määrittelyssä: `SPRING_PROFILES_ACTIVE`, tietokannan osoite ja salaisuudet                    |
+| Osa        | Toteutus                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| Sovellus   | Yksi ECS Fargate -task, 2 vCPU:ta ja 4 Gt muistia. Taskissa on sovelluskontti ja OpenTelemetry-kerääjä sen rinnalla. |
+| Liikenne   | Julkinen load balancer, joka ohjaa HTTP:n HTTPS:ään. Certificate tulee ACM:stä.                                      |
+| Tietokanta | Aurora PostgreSQL 16.4, Serverless v2. Private subnetissä, ja vain servicen security group pääsee siihen.            |
+| Tiedostot  | S3-bucket `kitu-bucket-<ympäristö>` tehtäväpankille                                                                  |
+| Lokit      | CloudWatch Logs: `KituService` ja `KituServiceAudit`                                                                 |
+| Asetukset  | Ympäristömuuttujat task definitionissa: `SPRING_PROFILES_ACTIVE`, tietokannan osoite ja salaisuudet                  |
 
 Ympäristöjen erot ovat tiedostossa `accounts.ts`:
 
-| Ero                     | Untuva | QA  | Tuotanto                  |
-| ----------------------- | ------ | --- | ------------------------- |
-| Saatavuusvyöhykkeitä    | 2      | 3   | 3                         |
-| NAT-yhdyskäytäviä       | 1      | 1   | 3                         |
-| Tietokantainstansseja   | 1      | 1   | 2 (kirjoittava ja lukeva) |
-| Tietokannan poistosuoja | ei     | ei  | on                        |
+| Ero                             | Untuva | QA  | Tuotanto             |
+| ------------------------------- | ------ | --- | -------------------- |
+| Availability zoneja             | 2      | 3   | 3                    |
+| NAT gatewayja                   | 1      | 1   | 3                    |
+| Tietokantainstansseja           | 1      | 1   | 2 (writer ja reader) |
+| Tietokannan deletion protection | ei     | ei  | on                   |
 
 ### Image
 
@@ -228,10 +228,10 @@ kirjautuu OIDC:llä (`infra/lib/github-actions-stack.ts`):
 | Rooli                           | Kuka saa käyttää                                                         | Mitä saa tehdä                                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | `kitu-github-actions-role`      | Työ, joka käyttää tilin GitHub-ympäristöä. Util-tilillä myös mainin työ. | Deployata CDK:n rooleilla, seurata lokia, ajaa viikkotarkistuksen. Util-tilillä viedä imagen ECR:ään. |
-| `kitu-github-actions-diff-role` | PR:n työ                                                                 | Lukea tilin CloudFormation-pohjat                                                                     |
+| `kitu-github-actions-diff-role` | PR:n työ                                                                 | Lukea tilin CloudFormation-templatet                                                                  |
 
 Sovelluksen salaisuudet ovat kunkin tilin Secrets Managerissa, ja ECS antaa ne kontille
-ympäristömuuttujina tehtävän käynnistyessä. CDK ei luo niitä, vaan ne tehdään käsin:
+ympäristömuuttujina taskin käynnistyessä. CDK ei luo niitä, vaan ne tehdään käsin:
 `kielitesti-token`, `palvelukayttaja-password`, `palvelukayttaja-oauth-password`, `yki-api-user`
 ja `yki-api-password` sekä QA:ssa `tolgee-api-key`. Tietokannan salasanan CDK luo itse.
 
@@ -242,7 +242,7 @@ Osa asetuksista ei ole koodissa vaan GitHubin ja AWS:n asetuksissa:
 | Merge queue ja pakolliset tarkistukset                                                                                  | GitHub: repositorion ruleset `Main`           |
 | Ympäristöjen `Util`, `dev`, `test` ja `prod` haararajaus (vain `main`) sekä muuttujat `ACCOUNT_ID` ja `ENVIRONMENT_URL` | GitHub: Settings → Environments               |
 | `SLACK_WEBHOOK_URL`                                                                                                     | GitHub: repositorion salaisuus                |
-| Route53-vyöhyke                                                                                                         | AWS: jokaisella ympäristötilillä, luotu käsin |
+| Route53 hosted zone                                                                                                     | AWS: jokaisella ympäristötilillä, luotu käsin |
 | Sovelluksen salaisuudet                                                                                                 | AWS: jokaisen ympäristötilin Secrets Manager  |
 | CDK:n bootstrap                                                                                                         | AWS: jokaisella tilillä                       |
 
@@ -250,32 +250,32 @@ Osa asetuksista ei ole koodissa vaan GitHubin ja AWS:n asetuksissa:
 
 Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
 
-### Poistettu pino poistetaan myös tileiltä
+### Poistettu stack poistetaan myös tileiltä
 
-- **Sääntö:** kun poistat pinon koodista tai nimeät sen uudelleen, poista vanha CloudFormation-pino
+- **Sääntö:** kun poistat stackin koodista tai nimeät sen uudelleen, poista vanha CloudFormation-stack
   jokaiselta tililtä samassa muutoksessa.
-- **Miksi:** CDK ei poista pinoa, joka katoaa koodista. Pino jää tilille, eikä mikään enää päivitä
-  sen resursseja, esimerkiksi Lambda-funktioiden ajonaikaversioita.
+- **Miksi:** CDK ei poista stackia, joka katoaa koodista. Stack jää tilille, eikä mikään enää päivitä
+  sen resursseja, esimerkiksi Lambda-funktioiden runtimeja.
 
-### Lambda-ajonaikaversiota ei kiinnitetä
+### Lambda-runtimea ei kiinnitetä
 
 - **Sääntö:** Lambda-funktiot käyttävät arvoa `Runtime.NODEJS_LATEST`. Älä vaihda sitä kiinteään
   versioon.
 - **Miksi:** arvo seuraa `aws-cdk-lib`-kirjaston versiota, jonka Renovate päivittää. Jokainen
-  deploy pitää ajonaikaversion ajan tasalla ilman käsityötä.
+  deploy pitää runtimen ajan tasalla ilman käsityötä.
 
 ### Migraation on toimittava vanhan version kanssa
 
 - **Sääntö:** tietokantamigraatio ei saa rikkoa edellistä sovellusversiota.
-- **Miksi:** uusi tehtävä ajaa migraatiot käynnistyessään, ja vanha tehtävä palvelee liikennettä
+- **Miksi:** uusi task ajaa migraatiot käynnistyessään, ja vanha task palvelee liikennettä
   samaan aikaan. Jos uusi versio ei käynnisty, vanha versio jää ajoon jo migroitua tietokantaa
   vasten.
 
 ### Salaisuus luodaan ennen deployta
 
-- **Sääntö:** kun lisäät palvelupinoon uuden salaisuuden, luo se ensin käsin jokaisen ympäristön
+- **Sääntö:** kun lisäät Service-stackiin uuden salaisuuden, luo se ensin käsin jokaisen ympäristön
   Secrets Manageriin.
-- **Miksi:** ECS hakee salaisuudet tehtävän käynnistyessä. Jos salaisuus puuttuu, uusi tehtävä ei
+- **Miksi:** ECS hakee salaisuudet taskin käynnistyessä. Jos salaisuus puuttuu, uusi task ei
   käynnisty ja deploy epäonnistuu.
 
 ### Deploy-työn ehto tarkistaa riippuvuuden tuloksen itse
@@ -306,29 +306,29 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
 - **Miksi:** ympäristö antaisi PR:n koodille deploy-roolin. Yhteisessä ryhmässä uusi diff voisi
   perua käynnissä olevan deployn.
 
-### OIDC-luottamus on täsmällinen
+### OIDC trust policy on täsmällinen
 
-- **Sääntö:** roolien luottamusehdoissa on tarkat arvot, ja ympäristön nimi kirjoitetaan kuten
+- **Sääntö:** roolien trust policyissa on tarkat arvot, ja ympäristön nimi kirjoitetaan kuten
   workflow-tiedostossa (`Dev`, ei `dev`). Älä väljennä ehtoja jokerimerkeillä.
-- **Miksi:** vertailu erottaa isot ja pienet kirjaimet. Putki päivittää luottamusehdon roolilla
+- **Miksi:** vertailu erottaa isot ja pienet kirjaimet. Putki päivittää trust policyn roolilla
   itsellään, joten virhe näkyy vasta seuraavassa ajossa, jolloin putki ei enää pääse tilille.
-  Korjaus on paikallinen deploy pinolle `<Ympäristö>/GithubActions`.
+  Korjaus on paikallinen deploy stackille `<Ympäristö>/GithubActions`.
 
-### Route53-vyöhyke ei kuulu CDK-sovellukseen
+### Route53 hosted zone ei kuulu CDK-appiin
 
-- **Sääntö:** älä siirrä ympäristön Route53-vyöhykettä CDK:n hallintaan.
-- **Miksi:** CDK ei voi poistaa resurssia, jota se ei omista. `Dns`-pino ja palvelupino vain
-  hakevat vyöhykkeen nimellä.
+- **Sääntö:** älä siirrä ympäristön Route53 hosted zonea CDK:n hallintaan.
+- **Miksi:** CDK ei voi poistaa resurssia, jota se ei omista. `Dns`-stack ja Service-stack vain
+  hakevat hosted zonen nimellä.
 
 ### Tuotannon vikasietoisuudesta ei säästetä
 
-- **Sääntö:** tuotannon lukeva tietokantainstanssi ja kolme NAT-yhdyskäytävää pysyvät.
+- **Sääntö:** tuotannon tietokannan reader-instanssi ja kolme NAT gatewayta pysyvät.
 - **Miksi:** untuvalla ja QA:lla kustannuksia on karsittu, koska niiden ei tarvitse kestää
-  saatavuusvyöhykkeen menetystä. Tuotannossa saatavuus menee säästön edelle.
+  availability zonen menetystä. Tuotannossa saatavuus menee säästön edelle.
 
 ### `infra/README.md` päivitetään samassa commitissa
 
-- **Sääntö:** kun muutat pinoja, rooleja, tilien välisiä yhteyksiä tai käsin tehtäviä
+- **Sääntö:** kun muutat stackeja, rooleja, tilien välisiä yhteyksiä tai käsin tehtäviä
   esivaatimuksia, päivitä `infra/README.md`.
 - **Miksi:** se on infran ainoa tarkka kuvaus, ja osa asetuksista on koodin ulkopuolella.
 
@@ -339,14 +339,14 @@ ja infran muutoksia koskeva osa.
 
 ### Mistä näkee, mitä tapahtuu
 
-| Mitä haluat tietää                 | Mistä                                                                                            |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Onko commit tuotannossa            | GitHub → Actions → `Build`: commitin ajo ja sen työ `Prod / deploy`                              |
-| Mikä versio ympäristössä on ajossa | ECS-konsoli: palvelun tehtävän imagen tagi on commitin SHA                                       |
-| Mitä infra-PR muuttaa              | PR:n kommentit, yksi jokaisesta tilistä                                                          |
-| Miksi deploy epäonnistui           | Deploy-työn loki. Tarkemmin CloudFormation-konsolin pinon tapahtumat ja ECS-palvelun tapahtumat. |
-| Onko jonossa PR:iä                 | GitHub: repositorion merge queue -sivu                                                           |
-| Onko tileillä orpoja pinoja        | GitHub → Actions → `AWS audit`, ajetaan maanantaisin                                             |
+| Mitä haluat tietää                 | Mistä                                                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| Onko commit tuotannossa            | GitHub → Actions → `Build`: commitin ajo ja sen työ `Prod / deploy`                          |
+| Mikä versio ympäristössä on ajossa | ECS-konsoli: servicen taskin imagen tagi on commitin SHA                                     |
+| Mitä infra-PR muuttaa              | PR:n kommentit, yksi jokaisesta tilistä                                                      |
+| Miksi deploy epäonnistui           | Deploy-työn loki. Tarkemmin CloudFormation-konsolin stackin eventit ja ECS-servicen eventit. |
+| Onko jonossa PR:iä                 | GitHub: repositorion merge queue -sivu                                                       |
+| Onko tileillä orpoja stackeja      | GitHub → Actions → `AWS audit`, ajetaan maanantaisin                                         |
 
 ### Tavalliset tilanteet
 
@@ -355,7 +355,7 @@ ja infran muutoksia koskeva osa.
 - **"Deploy epäonnistui untuvalla."** QA ja tuotanto ovat edellisessä versiossa. Lue työn loki,
   korjaa syy uudella PR:llä tai käynnistä epäonnistunut työ uudelleen, jos syy oli ohimenevä.
 - **"Sovellus tarvitsee uuden salaisuuden."** Luo salaisuus jokaisen ympäristötilin Secrets
-  Manageriin, lisää se palvelupinon `secrets`-lohkoon ja sovelluksen asetuksiin sekä listaan
+  Manageriin, lisää se Service-stackin `secrets`-lohkoon ja sovelluksen asetuksiin sekä listaan
   tiedostoissa `infra/README.md` ja `README.md`.
 - **"Tarvitsen uuden ympäristökohtaisen asetuksen."** Sovelluksen asetus kuuluu tiedostoon
   `application-<profiili>.properties`, infran asetus tiedostoon `accounts.ts`.
@@ -367,10 +367,10 @@ ja infran muutoksia koskeva osa.
 | Toimi                                 | Miten                                                                                                        |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Deploy uudelleen                      | Käynnistä epäonnistunut työ uudelleen `Build`-ajosta                                                         |
-| Yhden ympäristön tai pinon deploy     | GitHub → Actions → `Deploy` → Run workflow haarasta `main`: valitse ympäristö ja pinot (oletus `**`)         |
+| Yhden ympäristön tai stackin deploy   | GitHub → Actions → `Deploy` → Run workflow haarasta `main`: valitse ympäristö ja stackit (oletus `**`)       |
 | Deploy omalta koneelta                | `cd infra && TAG=$(git rev-parse main) npx cdk deploy --exclusively 'Dev/**'` kyseisen tilin AWS-profiililla |
 | Diff omalta koneelta                  | `cd infra && npm run diff/dev`                                                                               |
-| Orpojen pinojen tarkistus             | `TAG=$(git rev-parse main) AWS_PROFILE=<profiili> infra/scripts/audit-deployed-stacks.sh`                    |
+| Orpojen stackien tarkistus            | `TAG=$(git rev-parse main) AWS_PROFILE=<profiili> infra/scripts/audit-deployed-stacks.sh`                    |
 | AWS-profiilien asetus omalle koneelle | `./scripts/ensure_aws_profiles.sh`                                                                           |
 
 `TAG`in on osoitettava mainin committiin, koska image on ECR:ssä vain niistä.
@@ -380,31 +380,31 @@ ja infran muutoksia koskeva osa.
 Harjoitukset ajetaan omalla koneella ilman AWS-tunnuksia. Mikään niistä ei kosketa AWS-tileihin
 eikä GitHubiin. Tarvitset Dockerin ja repositorion työkalut (`mise install`).
 
-### Synteesi: mitä pinoja sovelluksessa on
+### Synth: mitä stackeja sovelluksessa on
 
 ```shell
 cd infra
 npm ci
 
-# Luettele pinot. TAG voi olla mikä tahansa merkkijono, koska imagea ei haeta.
+# Luettele stackit. TAG voi olla mikä tahansa merkkijono, koska imagea ei haeta.
 TAG=demo npx cdk list --no-lookups
 
-# Tuota CloudFormation-pohjat
+# Tuota CloudFormation-templatet
 TAG=demo npx cdk synth --no-lookups --quiet -o /tmp/cdk-ennen
 node scripts/cdk-app-inventory.mjs /tmp/cdk-ennen | sort
 ```
 
-- `cdk list` näyttää 43 pinoa: neljä Util-tilille ja 13 kullekin ympäristölle.
-- `cdk-app-inventory.mjs` näyttää saman listan tilin ja alueen kanssa. Tätä listaa viikkotarkistus
-  vertaa tilien pinoihin.
-- Pohjat ovat hakemistoissa `/tmp/cdk-ennen/assembly-<Stage>/`.
+- `cdk list` näyttää 43 stackia: neljä Util-tilille ja 13 kullekin ympäristölle.
+- `cdk-app-inventory.mjs` näyttää saman listan tilin ja regionin kanssa. Tätä listaa viikkotarkistus
+  vertaa tilien stackeihin.
+- Templatet ovat hakemistoissa `/tmp/cdk-ennen/assembly-<Stage>/`.
 
 Katso, miten ympäristöt eroavat toisistaan:
 
 ```shell
 for e in Dev Test Prod; do
   echo "$e: tietokantainstansseja $(jq '[.Resources[] | select(.Type == "AWS::RDS::DBInstance")] | length' /tmp/cdk-ennen/assembly-$e/${e}Database*.template.json)," \
-    "NAT-yhdyskäytäviä $(jq '[.Resources[] | select(.Type == "AWS::EC2::NatGateway")] | length' /tmp/cdk-ennen/assembly-$e/${e}Network*.template.json)"
+    "NAT gatewayja $(jq '[.Resources[] | select(.Type == "AWS::EC2::NatGateway")] | length' /tmp/cdk-ennen/assembly-$e/${e}Network*.template.json)"
 done
 ```
 
@@ -413,7 +413,7 @@ Tulos on 1 ja 1 untuvalle ja QA:lle, 2 ja 3 tuotannolle.
 ### Muutos ja sen diff
 
 Vaihda tiedostossa `infra/lib/service-stack.ts` arvo `memoryLimitMiB: 4096` arvoksi `8192` ja
-tuota pohjat uudelleen:
+tuota templatet uudelleen:
 
 ```shell
 TAG=demo npx cdk synth --no-lookups --quiet -o /tmp/cdk-jalkeen
@@ -421,7 +421,7 @@ diff -rq /tmp/cdk-ennen /tmp/cdk-jalkeen | grep template
 diff /tmp/cdk-ennen/assembly-Dev/DevService*.template.json /tmp/cdk-jalkeen/assembly-Dev/DevService*.template.json
 ```
 
-Muutos näkyy kolmessa pohjassa, jokaisen ympäristön palvelupinossa, ja ero on yksi rivi:
+Muutos näkyy kolmessa templatessa, jokaisen ympäristön Service-stackissa, ja ero on yksi rivi:
 `"Memory": "4096"` → `"8192"`. Saman eron `cdk diff` kirjoittaisi PR:n kommentiksi jokaisesta
 tilistä. Peru muutos lopuksi: `git checkout lib/service-stack.ts`.
 
@@ -462,9 +462,9 @@ curl http://localhost:8081/kielitutkinnot/actuator/health
 docker exec kitu-perehdytys id
 ```
 
-- Kontti ajaa käynnistyessään migraatiot tyhjään tietokantaan, kuten uusi tehtävä deployssa.
-- Terveystarkistus vastaa `{"groups":["liveness","readiness"],"status":"UP"}`. Samaa osoitetta
-  kuormantasaaja kutsuu ennen kuin se ohjaa liikenteen uudelle tehtävälle.
+- Kontti ajaa käynnistyessään migraatiot tyhjään tietokantaan, kuten uusi task deployssa.
+- Health check vastaa `{"groups":["liveness","readiness"],"status":"UP"}`. Samaa osoitetta
+  load balancer kutsuu ennen kuin se ohjaa liikenteen uudelle taskille.
 - `id` näyttää käyttäjän `app` (10001), ei pääkäyttäjää.
 - Sovellus aukeaa osoitteessa `http://localhost:8081/kielitutkinnot`.
 
@@ -478,7 +478,7 @@ docker rmi kitu:perehdytys
 ### Kokeiltavaa itse
 
 - Vaihda tiedostossa `accounts.ts` untuvan `natGateways` arvoksi 2 ja katso, mitkä resurssit
-  verkkopinon pohjaan tulevat lisää.
+  Network-stackin templateen tulevat lisää.
 - Avaa GitHubista jonkin infra-PR:n kommentit ja vertaa niitä siihen, mitä PR muutti.
 - Avaa viimeisin mainin `Build`-ajo ja katso, mitkä työt ohitettiin ja miksi.
 
@@ -486,7 +486,7 @@ docker rmi kitu:perehdytys
 
 Dokumentaatio:
 
-- `infra/README.md`: pinot, roolit, hälytysten kulku ja käsin tehtävät esivaatimukset tarkasti
+- `infra/README.md`: stackit, roolit, hälytysten kulku ja käsin tehtävät esivaatimukset tarkasti
 - [Ylläpito ja havainnointi](../technical/yllapito.md): lokit, hälytykset, varmuuskopiot ja
   palautustesti
 - [Arkkitehtuuri](../technical/arkkitehtuuri.md): repositorion rakenne ja Spring-profiilit
@@ -498,9 +498,9 @@ Tiedostot, joista näkee toiminnan:
 | -------------------------------------- | --------------------------------------------------------------------------- |
 | Putken työt ja niiden ehdot            | `.github/workflows/build.yml`                                               |
 | Deploy ja diff                         | `.github/workflows/_deploy-env.yml`                                         |
-| Ympäristön pinot ja riippuvuudet       | `infra/lib/environment-stage.ts`                                            |
-| OIDC-roolit ja niiden luottamusehdot   | `infra/lib/github-actions-stack.ts`                                         |
-| Palvelu, kuormantasaaja ja salaisuudet | `infra/lib/service-stack.ts`                                                |
+| Ympäristön stackit ja riippuvuudet     | `infra/lib/environment-stage.ts`                                            |
+| OIDC-roolit ja niiden trust policyt    | `infra/lib/github-actions-stack.ts`                                         |
+| Service, load balancer ja salaisuudet  | `infra/lib/service-stack.ts`                                                |
 | Workflow-tiedostojen tarkistus         | `scripts/check-workflows.sh`                                                |
 | Viikkotarkistus                        | `infra/scripts/audit-deployed-stacks.sh`, `.github/workflows/aws-audit.yml` |
 | YKI-suoritusilmoitusten Lambdan testit | `infra/test/yki-suoritus-notifications.test.ts`                             |
