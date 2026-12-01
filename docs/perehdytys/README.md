@@ -19,7 +19,8 @@ Suositeltu lukujärjestys:
    suoritukset Koealustalta Kielitutkintorekisteriin ja tuonnin virheiden käsittely
 5. [Kotoutumiskoulutuksen tehtäväpankki](./koto-tehtavapankki.md) — päättötestin tehtäväpankkien
    haku Koealustalta, versiot S3:ssa ja tietokannassa sekä sisällön selaus
-6. Infra ja CI/CD (tulossa)
+6. [Infra ja CI/CD](./infra-ja-cicd.md) — AWS-ympäristöt CDK-koodina ja putki, joka vie mainin
+   muutokset untuvalle, QA:lle ja tuotantoon
 7. Operations: hälytykset, päivitykset ja muu jatkuva ylläpito (tulossa)
 
 ## Tutoriaalin rakenne
