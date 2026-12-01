@@ -107,6 +107,8 @@ object Links {
         fun arvioija(id: Int): String =
             linkTo(methodOn(YkiArvioijaViewController::class.java).arvioijaView(id, null)).toString()
 
+        fun arvioijaIlmanPyyntoa(id: Int): String = "${ApplicationProperties.kitu.appUrl}/yki/arvioijat/$id"
+
         fun uusiArvioija(): String =
             linkTo(
                 methodOn(YkiArvioijaViewController::class.java).uusiArvioijaView(ArvioijaHakuFormData()),

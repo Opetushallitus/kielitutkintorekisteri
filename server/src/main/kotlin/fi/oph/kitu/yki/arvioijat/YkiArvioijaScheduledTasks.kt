@@ -20,6 +20,18 @@ class YkiArvioijaScheduledTasks(
     @Value($$"${kitu.yki.scheduling.synkronoiArvioijaKaudet.schedule}")
     lateinit var kausisynkronointiSchedule: String
 
+    @Value($$"${kitu.yki.scheduling.tarkistaMenehtyneetArvioijat.schedule}")
+    lateinit var menehtyneetSchedule: String
+
+    @Bean
+    fun tarkistaMenehtyneetArvioijat(tarkistus: MenehtyneidenArvioijienTarkistus): Task<Void> =
+        tracer.recurringTask(
+            "Tarkista YKI-arvioijien tila oppijanumerorekisterista",
+            menehtyneetSchedule,
+        ) {
+            tarkistus.tarkista()
+        }
+
     @Bean
     fun poistaVanhentuneetArvioijat(arvioijaService: YkiArvioijaService): Task<Void> =
         tracer.recurringTask(
