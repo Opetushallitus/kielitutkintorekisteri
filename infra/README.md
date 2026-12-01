@@ -448,6 +448,21 @@ Per env (`Dev` / `Test` / `Prod`):
   email publish is only logged, so that the Lambda's async retry does not
   repost the Slack summary.
 
+  **The application publishes to the same two topics itself.** The service
+  task role has `sns:Publish` on the info topic and, where it exists, on
+  `YkiSuoritusEmailTopic` (`ServiceStack` props `infoSnsTopic` and
+  `ilmoitusEmailTopic`), and the container gets their ARNs as
+  `KITU_ILMOITUKSET_SLACKTOPICARN` and `KITU_ILMOITUKSET_EMAILTOPICARN`. The
+  server's `ilmoitukset/SnsIlmoituskanava` sends Chatbot custom-notification
+  JSON to the first and a plain-text mail to the second. The first user is the
+  weekly check for YKI arvioijat that Oppijanumerorekisteri has passivated or
+  marked deceased (db-scheduler task "Tarkista YKI-arvioijien tila
+  oppijanumerorekisterista", Mondays 07:00). The email recipients are therefore
+  shared with the YKI-suoritus summary: do not replace or rename
+  `YkiSuoritusEmailTopic`, because a new topic makes every recipient confirm
+  the subscription again. In dev and test the info topic has no subscribers
+  and there is no email topic, so the notice is published but reaches nobody.
+
   The filter reads a span attribute (`arvioitu`) that the application sets via
   `Span.current()` in `YkiApiController`, next to `tutkintopaiva`,
   `tutkintokieli`, `tutkintotaso` and `arviointitila` that the Lambda's query

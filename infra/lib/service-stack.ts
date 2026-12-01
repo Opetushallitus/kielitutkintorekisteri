@@ -50,6 +50,8 @@ export interface ServiceStackProps extends StackProps {
   database: DatabaseCluster
   databaseName: string
   alarmSnsTopic: ITopic
+  infoSnsTopic: ITopic
+  ilmoitusEmailTopic?: ITopic
   investigationActions: IAlarmAction[]
   productionQuality: boolean
 }
@@ -130,6 +132,10 @@ export class ServiceStack extends Stack {
           DATABASE_URL: `jdbc:postgresql://${props.database.clusterEndpoint.socketAddress}/${props.databaseName}`,
           DATABASE_USER: dbUser,
           AUDIT_LOG_LOG_GROUP_NAME: props.auditLogGroup.logGroupName,
+          KITU_ILMOITUKSET_SLACKTOPICARN: props.infoSnsTopic.topicArn,
+          ...(props.ilmoitusEmailTopic && {
+            KITU_ILMOITUKSET_EMAILTOPICARN: props.ilmoitusEmailTopic.topicArn,
+          }),
         },
         secrets: {
           DATABASE_PASSWORD: Secret.fromSecretsManager(
@@ -355,5 +361,11 @@ service:
         resources: [tehtavapankkiBucket.arnForObjects("*")],
       }),
     )
+
+    // The server publishes batch-job notices itself (e.g. the weekly check for
+    // deceased YKI arvioijat): Chatbot JSON to the info topic, plain text to
+    // the email topic.
+    props.infoSnsTopic.grantPublish(taskRole)
+    props.ilmoitusEmailTopic?.grantPublish(taskRole)
   }
 }

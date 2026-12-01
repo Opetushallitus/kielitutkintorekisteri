@@ -50,6 +50,7 @@ export interface LogGroupsStackProps extends StackProps {
 export class LogGroupsStack extends Stack {
   readonly serviceLogGroup: LogGroup
   readonly serviceAuditLogGroup: LogGroup
+  ilmoitusEmailTopic?: aws_sns.ITopic
 
   constructor(scope: Construct, id: string, props: LogGroupsStackProps) {
     super(scope, id, props)
@@ -377,6 +378,7 @@ export class LogGroupsStack extends Stack {
         emailTopic.addSubscription(new EmailSubscription(osoite))
       }
       emailTopic.grantPublish(ykiSuoritusNotifications)
+      this.ilmoitusEmailTopic = emailTopic
       ykiSuoritusNotifications.addEnvironment(
         "EMAIL_TOPIC_ARN",
         emailTopic.topicArn,
