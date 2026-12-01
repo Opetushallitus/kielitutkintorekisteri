@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="804" viewBox="0 0 1600 804">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="820" viewBox="0 0 1600 820">
   <title>YKI – arvioijarekisteri: tietovirrat</title>
   <defs>
     <style>
@@ -46,7 +46,7 @@
       <path d="M 0,0 L 10,5 L 0,10 z" fill="#949494"/>
     </marker>
   </defs>
-  <rect class="tausta" x="0" y="0" width="1600" height="804"/>
+  <rect class="tausta" x="0" y="0" width="1600" height="820"/>
   <g id="otsikko">
     <text class="otsikko" x="24" y="34">YKI – arvioijarekisteri: tietovirrat</text>
     <text class="alaotsikko" x="24" y="54">Kielitutkintorekisteri (kitu) on YKI-arvioijarekisterin master · tilanne 11.11.2026</text>
@@ -182,17 +182,18 @@
     </g>
   </g>
   <g id="kaista-yhteiset">
-    <rect class="kaista" x="20" y="660" width="1560" height="124" rx="10"/>
+    <rect class="kaista" x="20" y="660" width="1560" height="140" rx="10"/>
     <text class="kaistan-nimi" x="34" y="680">YHTEISET OPH-PALVELUT</text>
   </g>
   <g id="onr" class="laatikko oph">
-    <rect x="34.0" y="694" width="758" height="76" rx="8"/>
+    <rect x="34.0" y="694" width="758" height="92" rx="8"/>
     <text class="nimi" x="48.0" y="718">Oppijanumerorekisteri</text>
     <text class="lisatieto" x="48.0" y="740">kitu: arvioijan nimet ja yksilöinti,</text>
-    <text class="lisatieto" x="48.0" y="756">syntymäaika Solki-lähetykseen (ei tallenneta)</text>
+    <text class="lisatieto" x="48.0" y="756">syntymäaika Solki-lähetykseen (ei tallenneta),</text>
+    <text class="lisatieto" x="48.0" y="772">viikoittain: onko arvioija passivoitu tai kuollut</text>
   </g>
   <g id="otuva" class="laatikko oph">
-    <rect x="808.0" y="694" width="758" height="76" rx="8"/>
+    <rect x="808.0" y="694" width="758" height="92" rx="8"/>
     <text class="nimi" x="822.0" y="718">Otuva</text>
     <text class="lisatieto" x="822.0" y="740">virkailijoiden CAS-kirjautuminen</text>
     <text class="lisatieto" x="822.0" y="756">OAuth2-token Solkille, CAS-tunnus Hakemuspalveluun</text>

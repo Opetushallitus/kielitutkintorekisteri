@@ -536,7 +536,11 @@ def yki_arvioijat():
             (
                 "onr",
                 "Oppijanumerorekisteri",
-                ["kitu: arvioijan nimet ja yksilöinti,", "syntymäaika Solki-lähetykseen (ei tallenneta)"],
+                [
+                    "kitu: arvioijan nimet ja yksilöinti,",
+                    "syntymäaika Solki-lähetykseen (ei tallenneta),",
+                    "viikoittain: onko arvioija passivoitu tai kuollut",
+                ],
             ),
             (
                 "otuva",
