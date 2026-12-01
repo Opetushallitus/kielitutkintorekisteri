@@ -1,0 +1,78 @@
+{
+  "oidHenkilo": "1.2.246.562.24.99000000194",
+  "hetu": "010150A900X",
+  "kaikkiHetut": [],
+  "passivoitu": true,
+  "etunimet": "Menehtynyt Testi",
+  "kutsumanimi": "Menehtynyt",
+  "sukunimi": "Arvioija-Testi",
+  "aidinkieli": {
+    "kieliKoodi": "fi",
+    "kieliTyyppi": "suomi"
+  },
+  "asiointiKieli": null,
+  "kansalaisuus": [
+    {
+      "kansalaisuusKoodi": "246"
+    }
+  ],
+  "kasittelijaOid": "1.2.246.562.24.23786440149",
+  "syntymaaika": "1950-01-01",
+  "sukupuoli": "1",
+  "kotikunta": null,
+  "oppijanumero": "1.2.246.562.24.99000000194",
+  "turvakielto": false,
+  "eiSuomalaistaHetua": false,
+  "yksiloity": false,
+  "yksiloityVTJ": true,
+  "yksiloityEidas": false,
+  "yksilointiYritetty": true,
+  "duplicate": false,
+  "created": 1558406296804,
+  "modified": 1741602131817,
+  "vtjsynced": 1558399803151,
+  "yhteystiedotRyhma": [
+    {
+      "id": 165090008,
+      "ryhmaKuvaus": "yhteystietotyyppi4",
+      "ryhmaAlkuperaTieto": "alkupera1",
+      "readOnly": false,
+      "yhteystieto": [
+        {
+          "yhteystietoTyyppi": "YHTEYSTIETO_KAUPUNKI",
+          "yhteystietoArvo": "HELSINKI"
+        },
+        {
+          "yhteystietoTyyppi": "YHTEYSTIETO_KATUOSOITE",
+          "yhteystietoArvo": "Kivinenkatu 2 A 3"
+        },
+        {
+          "yhteystietoTyyppi": "YHTEYSTIETO_MAA",
+          "yhteystietoArvo": "Suomi"
+        },
+        {
+          "yhteystietoTyyppi": "YHTEYSTIETO_POSTINUMERO",
+          "yhteystietoArvo": "00100"
+        }
+      ]
+    },
+    {
+      "id": 165090001,
+      "ryhmaKuvaus": "yhteystietotyyppi8",
+      "ryhmaAlkuperaTieto": "alkupera1",
+      "readOnly": false,
+      "yhteystieto": [
+        {
+          "yhteystietoTyyppi": "YHTEYSTIETO_SAHKOPOSTI",
+          "yhteystietoArvo": "menehtynyt-testi@oph.fi"
+        }
+      ]
+    }
+  ],
+  "yksilointivirheet": [],
+  "passinumerot": [],
+  "kielisyys": [],
+  "modifiedAt": "2025-03-10T12:22:11.817+02:00",
+  "createdAt": "2019-05-21T05:38:16.804+03:00",
+  "kuolinpaiva": "2026-05-15"
+}
