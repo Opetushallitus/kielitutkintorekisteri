@@ -1263,11 +1263,80 @@ def yki_arviointitilat():
     return s
 
 
+OPERATIONS_PAIVAYS = "1.12.2026"
+
+
+def operations_signaalit():
+    s = Svg(650, "Operations – mistä viat ja virheet näkee", f"Perehdytys: Operations · tilanne {OPERATIONS_PAIVAYS}")
+    s.legend(
+        [("kitu", "Kielitutkintorekisteri"), ("infra", "AWS"), ("ulkoinen", "Ulkoinen palvelu"), ("toimija", "Käyttäjä")],
+        nuolet=(("heti", "ilmoitus tai mittari"), ("push", "virhevastaus"), ("kayttaja", "ihminen lukee")),
+        loppu="nuoli = tiedon kulkusuunta",
+    )
+    s.lane("halytykset", 20, 70, 1560, 400, "Tekniset viat: hälytykset ja ilmoitukset")
+    s.lane("integraatiovirheet", 20, 490, 1560, 140, "Datasta johtuvat virheet")
+
+    s.box("sovellus", "kitu", 40, 115, 250, 70, "Kielitutkintorekisteri", ["sovelluksen loki"])
+    s.box("aws-mittarit", "infra", 40, 215, 250, 60, "Load balancer, ECS, Route53", ["5xx, CPU, muisti, health check"])
+    s.box("aws-ilmoitukset", "infra", 40, 310, 250, 60, "AWS Health, ECR, AWS Backup", ["ennakkoilmoitukset, skannaus, varmuuskopiot"])
+    s.box("github", "ulkoinen", 40, 395, 250, 60, "GitHub Actions", ["Build tai AWS audit epäonnistuu"])
+
+    s.box("log-group", "infra", 380, 115, 170, 70, "Log group", ["KituService"])
+    s.box("metric-filter", "infra", 670, 115, 170, 70, "Metric filter", ["LogErrors, LogWarnings"])
+    s.box("alarm", "infra", 920, 115, 150, 160, "Alarm", ["raja ylittyy", "5 minuutin jaksolla"])
+    s.box("sns", "infra", 1140, 195, 130, 80, "SNS topic", [])
+    s.box("chatbot", "infra", 1310, 195, 120, 80, "AWS Chatbot", [])
+    s.box("slack", "ulkoinen", 1470, 195, 95, 80, "Slack", [])
+    s.box("kehittaja", "toimija", 1470, 100, 95, 50, "Kehittäjä", [])
+
+    s.arrow("sovellus-log-group", [(290, 150), (380, 150)], ["JSON-rivit"], 335, 138, kind="heti")
+    s.arrow("log-group-metric-filter", [(550, 150), (670, 150)], ["WARN, ERROR"], 610, 138, kind="heti")
+    s.arrow("metric-filter-alarm", [(840, 150), (920, 150)], ["rivien määrä"], 880, 138, kind="heti")
+    s.arrow("aws-mittarit-alarm", [(290, 245), (920, 245)], ["mittarit"], 605, 239, kind="heti")
+    s.arrow("alarm-sns", [(1070, 235), (1140, 235)], None, 0, 0, kind="heti")
+    s.arrow(
+        "aws-ilmoitukset-sns",
+        [(290, 340), (1205, 340), (1205, 275)],
+        ["tapahtumat"],
+        605,
+        334,
+        kind="heti",
+    )
+    s.arrow("sns-chatbot", [(1270, 235), (1310, 235)], None, 0, 0, kind="heti")
+    s.arrow("chatbot-slack", [(1430, 235), (1470, 235)], None, 0, 0, kind="heti")
+    s.arrow("github-slack", [(290, 425), (1517, 425), (1517, 275)], ["webhook"], 605, 419, kind="heti")
+    s.arrow("slack-kehittaja", [(1517, 195), (1517, 150)], None, 0, 0, kind="kayttaja")
+
+    s.box(
+        "ulkoiset-jarjestelmat",
+        "ulkoinen",
+        40,
+        530,
+        250,
+        70,
+        "KOSKI, Solki, Koealusta,",
+        ["Hakemuspalvelu, Oppijanumerorekisteri"],
+    )
+    s.box("virheet", "kitu", 660, 525, 280, 80, "Kielitutkintorekisteri", ["virhe tallennetaan tietokantaan", "ei hälytystä"])
+    s.box("virkailija", "toimija", 1310, 535, 255, 60, "OPH-virkailija ja kehittäjä", ["etusivu ja virhenäkymät"])
+    s.arrow(
+        "ulkoiset-virheet",
+        [(290, 565), (660, 565)],
+        ["tietue hylätään tai", "henkilöä ei löydy"],
+        475,
+        546,
+        kind="push",
+    )
+    s.arrow("virheet-virkailija", [(940, 565), (1310, 565)], ["virheiden määrät ja sisältö"], 1125, 559, kind="kayttaja")
+    return s
+
+
 if __name__ == "__main__":
     outdir = sys.argv[1]
     for name, fn in (
         ("yki-suoritukset", yki_suoritukset),
         ("yki-arviointitilat", yki_arviointitilat),
+        ("operations-signaalit", operations_signaalit),
         ("yki-arvioijat", yki_arvioijat),
         ("yki-arvioijahakemus-prosessi", yki_arvioijahakemus_prosessi),
         ("yki-arvioijan-jatkohakemus-prosessi", yki_arvioijan_jatkohakemus_prosessi),
