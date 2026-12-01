@@ -21,6 +21,11 @@ import java.sql.PreparedStatement
 import java.time.LocalDate
 import java.time.OffsetDateTime
 
+data class AktiivinenArvioija(
+    val id: Int,
+    val oid: Oid,
+)
+
 interface CustomYkiArvioijaRepository {
     fun saveAllNewEntities(arvioijat: Iterable<YkiArvioijaEntity>): List<Int>
 
@@ -88,6 +93,8 @@ interface CustomYkiArvioijaRepository {
         tanaan: LocalDate,
         raja: LocalDate,
     ): List<Oid>
+
+    fun findAktiivisetArvioijat(tanaan: LocalDate): List<AktiivinenArvioija>
 
     fun allArviontioikeudet(
         orderBy: YkiArvioijaColumn = YkiArvioijaColumn.Sukunimi,
@@ -536,6 +543,27 @@ class CustomYkiArvioijaRepositoryImpl(
             """.trimIndent(),
             mapOf("tanaan" to tanaan, "raja" to raja),
         ) { rs, _ -> rs.getOid("arvioija_oid") }
+
+    @WithSpan
+    override fun findAktiivisetArvioijat(tanaan: LocalDate): List<AktiivinenArvioija> =
+        namedJdbcTemplate.query(
+            """
+            SELECT id, arvioija_oid
+            FROM yki_arvioija
+            WHERE EXISTS (
+                      SELECT 1 FROM yki_arvioija_arviointikausi kausi
+                      WHERE kausi.arvioija_id = yki_arvioija.id
+                        AND (kausi.paattymispaiva IS NULL OR kausi.paattymispaiva >= :tanaan)
+                  )
+               OR EXISTS (
+                      SELECT 1 FROM yki_arviointioikeus
+                      WHERE yki_arviointioikeus.arvioija_id = yki_arvioija.id
+                        AND ${Rekisterointitila.SQL} <> '${Rekisterointitila.PASSIVOITU}'
+                  )
+            ORDER BY id
+            """.trimIndent(),
+            mapOf("tanaan" to tanaan),
+        ) { rs, _ -> AktiivinenArvioija(id = rs.getInt("id"), oid = rs.getOid("arvioija_oid")) }
 
     @WithSpan
     override fun allArviontioikeudet(
