@@ -99,6 +99,8 @@ export class EnvironmentStage extends Stage {
       databaseName: environmentConfig.databaseName,
       image: props.serviceImage,
       alarmSnsTopic: alarmsStack.alarmSnsTopic,
+      infoSnsTopic: alarmsStack.infoSnsTopic,
+      ilmoitusEmailTopic: logGroupsStack.ilmoitusEmailTopic,
       investigationActions: alarmsStack.investigationActions,
       productionQuality: environmentConfig.productionQuality,
     })
