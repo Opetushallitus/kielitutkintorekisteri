@@ -1,4 +1,5 @@
 import {
+  kyselyikkuna,
   MAX_RIVEJA,
   muotoileAikavali,
   sahkopostiksi,
@@ -131,5 +132,41 @@ describe("sahkopostiksi", () => {
     expect(viesti.teksti).toBe(
       "Arvioituja YKI-suorituksia vastaanotettu (ti 6.10. klo 10.02–10.15)\n\nErittelyä ei saatu haettua.\n",
     )
+  })
+})
+
+describe("kyselyikkuna", () => {
+  const loppu = new Date("2026-12-02T13:00:00.700Z")
+  const oletusalku = new Date("2026-12-02T12:40:00.300Z")
+
+  test("alkaa edellisen raportin loppua seuraavasta sekunnista", () => {
+    expect(
+      kyselyikkuna(new Date("2026-12-02T09:15:30Z"), loppu, oletusalku),
+    ).toEqual({
+      alku: new Date("2026-12-02T09:15:31Z"),
+      loppu: new Date("2026-12-02T13:00:00Z"),
+    })
+  })
+
+  test("käyttää oletusalkua kun aiempaa raporttia ei ole", () => {
+    expect(kyselyikkuna(undefined, loppu, oletusalku)).toEqual({
+      alku: new Date("2026-12-02T12:40:00Z"),
+      loppu: new Date("2026-12-02T13:00:00Z"),
+    })
+  })
+
+  test("rajaa vanhan raportointihetken 26 tuntiin", () => {
+    expect(
+      kyselyikkuna(new Date("2026-11-20T08:00:00Z"), loppu, oletusalku),
+    ).toEqual({
+      alku: new Date("2026-12-01T11:00:00Z"),
+      loppu: new Date("2026-12-02T13:00:00Z"),
+    })
+  })
+
+  test("on tyhjä kun kaikki on jo raportoitu", () => {
+    expect(
+      kyselyikkuna(new Date("2026-12-02T13:00:00Z"), loppu, oletusalku),
+    ).toBeUndefined()
   })
 })

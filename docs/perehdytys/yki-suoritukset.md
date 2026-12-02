@@ -314,15 +314,15 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
 - **Miksi:** Solkin kehittäjät rakentavat integraationsa esimerkkien varaan. Build lähettää
   jokaisen esimerkin rajapinnalle ja kaatuu, jos vastaus ei ole 200.
 
-### Ilmoitus saapuneista suorituksista nojaa yhteen attribuuttiin
+### Ilmoitus saapuneista suorituksista nojaa spanin attribuutteihin
 
 - **Sääntö:** `YkiApiController.postHenkilosuoritus` asettaa jäljitysspanille attribuutit
-  `arvioitu` ja `tallennettu`. Älä aseta samannimisiä attribuutteja muualla äläkä nimeä niitä
-  uudelleen.
-- **Miksi:** CloudWatchin mittari `PostYkiSuoritus` laskee näiden attribuuttien perusteella
-  arvioidut suoritukset, joista tallentui uusi versio (ks. osio 6). Jos mittari lakkaa täsmäämästä,
-  mikään ei hälytä: ilmoitukset vain loppuvat. Määrittely ja sen perustelut ovat tiedostossa
-  `infra/lib/log-groups-stack.ts`.
+  `arvioitu`, `tallennettu` ja `tutkintokieli`. Älä aseta samannimisiä attribuutteja muualla äläkä
+  nimeä niitä uudelleen.
+- **Miksi:** CloudWatchin mittarit `PostYkiSuoritusYleisetKielet` ja `PostYkiSuoritusMuutKielet`
+  laskevat näiden attribuuttien perusteella arvioidut suoritukset, joista tallentui uusi versio
+  (ks. osio 6). Jos mittarit lakkaavat täsmäämästä, mikään ei hälytä: ilmoitukset vain loppuvat.
+  Määrittely ja sen perustelut ovat tiedostossa `infra/lib/log-groups-stack.ts`.
 
 ## 6. Ylläpito
 
@@ -343,12 +343,15 @@ Yleinen ylläpito (lokit, hälytykset, deploy) on sivulla
 
 ### Ilmoitus saapuneista suorituksista
 
-Kun Solki lähettää arvioituja suorituksia, kanavalle tulee ilmoitus lähetyksen alkamisesta ja sen
-päätyttyä yhteenveto tutkintopäivän, kielen, tason ja tilan mukaan. Ilmoitus koskee vain
+Kun Solki lähettää erän arvioituja suorituksia, kanavalle tulee ilmoitus lähetyksen alkamisesta ja
+sen päätyttyä yhteenveto tutkintopäivän, kielen, tason ja tilan mukaan. Suomen, ruotsin ja
+englannin suoritukset ovat erä, kun niitä tallentuu minuutissa vähintään kymmenen; muilla kielillä
+yksikin riittää. Yksittäiset suoritukset, joita tippuu rekisteriin, kun tietoja korjataan
+Solkissa, tulevat samanlaisena yhteenvetona kerran päivässä iltapäivällä. Ilmoitus koskee vain
 suorituksia, joista tallentui uusi versio: Solkin uudelleen lähettämä, rekisterissä jo oleva
-suoritus ei tuota ilmoitusta. Tämä **ei ole virhehälytys**
-vaan tieto virkailijoille siitä, että tulokset ovat saapuneet. Toteutus on CloudWatch-hälytys
-`PostYkiSuoritus` ja Lambda `YkiSuoritusNotifications` (`infra/lib/log-groups-stack.ts`).
+suoritus ei tuota ilmoitusta. Tämä **ei ole virhehälytys** vaan tieto virkailijoille siitä, että
+tulokset ovat saapuneet. Toteutus on CloudWatch-hälytys `YkiSuoritusAlarm` ja Lambda
+`YkiSuoritusNotifications` (`infra/lib/log-groups-stack.ts`).
 
 ### KOSKI-siirron virheet
 

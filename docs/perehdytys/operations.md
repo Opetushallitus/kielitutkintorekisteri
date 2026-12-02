@@ -81,7 +81,7 @@ Kolme asiaa, jotka kannattaa panna merkille:
 
 | Ilmoitus                                             | Mistä tulee                                                                               | Mitä tehdään                                                                     |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| "YKI-suorituksia saapuu" ja yhteenveto               | Solki lähettää arvioituja suorituksia tuotantoon                                          | Ei mitään. Tieto menee myös sähköpostilla OPH:lle.                               |
+| "YKI-suorituksia saapuu" ja yhteenveto               | Solki lähettää erän arvioituja suorituksia tuotantoon; yksittäiset tulevat päiväkoosteena | Ei mitään. Tieto menee myös sähköpostilla OPH:lle.                               |
 | "YKI-arvioija on passivoitu tai merkitty kuolleeksi" | Viikoittainen eräajo löysi oppijanumerorekisteristä menehtyneen tai passivoidun arvioijan | Ei mitään. OPH:n virkailija saa saman sähköpostilla ja passivoi arviointikaudet. |
 | AWS Health                                           | AWS ilmoittaa tulevasta muutoksesta                                                       | Lue ilmoitus ja tee muutos ennen määräpäivää.                                    |
 | ECR-skannaus                                         | Uudessa imagessa on `CRITICAL`- tai `HIGH`-haavoittuvuus                                  | Päivitä riippuvuus tai pohjaimage.                                               |
@@ -111,14 +111,14 @@ Kolme asiaa, jotka kannattaa panna merkille:
 
 ### Lokit, tracet ja mittarit
 
-| Mitä                 | Missä                          | Sisältö                                                                                |
-| -------------------- | ------------------------------ | -------------------------------------------------------------------------------------- |
-| Sovelluksen loki     | log group `KituService`        | JSON-rivejä (ECS-muoto): `@timestamp`, `log.level`, `log.logger`, `message`, `error.*` |
-| Auditloki            | log group `KituServiceAudit`   | Henkilötietojen katselut ja muutokset sekä kirjautumiset                               |
-| Tracet               | log group `aws/spans`, X-Ray   | Jokainen pyyntö ja eräajo spaneineen                                                   |
-| Pyyntöjen mittarit   | CloudWatch Application Signals | Määrät, viiveet ja virheet reiteittäin, laskettu traceista                             |
-| Sovelluksen mittarit | CloudWatch, namespace `kitu`   | Vain muutama valittu: muisti, tietokantayhteydet ja eräajojen valmistumiset            |
-| Alarmien mittarit    | CloudWatch, namespace `Kitu`   | `LogErrors`, `LogWarnings`, `PostYkiSuoritus`                                          |
+| Mitä                 | Missä                          | Sisältö                                                                                 |
+| -------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
+| Sovelluksen loki     | log group `KituService`        | JSON-rivejä (ECS-muoto): `@timestamp`, `log.level`, `log.logger`, `message`, `error.*`  |
+| Auditloki            | log group `KituServiceAudit`   | Henkilötietojen katselut ja muutokset sekä kirjautumiset                                |
+| Tracet               | log group `aws/spans`, X-Ray   | Jokainen pyyntö ja eräajo spaneineen                                                    |
+| Pyyntöjen mittarit   | CloudWatch Application Signals | Määrät, viiveet ja virheet reiteittäin, laskettu traceista                              |
+| Sovelluksen mittarit | CloudWatch, namespace `kitu`   | Vain muutama valittu: muisti, tietokantayhteydet ja eräajojen valmistumiset             |
+| Alarmien mittarit    | CloudWatch, namespace `Kitu`   | `LogErrors`, `LogWarnings`, `PostYkiSuoritusYleisetKielet`, `PostYkiSuoritusMuutKielet` |
 
 Sovellus kirjoittaa lokin stdoutiin, ja ECS vie sen log groupiin. Tracet ja mittarit vie taskin
 toinen kontti, OpenTelemetry-kerääjä. Virhesivulla näkyy pyynnön trace id, jolla pyynnön löytää
