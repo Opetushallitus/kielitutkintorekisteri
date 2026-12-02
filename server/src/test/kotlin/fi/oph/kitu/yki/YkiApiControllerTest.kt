@@ -40,6 +40,9 @@ import fi.oph.kitu.yki.suoritukset.YkiSuoritusColumn
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusEntity
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusRepository
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusTilastoColumn
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
+import io.opentelemetry.sdk.trace.SdkTracerProvider
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
@@ -1262,6 +1265,40 @@ class YkiApiControllerTest(
             "yki.777002",
             suoritusRepository.findLatestBySolkiIds(listOf(777002)).single().lahdejarjestelmanTunnus,
         )
+    }
+
+    private fun spanAttribuutit(block: () -> Unit): Map<String, Any?> {
+        val exporter = InMemorySpanExporter.create()
+        val tracerProvider =
+            SdkTracerProvider
+                .builder()
+                .addSpanProcessor(SimpleSpanProcessor.create(exporter))
+                .build()
+        val span = tracerProvider.get("test").spanBuilder("pyynto").startSpan()
+        try {
+            span.makeCurrent().use { block() }
+        } finally {
+            span.end()
+        }
+        return exporter.finishedSpanItems
+            .single { it.name == "pyynto" }
+            .attributes
+            .asMap()
+            .mapKeys { it.key.key }
+    }
+
+    @Test
+    fun `span kertoo, tallentuiko suorituksesta uusi versio`() {
+        val uusi =
+            spanAttribuutit { ykiApiController.postHenkilosuoritus(arvioitava("777003", Lahdejarjestelma.Solki)) }
+        val sama =
+            spanAttribuutit { ykiApiController.postHenkilosuoritus(arvioitava("777003", Lahdejarjestelma.Solki)) }
+        val torjuttu =
+            spanAttribuutit { ykiApiController.postHenkilosuoritus(arvioitava("777003", Lahdejarjestelma.OPHTesti)) }
+
+        assertEquals(true, uusi["tallennettu"])
+        assertEquals(false, sama["tallennettu"])
+        assertNull(torjuttu["tallennettu"])
     }
 
     @Test

@@ -294,7 +294,8 @@ class YkiApiController(
                 .toResponseEntity()
         }
 
-        ykiSuoritusRepository.save(entity, false)
+        val tallennettu = ykiSuoritusRepository.save(entity, false) != null
+        Span.current().setAttribute("tallennettu", tallennettu)
         ilmoittautumisjarjestelma.sendArvioinninTila(entity)
         return TiedonsiirtoSuccess().toResponseEntity()
     }
