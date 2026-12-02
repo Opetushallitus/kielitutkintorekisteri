@@ -1131,7 +1131,7 @@ class YkiTarkistusarvioinnitViewTest(
     }
 
     @Test
-    fun `henkilotietojen piilotus poistaa oppijanumeron ja nimet molempien sivujen taulukosta`() {
+    fun `henkilotietojen piilotus poistaa oppijanumeron, nimet ja asiatunnuksen molempien sivujen taulukosta`() {
         val hyvaksytty = tallenna("Hyvaksytty")
         tallenna("Odottava")
         suoritusRepository.hyvaksyTarkistusarvioinnit(listOf(hyvaksytty.solkiId), LocalDate.of(2025, 5, 1))
@@ -1144,7 +1144,7 @@ class YkiTarkistusarvioinnitViewTest(
                 assertEquals(1, nakyvissa.select("td[data-testid=$sarake]").size, "$polku $sarake")
                 assertEquals(0, piilotettu.select("td[data-testid=$sarake]").size, "$polku $sarake")
             }
-            assertEquals(1, piilotettu.select("td[data-testid=asiatunnus]").size)
+            assertEquals(0, piilotettu.select("td[data-testid=asiatunnus]").size)
             assertFalse(nakyvissa.selectFirst("input[type=checkbox][name=piilotaHenkilotiedot]")!!.hasAttr("checked"))
             assertTrue(piilotettu.selectFirst("input[type=checkbox][name=piilotaHenkilotiedot]")!!.hasAttr("checked"))
             assertContains(piilotettu.select("li").map { it.text() }, "Henkilötiedot piilotettu")
@@ -1195,7 +1195,7 @@ class YkiTarkistusarvioinnitViewTest(
     }
 
     @Test
-    fun `CSV jattaa oppijanumeron ja nimet pois kun henkilotiedot piilotetaan`() {
+    fun `CSV jattaa oppijanumeron, nimet ja asiatunnuksen pois kun henkilotiedot piilotetaan`() {
         val virtanen = tallenna("Virtanen")
         suoritusRepository.hyvaksyTarkistusarvioinnit(listOf(tallenna("Hyvaksytty").solkiId), LocalDate.of(2025, 5, 1))
 
@@ -1203,19 +1203,19 @@ class YkiTarkistusarvioinnitViewTest(
         val hyvaksytyt = getCsv("/yki/api/tarkistusarvioinnit/hyvaksytyt?piilotaHenkilotiedot=true")
 
         assertEquals(
-            "Kieli;Taso;Tutkintopäivä;Saapunut;Käsitelty;Asiatunnus;Osat;Muuttuneet;Perustelu",
+            "Kieli;Taso;Tutkintopäivä;Saapunut;Käsitelty;Osat;Muuttuneet;Perustelu",
             odottavat.csvRivit().first(),
         )
         assertEquals(
-            "Kieli;Taso;Tutkintopäivä;Saapunut;Käsitelty;Hyväksytty;Asiatunnus;Osat;Muuttuneet;Perustelu",
+            "Kieli;Taso;Tutkintopäivä;Saapunut;Käsitelty;Hyväksytty;Osat;Muuttuneet;Perustelu",
             hyvaksytyt.csvRivit().first(),
         )
         assertEquals(
-            "FIN;PT;1.1.2025;1.2.2025;1.3.2025;OPH-Virtanen;Puhuminen;Puhuminen;Perustelu Virtanen",
+            "FIN;PT;1.1.2025;1.2.2025;1.3.2025;Puhuminen;Puhuminen;Perustelu Virtanen",
             odottavat.csvRivit().single { it != odottavat.csvRivit().first() },
         )
         assertEquals(
-            "FIN;PT;1.1.2025;1.2.2025;1.3.2025;1.5.2025;OPH-Hyvaksytty;Puhuminen;Puhuminen;Perustelu Hyvaksytty",
+            "FIN;PT;1.1.2025;1.2.2025;1.3.2025;1.5.2025;Puhuminen;Puhuminen;Perustelu Hyvaksytty",
             hyvaksytyt.csvRivit().last(),
         )
         assertFalse(odottavat.csvRivit().any { it.contains(virtanen.suorittajanOID.toString()) })

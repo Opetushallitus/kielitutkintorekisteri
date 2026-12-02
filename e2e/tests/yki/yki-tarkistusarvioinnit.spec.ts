@@ -359,7 +359,7 @@ describe("YKI-tarkastusarvioinnit", () => {
     expect(url.searchParams.get("sortColumn")).toBe("sukunimi")
   })
 
-  test("Henkilötietojen piilotus poistaa nimet ja oppijanumeron ja säilyy hyväksynnän yli", async ({
+  test("Henkilötietojen piilotus poistaa nimet, oppijanumeron ja asiatunnuksen ja säilyy hyväksynnän yli", async ({
     ykiTarkistusarvioinnitPage,
   }) => {
     const table = ykiTarkistusarvioinnitPage.odottaaTable
@@ -369,7 +369,7 @@ describe("YKI-tarkastusarvioinnit", () => {
     await dialog.hideHenkilotiedot(true)
     await dialog.submit()
 
-    await expect(table.getCellsOfColumn("asiatunnus")).toHaveCount(2)
+    await expect(table.getCellsOfColumn("asiatunnus")).toHaveCount(0)
     for (const sarake of ["suorittajanoid", "sukunimi", "etunimet"]) {
       await expect(table.getCellsOfColumn(sarake)).toHaveCount(0)
     }
@@ -385,7 +385,7 @@ describe("YKI-tarkastusarvioinnit", () => {
     await expect(ykiTarkistusarvioinnitPage.viewMessage).toHaveText(
       "1 tarkistusarviointi merkitty hyväksytyksi",
     )
-    await expect(table.getCellsOfColumn("asiatunnus")).toHaveCount(1)
+    await expect(table.getCellsOfColumn("asiatunnus")).toHaveCount(0)
     await expect(table.getCellsOfColumn("etunimet")).toHaveCount(0)
     expect(
       new URL(ykiTarkistusarvioinnitPage.page.url()).searchParams.get(
