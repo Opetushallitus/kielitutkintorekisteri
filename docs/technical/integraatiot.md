@@ -8,7 +8,7 @@ kullekin integraatiolle paketin, suunnan, asiakaskerroksen ja virhemallin.
 Tietovirrat tutkinnoittain, mukaan lukien KIOS-ilmoittautumisjärjestelmän
 ([kieli-ja-kaantajatutkinnot](https://github.com/Opetushallitus/kieli-ja-kaantajatutkinnot) ja
 vanha YKI-taustapalvelu [yki](https://github.com/Opetushallitus/yki)) omat integraatiot. Kaaviot
-ovat muokattavia SVG-tiedostoja hakemistossa `kaaviot/`. YKI-arvioijarekisteristä on lisäksi kaksi
+ovat muokattavia SVG-tiedostoja hakemistossa `kaaviot/`. YKI-arvioijarekisteristä on lisäksi kolme
 prosessikaaviota, jotka kuvaavat hakemuksen etenemisen toimijalta toiselle.
 
 ### YKI — suoritukset
@@ -82,6 +82,25 @@ Selvitettävät asiat:
 
 Lisäksi on selvitettävä, päättyykö arvioijan käyttöoikeus Solkin YKI-sovellukseen automaattisesti,
 kun arviointikausi päättyy.
+
+### YKI — arvioijahakemus ilman vahvaa tunnistautumista
+
+[![YKI — arvioijahakemus ilman vahvaa tunnistautumista](./kaaviot/yki-arvioijahakemus-yksilointi-prosessi.svg)](https://raw.githubusercontent.com/Opetushallitus/kielitutkintorekisteri/refs/heads/main/docs/technical/kaaviot/yki-arvioijahakemus-yksilointi-prosessi.svg)
+
+Kaavio näyttää vain sen, missä prosessi poikkeaa uuden arvioijan hakuprosessista, kun hakija on
+täyttänyt hakemuksen ilman vahvaa tunnistautumista. Kaavio kuvaa nykyisen toteutuksen. Kitu ei
+näe, miten hakija on tunnistautunut, vaan ainoastaan sen, onko hakemukseen liitetyllä henkilöllä
+oppijanumero. Yksilöimättömän henkilön hakemus kirjataan tilaan `ODOTTAA_YKSILOINTIA`: se ei ole
+tarkistettavissa eikä virheissä, vaan näkyy hakemuslistalla keskeneräisenä. Kitu hakee sen joka
+haulla uudelleen ja ottaa sen tarkistettavaksi, kun henkilö on yksilöity. Hakemus, johon
+Hakemuspalvelu ei ole vielä liittänyt henkilöä, puuttuu siirrosta kokonaan ja haetaan samoin
+uudelleen. Odottava hakemus poistuu, jos se poistuu Hakemuspalvelun listaukselta.
+
+Selvitettävät asiat:
+
+1. Miten yksilöinti käynnistyy? Kitussa ei ole sille toimintoa eikä linkkiä. Varmistamatta on,
+   yksilöikö oppijanumerorekisteri henkilötunnuksellisen hakijan itse VTJ-tiedoista ja kuka
+   OPH:ssa yksilöi henkilötunnuksettoman hakijan käsin.
 
 ### VKT — erinomainen taitotaso
 

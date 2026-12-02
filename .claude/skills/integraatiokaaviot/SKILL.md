@@ -24,6 +24,14 @@ Two **process diagrams** live in the same directory and the same section of the 
 | `yki-arvioijahakemus-prosessi.svg`        | New arvioija: need → closed link → application → training → fee → kitu |
 | `yki-arvioijan-jatkohakemus-prosessi.svg` | Jatkohakemus: same form → Solki's activity certificate, or retraining  |
 
+A third process diagram, `yki-arvioijahakemus-yksilointi-prosessi.svg`, shows only where the
+process differs when the applicant has not used strong authentication: the henkilö is unidentified
+in ONR, so kitu keeps the application waiting (`ODOTTAA_YKSILOINTIA`) until it is identified. It
+describes the **current implementation**, has its own lanes (with ONR), legend and date
+(`YKSILOINNIN_PAIVAYS`), and refers to the step numbers of the new-arvioija diagram (5–13, 15) —
+update those references if that diagram is renumbered. Re-verify it against
+`yki/arvioijat/hakemus/ArvioijahakemusHakuService.kt` (`henkilotietovirhe`).
+
 One more belongs to the onboarding tutorial `docs/perehdytys/yki-suoritukset.md`, which embeds
 it (and `yki-suoritukset.svg`) from the same directory (`../technical/kaaviot/`):
 
@@ -40,7 +48,7 @@ Slack (log → log group → metric filter → alarm → SNS topic → Chatbot) 
 on the etusivu instead. It is dated by `OPERATIONS_PAIVAYS` and has its own arrow list. Re-verify
 it against `infra/lib/log-groups-stack.ts`, `alarms-stack.ts` and `slack-notifier.yml`.
 
-All ten are **generated** by `kaaviot.py` in this skill directory. The script is the source of
+All eleven are **generated** by `kaaviot.py` in this skill directory. The script is the source of
 truth for layout; every coordinate is set by hand in it (no auto-layout).
 
 ## Workflow
@@ -132,7 +140,7 @@ truth for layout; every coordinate is set by hand in it (no auto-layout).
 
 ## Process diagrams
 
-The two `*-prosessi.svg` files show who does what in which order, not data flows, and follow
+The `*-prosessi.svg` files show who does what in which order, not data flows, and follow
 their own rules:
 
 - Built with the `Prosessi` helper: horizontal lanes per party (Solki, Hakija/Arvioija,
