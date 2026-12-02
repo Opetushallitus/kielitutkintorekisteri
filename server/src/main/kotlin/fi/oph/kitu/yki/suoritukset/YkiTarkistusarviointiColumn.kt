@@ -96,7 +96,7 @@ enum class YkiTarkistusarviointiColumn(
         getValue = { it.tarkistusarvioinninHyvaksymispaivaTekstina() },
     ),
 
-    @ColumnTags(ColumnTag.LIST_VIEW, ColumnTag.CSV_EXPORT)
+    @ColumnTags(ColumnTag.LIST_VIEW, ColumnTag.CSV_EXPORT, ColumnTag.PERSONAL_DATA)
     Asiatunnus(
         entityName = "tarkistusarvioinnin_asiatunnus",
         uiHeaderValue = UiText.Yki.Sarake.asiatunnus,
