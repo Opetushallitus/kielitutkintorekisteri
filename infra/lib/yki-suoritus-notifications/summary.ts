@@ -20,6 +20,41 @@ export interface ChatbotNotification {
 
 export const MAX_RIVEJA = 25
 
+export const IKKUNAN_ENIMMAISPITUUS_MS = 26 * 60 * 60 * 1000
+
+export interface Kyselyikkuna {
+  alku: Date
+  loppu: Date
+}
+
+const sekunnilleAlas = (aika: Date) =>
+  new Date(Math.floor(aika.getTime() / 1000) * 1000)
+
+// Raportti kattaa ajan edellisen raportin lopusta (raportoituAsti) tähän
+// hetkeen, jolloin eräilmoitus ja päiväkooste eivät toista toisiaan eikä
+// niiden väliin jää mitään. Logs Insightsin aikaväli on sekunnin tarkkuudella
+// ja molemmista päistä suljettu, joten ikkuna alkaa edellisen loppua seuraavasta
+// sekunnista.
+export const kyselyikkuna = (
+  raportoituAsti: Date | undefined,
+  loppu: Date,
+  oletusalku: Date,
+): Kyselyikkuna | undefined => {
+  const ikkunanLoppu = sekunnilleAlas(loppu)
+  const aikaisinAlku = new Date(
+    ikkunanLoppu.getTime() - IKKUNAN_ENIMMAISPITUUS_MS,
+  )
+  const alku = raportoituAsti
+    ? new Date(
+        Math.max(
+          sekunnilleAlas(raportoituAsti).getTime() + 1000,
+          aikaisinAlku.getTime(),
+        ),
+      )
+    : sekunnilleAlas(oletusalku)
+  return alku <= ikkunanLoppu ? { alku, loppu: ikkunanLoppu } : undefined
+}
+
 const TUNTEMATON = "tuntematon"
 
 const kielet: Record<string, string> = {

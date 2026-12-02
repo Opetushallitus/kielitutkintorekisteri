@@ -29,7 +29,7 @@ omaan lokiryhmäänsä. Sovelluksen lokiryhmät on salattu ympäristön omalla K
 
 - Slack-yhteys on AWS Chatbot (`infra/lib/alarms-stack`), ei webhookia.
 - CloudWatch-hälytykset määritellään niitä koskevissa pinoissa: `service-stack` (5xx, CPU,
-  muisti), `log-groups-stack` (lokivirheet ja varoitukset, PostYkiSuoritus) ja
+  muisti), `log-groups-stack` (lokivirheet ja varoitukset, YKI-suoritusilmoitukset) ja
   `route53-health-checks-stack` (health check). `alarms-stack` omistaa SNS-aiheet ja
   Slack-yhteyden.
 - AWS Health -tapahtumat reititetään samaan Slack-kanavaan `alarms-stack`in

@@ -38,7 +38,7 @@ infra/
     ├── route53-health-checks-stack.ts  # us-east-1 health check + alarm
     ├── alarms-stack.ts              # SNS topics + Chatbot Slack + AIOps investigation group
     ├── log-groups-stack.ts          # Log groups + LogErrors/LogWarnings filters + alarms,
-    │                                #   Transaction Search, PostYkiSuoritus alarm + notifications
+    │                                #   Transaction Search, YkiSuoritusAlarm + notifications
     ├── yki-suoritus-notifications/  # Lambda source for the YKI suoritus notifications
     ├── backups-stack.ts             # AWS Backup vault for the Aurora cluster
     ├── koski-audit-logs-integration-stack.ts  # Subscription filter + Lambda → KOSKI SQS
@@ -97,9 +97,9 @@ order (because of dependencies):
    `alias/kitu/logs` that encrypts all three (see
    [Log group encryption](#log-group-encryption)), `LogErrors`/`LogWarnings` metric
    filters and alarms, CloudWatch Transaction Search wiring for X-Ray spans,
-   and the YKI-suoritus Slack notifications (`YkiSuoritusAlarm` + an EventBridge
-   rule + the `YkiSuoritusNotifications` Lambda, plus the optional
-   `YkiSuoritusEmailTopic` for emailed summaries).
+   and the YKI-suoritus Slack notifications (`YkiSuoritusAlarm` + two
+   EventBridge rules + the `YkiSuoritusNotifications` Lambda and its SSM
+   parameter, plus the optional `YkiSuoritusEmailTopic` for emailed summaries).
 6. **`Network`** — VPC with the per-env CIDR (Dev `10.15.0.0/18`, Test
    `10.15.64.0/18`, Prod `10.15.128.0/18`) and 2 AZs in dev / 3 AZs in test+prod.
    NAT gateways: one per AZ in prod; dev and test have a single NAT gateway in
@@ -416,22 +416,39 @@ Per env (`Dev` / `Test` / `Prod`):
   structured log lines into CloudWatch metrics, and the `LogErrors` /
   `LogWarnings` alarms wired to those topics + investigation actions. It also
   enables Transaction Search and owns the informational YKI-suoritus
-  notifications on the **info** topic. `YkiSuoritusAlarm`, driven by the
-  `PostYkiSuoritus` metric filter over the `aws/spans` log group, only marks
-  when a batch of arvioitu suoritukset starts (ALARM) and ends (OK). Only
-  pushes that created a new version count (span attribute `tallennettu`), so a
-  re-sent batch that changes nothing in the register is silent. The alarm has
+  notifications on the **info** topic. Two metric filters over the `aws/spans`
+  log group count the arvioitu suoritukset that a push actually stored (span
+  attributes `arvioitu` and `tallennettu`, so a re-sent batch that changes
+  nothing in the register is silent): `PostYkiSuoritusYleisetKielet` for
+  Finnish, Swedish and English, and `PostYkiSuoritusMuutKielet` for every other
+  language. `YkiSuoritusAlarm` is a metric math alarm over the two and only
+  marks when a **batch** starts (ALARM) and ends (OK): a minute is a batch
+  minute when the common languages reach 10 suoritukset
+  (`YLEISTEN_KIELTEN_ERAKYNNYS`) or any other language reaches 1, and the alarm
+  returns to OK after three minutes below that. The higher threshold exists
+  because single suoritukset drip in during the day when data is corrected by
+  hand in Solki, and each one used to produce two Slack messages and an email.
+  The alarm has
   **no alarm actions**, because Chatbot's stock alarm card is too technical for
   the channel's audience. Instead the EventBridge rule
   `YkiSuoritusAlarmStateChange` invokes the `YkiSuoritusNotifications` Lambda
   (`lib/yki-suoritus-notifications/`), which publishes Chatbot **custom
   notifications** (`{"version":"1.0","source":"custom",…}`) to the info topic:
   a short "saapuu…" notice on ALARM, and on ALARM→OK a summary with the count
-  grouped by tutkintopäivä, kieli, taso and arviointitila. The breakdown comes
-  from a Logs Insights query over `aws/spans` for the batch window — the window
-  starts at the alarm's previous OK transition (from `DescribeAlarmHistory`) or
-  five minutes before the ALARM, whichever is later, so a batch split by a quiet
-  minute is not counted twice. Insights is used rather than metric dimensions
+  grouped by tutkintopäivä, kieli, taso and arviointitila. Suoritukset that
+  never reach the batch threshold are reported by a **daily digest**: the rule
+  `YkiSuoritusPaivakooste` invokes the same Lambda at 13:00 UTC (15:00 Finnish
+  time in winter, 16:00 in summer), and it sends the same kind of summary if
+  there is anything unreported. Both reports cover the time since the previous
+  report ended, which the Lambda keeps in the SSM parameter
+  `/kitu/yki-suoritusilmoitukset/raportoitu-asti` (created by the stack, value
+  overwritten by the Lambda), so a batch summary and the digest never repeat
+  each other or leave a gap; a batch summary also picks up what dripped in
+  before the batch. A report ends two minutes before the present, because
+  fresh spans are not yet in Insights, and reaches back at most 26 hours. The
+  parameter is not moved forward when the query fails, so the next report
+  covers that period. The breakdown comes from a Logs Insights query over
+  `aws/spans`. Insights is used rather than metric dimensions
   because metric filters allow at most three dimensions and every
   `tutkintopaiva` value would become a new billed custom metric. If the query
   returns nothing it is retried once after a minute, because freshly ingested

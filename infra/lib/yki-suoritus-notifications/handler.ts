@@ -4,13 +4,17 @@ import {
   ResultField,
   StartQueryCommand,
 } from "@aws-sdk/client-cloudwatch-logs"
-import {
-  CloudWatchClient,
-  DescribeAlarmHistoryCommand,
-} from "@aws-sdk/client-cloudwatch"
 import { PublishCommand, SNSClient } from "@aws-sdk/client-sns"
 import {
+  GetParameterCommand,
+  PutParameterCommand,
+  SSMClient,
+} from "@aws-sdk/client-ssm"
+import {
   ChatbotNotification,
+  IKKUNAN_ENIMMAISPITUUS_MS,
+  Kyselyikkuna,
+  kyselyikkuna,
   saapumisilmoitus,
   sahkopostiksi,
   SuoritusRyhma,
@@ -24,6 +28,7 @@ interface AlarmState {
 }
 
 export interface AlarmStateChangeEvent {
+  "detail-type": "CloudWatch Alarm State Change"
   detail: {
     alarmName: string
     state: AlarmState
@@ -31,9 +36,14 @@ export interface AlarmStateChangeEvent {
   }
 }
 
-const cloudwatch = new CloudWatchClient({})
+export interface ScheduledEvent {
+  "detail-type": "Scheduled Event"
+  time: string
+}
+
 const logs = new CloudWatchLogsClient({})
 const sns = new SNSClient({})
+const ssm = new SSMClient({})
 
 const QUERY = `filter attributes.arvioitu = 1 and attributes.tallennettu = 1 and status.code != "ERROR"
 | stats count(*) as lkm, min(@timestamp) as alku, max(@timestamp) as loppu
@@ -41,6 +51,9 @@ const QUERY = `filter attributes.arvioitu = 1 and attributes.tallennettu = 1 and
        attributes.tutkintotaso as tutkintotaso, attributes.arviointitila as arviointitila`
 
 const ALKUMARGINAALI_MS = 5 * 60 * 1000
+// Span näkyy Logs Insightsissa vasta hetken kuluttua. Raportti päättyy siksi
+// tämän verran ennen nykyhetkeä, ja loput jäävät seuraavaan raporttiin.
+const SPANIEN_VIIVE_MS = 2 * 60 * 1000
 const KYSELYN_AIKARAJA_MS = 90 * 1000
 const UUSINNAN_VIIVE_MS = 60 * 1000
 
@@ -62,12 +75,12 @@ const ryhmaksi = (rivi: ResultField[]): SuoritusRyhma => {
   }
 }
 
-const haeRyhmat = async (alku: Date, loppu: Date) => {
+const haeRyhmat = async ({ alku, loppu }: Kyselyikkuna) => {
   const { queryId } = await logs.send(
     new StartQueryCommand({
       logGroupName: process.env.LOG_GROUP,
-      startTime: Math.floor(alku.getTime() / 1000),
-      endTime: Math.ceil(loppu.getTime() / 1000),
+      startTime: alku.getTime() / 1000,
+      endTime: loppu.getTime() / 1000,
       queryString: QUERY,
     }),
   )
@@ -85,38 +98,22 @@ const haeRyhmat = async (alku: Date, loppu: Date) => {
   throw new Error("Insights-kysely ei valmistunut ajoissa")
 }
 
-const edellinenPalautuminen = async (alarmName: string, ennen: Date) => {
-  const { AlarmHistoryItems } = await cloudwatch.send(
-    new DescribeAlarmHistoryCommand({
-      AlarmName: alarmName,
-      HistoryItemType: "StateUpdate",
-      EndDate: ennen,
-      StartDate: new Date(ennen.getTime() - ALKUMARGINAALI_MS),
-    }),
+const haeRaportoituAsti = async () => {
+  const { Parameter } = await ssm.send(
+    new GetParameterCommand({ Name: process.env.RAPORTOITU_ASTI_PARAMETRI }),
   )
-  const palautumiset = (AlarmHistoryItems ?? [])
-    .filter(
-      (h) => JSON.parse(h.HistoryData ?? "{}").newState?.stateValue === "OK",
-    )
-    .map((h) => h.Timestamp!.getTime())
-  return palautumiset.length > 0
-    ? new Date(Math.max(...palautumiset))
-    : undefined
+  const aika = new Date(Parameter?.Value ?? "")
+  return isNaN(aika.getTime()) ? undefined : aika
 }
 
-const kyselynAlku = async (alarmName: string, halytysAlkoi: Date) => {
-  const marginaalinAlku = new Date(halytysAlkoi.getTime() - ALKUMARGINAALI_MS)
-  const palautuminen = await edellinenPalautuminen(
-    alarmName,
-    halytysAlkoi,
-  ).catch((e) => {
-    console.error("Hälytyshistorian haku epäonnistui", e)
-    return undefined
-  })
-  return palautuminen && palautuminen > marginaalinAlku
-    ? palautuminen
-    : marginaalinAlku
-}
+const tallennaRaportoituAsti = (aika: Date) =>
+  ssm.send(
+    new PutParameterCommand({
+      Name: process.env.RAPORTOITU_ASTI_PARAMETRI,
+      Value: aika.toISOString(),
+      Overwrite: true,
+    }),
+  )
 
 const julkaise = (viesti: ChatbotNotification) =>
   sns.send(
@@ -138,8 +135,67 @@ const julkaiseSahkopostina = async (viesti: ChatbotNotification) => {
   )
 }
 
-export const handler = async (event: AlarmStateChangeEvent) => {
-  const { alarmName, state, previousState } = event.detail
+const julkaiseYhteenveto = (viesti: ChatbotNotification) =>
+  Promise.all([
+    julkaise(viesti),
+    julkaiseSahkopostina(viesti).catch((e) =>
+      console.error("Yhteenvedon lähetys sähköpostiin epäonnistui", e),
+    ),
+  ])
+
+const haeUudelleenYrittaen = async (ikkuna: Kyselyikkuna) => {
+  const hae = () =>
+    haeRyhmat(ikkuna).catch((e) => {
+      console.error("YKI-suoritusten erittelyn haku epäonnistui", e)
+      return undefined
+    })
+  const ryhmat = await hae()
+  if (ryhmat && ryhmat.length > 0) return ryhmat
+  await odota(UUSINNAN_VIIVE_MS)
+  return hae()
+}
+
+const eraPaattyi = async (halytysAlkoi: Date, halytysPaattyi: Date) => {
+  const ikkuna = kyselyikkuna(
+    await haeRaportoituAsti(),
+    new Date(halytysPaattyi.getTime() - SPANIEN_VIIVE_MS),
+    new Date(halytysAlkoi.getTime() - ALKUMARGINAALI_MS),
+  )
+  const ryhmat = ikkuna && (await haeUudelleenYrittaen(ikkuna))
+  await julkaiseYhteenveto(
+    ryhmat && ryhmat.length > 0
+      ? yhteenveto(ryhmat)
+      : yhteenvetoIlmanErittelya(halytysAlkoi, halytysPaattyi),
+  )
+  if (ikkuna && ryhmat) {
+    await tallennaRaportoituAsti(ikkuna.loppu)
+  }
+}
+
+const paivakooste = async (nyt: Date) => {
+  const loppu = new Date(nyt.getTime() - SPANIEN_VIIVE_MS)
+  const ikkuna = kyselyikkuna(
+    await haeRaportoituAsti(),
+    loppu,
+    new Date(loppu.getTime() - IKKUNAN_ENIMMAISPITUUS_MS),
+  )
+  if (!ikkuna) return
+  const ryhmat = await haeRyhmat(ikkuna)
+  if (ryhmat.length > 0) {
+    await julkaiseYhteenveto(yhteenveto(ryhmat))
+  }
+  await tallennaRaportoituAsti(ikkuna.loppu)
+}
+
+export const handler = async (
+  event: AlarmStateChangeEvent | ScheduledEvent,
+) => {
+  if (event["detail-type"] === "Scheduled Event") {
+    await paivakooste(new Date(event.time))
+    return
+  }
+
+  const { state, previousState } = event.detail
 
   if (state.value === "ALARM") {
     await julkaise(saapumisilmoitus())
@@ -147,28 +203,9 @@ export const handler = async (event: AlarmStateChangeEvent) => {
   }
 
   if (state.value === "OK" && previousState.value === "ALARM") {
-    const halytysAlkoi = new Date(previousState.timestamp)
-    const alku = await kyselynAlku(alarmName, halytysAlkoi)
-    const loppu = new Date(state.timestamp)
-    const hae = () =>
-      haeRyhmat(alku, loppu).catch((e) => {
-        console.error("YKI-suoritusten erittelyn haku epäonnistui", e)
-        return []
-      })
-    let ryhmat = await hae()
-    if (ryhmat.length === 0) {
-      await odota(UUSINNAN_VIIVE_MS)
-      ryhmat = await hae()
-    }
-    const viesti =
-      ryhmat.length > 0
-        ? yhteenveto(ryhmat)
-        : yhteenvetoIlmanErittelya(halytysAlkoi, loppu)
-    await Promise.all([
-      julkaise(viesti),
-      julkaiseSahkopostina(viesti).catch((e) =>
-        console.error("Yhteenvedon lähetys sähköpostiin epäonnistui", e),
-      ),
-    ])
+    await eraPaattyi(
+      new Date(previousState.timestamp),
+      new Date(state.timestamp),
+    )
   }
 }
