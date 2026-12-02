@@ -1200,6 +1200,79 @@ def yki_arvioijan_jatkohakemus_prosessi():
     return s
 
 
+YKSILOINNIN_PAIVAYS = "2.12.2026"
+YKSILOINNIN_SELITE = [
+    ("toimija", "Hakija tai virkailija"),
+    ("oph", "Hakemuspalvelu tai oppijanumerorekisteri"),
+    ("kitu", "Kielitutkintorekisteri"),
+]
+
+
+def yki_arvioijahakemus_yksilointi_prosessi():
+    s = Svg(
+        0,
+        "YKI – arvioijahakemus ilman vahvaa tunnistautumista",
+        f"Poikkeama uuden arvioijan hakuprosessista, nykyinen toteutus · tilanne {YKSILOINNIN_PAIVAYS}",
+    )
+    s.process_legend(YKSILOINNIN_SELITE)
+    p = Prosessi(s)
+    bottom = p.lanes(
+        "yksilointi",
+        102,
+        [
+            ("hakija", "Hakija", 100),
+            ("oph", "OPH-virkailija", 100),
+            ("hakemuspalvelu", "Hakemuspalvelu", 100),
+            ("onr", "ONR", 100),
+            ("kitu", "Kitu", 216),
+        ],
+    )
+    p.step("hakemus", "toimija", "hakija", 0, 1, ["Täyttää hakemuksen"], ["ilman vahvaa", "tunnistautumista"])
+    p.step("vastaanotto", "oph", "hakemuspalvelu", 0, 2, ["Vastaanottaa", "hakemuksen"], ["liittää siihen henkilön"])
+    p.step("yksiloimaton", "oph", "onr", 1, 3, ["Tallentaa henkilön", "yksilöimättömänä"], ["ei oppijanumeroa"])
+    p.end(
+        "kasittely",
+        "oph",
+        2,
+        ["Käsittely ja päätös"],
+        ["uuden arvioijan", "prosessin vaiheet 5–13"],
+        negative="jatkuu",
+    )
+    p.step("haku", "kitu", "kitu", 3, 4, ["Hakee hakemuksen"], ["öisin tai pyydettäessä"])
+    p.decision("yksiloity", "kitu", 4, ["Henkilö", "yksilöity?"])
+    p.step(
+        "odottaa",
+        "kitu",
+        "kitu",
+        5,
+        5,
+        ["Jättää hakemuksen", "odottamaan"],
+        ["ei tarkistettavissa,", "näkyy keskeneräisenä"],
+    )
+    p.step("yksilointi", "oph", "onr", 5, 6, ["Henkilö yksilöidään"], ["VTJ-tiedoista tai", "virkailijan käsin"], [1])
+    p.step("tarkistettava", "kitu", "kitu", 4, 7, ["Ottaa hakemuksen", "tarkistettavaksi"], row=166)
+    p.end(
+        "vahvistus",
+        "oph",
+        6,
+        ["Tarkistus", "ja vahvistus"],
+        ["jatkuu uuden arvioijan", "prosessin vaiheesta 15"],
+        negative="jatkuu",
+    )
+    p.connect("hakemus", "vastaanotto", "v")
+    p.connect("vastaanotto", "yksiloimaton", "hv")
+    p.connect("yksiloimaton", "kasittely", "hv")
+    p.connect("kasittely", "haku", "hv")
+    p.connect("haku", "yksiloity", "h")
+    p.connect("yksiloity", "odottaa", "h", "ei")
+    p.connect("odottaa", "yksilointi", "v")
+    p.connect("yksilointi", "haku", "hv")
+    p.connect("yksiloity", "tarkistettava", "v", "kyllä")
+    p.connect("tarkistettava", "vahvistus", "hv")
+    s.h = bottom + 24
+    return s
+
+
 PEREHDYTYKSEN_PAIVAYS = "17.11.2026"
 PEREHDYTYKSEN_SUB = f"Perehdytys: YKI-suoritukset · tilanne {PEREHDYTYKSEN_PAIVAYS}"
 
@@ -1344,6 +1417,7 @@ if __name__ == "__main__":
         ("yki-arvioijat", yki_arvioijat),
         ("yki-arvioijahakemus-prosessi", yki_arvioijahakemus_prosessi),
         ("yki-arvioijan-jatkohakemus-prosessi", yki_arvioijan_jatkohakemus_prosessi),
+        ("yki-arvioijahakemus-yksilointi-prosessi", yki_arvioijahakemus_yksilointi_prosessi),
         ("vkt-erinomainen", vkt_et),
         ("vkt-hyva-ja-tyydyttava", vkt_htt),
         ("kotoutumiskoulutus-suoritukset", koto_suoritukset),
