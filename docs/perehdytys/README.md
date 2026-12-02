@@ -13,7 +13,8 @@ Suositeltu lukujärjestys:
 
 1. [YKI-suoritukset](./yki-suoritukset.md) — yleisten kielitutkintojen suoritukset Solkista Kielitutkintorekisteriin
    ja edelleen KOSKI-järjestelmään ja ilmoittautumisjärjestelmään
-2. YKI-arvioijarekisteri (tulossa)
+2. [YKI-arvioijarekisteri](./yki-arvioijarekisteri.md) — YKI-arvioijat, arviointikaudet ja
+   arvioijahakemukset sekä tietojen lähetys Solkiin
 3. VKT-rekisteri (tulossa)
 4. [Kotoutumiskoulutuksen päättötesti ja virheidenkäsittely](./koto-paattotesti.md) — päättötestin
    suoritukset Koealustalta Kielitutkintorekisteriin ja tuonnin virheiden käsittely
