@@ -94,13 +94,8 @@ oppijanumero. Yksilöimättömän henkilön hakemus kirjataan tilaan `ODOTTAA_YK
 tarkistettavissa eikä virheissä, vaan näkyy hakemuslistalla keskeneräisenä. Kitu hakee sen joka
 haulla uudelleen ja ottaa sen tarkistettavaksi, kun henkilö on yksilöity. Hakemus, johon
 Hakemuspalvelu ei ole vielä liittänyt henkilöä, puuttuu siirrosta kokonaan ja haetaan samoin
-uudelleen. Odottava hakemus poistuu, jos se poistuu Hakemuspalvelun listaukselta.
-
-Selvitettävät asiat:
-
-1. Miten yksilöinti käynnistyy? Kitussa ei ole sille toimintoa eikä linkkiä. Varmistamatta on,
-   yksilöikö oppijanumerorekisteri henkilötunnuksellisen hakijan itse VTJ-tiedoista ja kuka
-   OPH:ssa yksilöi henkilötunnuksettoman hakijan käsin.
+uudelleen. Odottava hakemus poistuu, jos se poistuu Hakemuspalvelun listaukselta. Henkilö
+yksilöidään oppijanumerorekisterissä, eikä kitussa ole sille toimintoa.
 
 ### VKT — erinomainen taitotaso
 

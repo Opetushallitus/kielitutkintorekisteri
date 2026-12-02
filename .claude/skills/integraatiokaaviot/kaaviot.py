@@ -164,7 +164,7 @@ class Svg:
         )
         self.add("</g>")
 
-    def process_legend(self, items):
+    def process_legend(self, items, kysymykset=True):
         self.extra_style = PROSESSI_STYLE
         self.add('<g id="selite">')
         x = 660
@@ -184,10 +184,11 @@ class Svg:
         self.add("</g>", 2)
         self.add(f'<text class="selite" x="{x + 34}" y="48">valinta</text>', 2)
         x += 34 + tw("valinta") + 30
-        self.question_badge("selite", x, 44, 1)
-        name = "selvitettävä asia, numero viittaa kaavion alla olevaan listaan"
-        self.add(f'<text class="selite" x="{x + 18}" y="48">{escape(name)}</text>', 2)
-        x += 18 + tw(name) + 18
+        if kysymykset:
+            self.question_badge("selite", x, 44, 1)
+            name = "selvitettävä asia, numero viittaa kaavion alla olevaan listaan"
+            self.add(f'<text class="selite" x="{x + 18}" y="48">{escape(name)}</text>', 2)
+            x += 18 + tw(name) + 18
         self.add(f'<text class="selite" x="{x:.0f}" y="48">nuoli = prosessin eteneminen</text>', 2)
         self.add("</g>")
 
@@ -1214,7 +1215,7 @@ def yki_arvioijahakemus_yksilointi_prosessi():
         "YKI – arvioijahakemus ilman vahvaa tunnistautumista",
         f"Poikkeama uuden arvioijan hakuprosessista, nykyinen toteutus · tilanne {YKSILOINNIN_PAIVAYS}",
     )
-    s.process_legend(YKSILOINNIN_SELITE)
+    s.process_legend(YKSILOINNIN_SELITE, kysymykset=False)
     p = Prosessi(s)
     bottom = p.lanes(
         "yksilointi",
@@ -1249,7 +1250,7 @@ def yki_arvioijahakemus_yksilointi_prosessi():
         ["Jättää hakemuksen", "odottamaan"],
         ["ei tarkistettavissa,", "näkyy keskeneräisenä"],
     )
-    p.step("yksilointi", "oph", "onr", 5, 6, ["Henkilö yksilöidään"], ["VTJ-tiedoista tai", "virkailijan käsin"], [1])
+    p.step("yksilointi", "oph", "onr", 5, 6, ["Henkilö yksilöidään"], ["oppijanumerorekisterissä"])
     p.step("tarkistettava", "kitu", "kitu", 4, 7, ["Ottaa hakemuksen", "tarkistettavaksi"], row=166)
     p.end(
         "vahvistus",

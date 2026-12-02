@@ -83,12 +83,7 @@
       <polygon points="738.1875,44 752.1875,35 766.1875,44 752.1875,53"/>
     </g>
     <text class="selite" x="772.1875" y="48">valinta</text>
-    <g id="kysymys-selite-1" class="kysymys">
-      <circle cx="844.45" cy="44" r="12"/>
-      <text x="844.45" y="48" text-anchor="middle">?1</text>
-    </g>
-    <text class="selite" x="862.45" y="48">selvitettävä asia, numero viittaa kaavion alla olevaan listaan</text>
-    <text class="selite" x="1255" y="48">nuoli = prosessin eteneminen</text>
+    <text class="selite" x="844" y="48">nuoli = prosessin eteneminen</text>
   </g>
   <g id="kaista-yksilointi-hakija">
     <rect class="kaista" x="20" y="102" width="1560" height="100" rx="10"/>
@@ -173,16 +168,11 @@
   </g>
   <g id="yksilointi" class="laatikko oph">
     <rect x="1054" y="434" width="150" height="72" rx="8"/>
-    <text class="vaihe-nimi" x="1129" y="458.5" text-anchor="middle">Henkilö yksilöidään</text>
-    <text class="lisatieto" x="1129" y="473.5" text-anchor="middle">VTJ-tiedoista tai</text>
-    <text class="lisatieto" x="1129" y="488.5" text-anchor="middle">virkailijan käsin</text>
+    <text class="vaihe-nimi" x="1129" y="466" text-anchor="middle">Henkilö yksilöidään</text>
+    <text class="lisatieto" x="1129" y="481" text-anchor="middle">oppijanumerorekisterissä</text>
     <g class="numero">
       <circle cx="1063" cy="435" r="10"/>
       <text x="1063" y="439" text-anchor="middle">6</text>
-    </g>
-    <g id="kysymys-yksilointi-1" class="kysymys">
-      <circle cx="1188" cy="435" r="12"/>
-      <text x="1188" y="439" text-anchor="middle">?1</text>
     </g>
   </g>
   <g id="tarkistettava" class="laatikko kitu">
