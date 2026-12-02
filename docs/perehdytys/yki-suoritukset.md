@@ -316,11 +316,13 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi.
 
 ### Ilmoitus saapuneista suorituksista nojaa yhteen attribuuttiin
 
-- **Sääntö:** `YkiApiController.postHenkilosuoritus` asettaa jäljitysspanille attribuutin
-  `arvioitu`. Älä aseta samannimistä attribuuttia muualla äläkä nimeä sitä uudelleen.
-- **Miksi:** CloudWatchin mittari `PostYkiSuoritus` laskee arvioitujen suoritusten saapumiset tämän
-  attribuutin perusteella (ks. osio 6). Jos mittari lakkaa täsmäämästä, mikään ei hälytä: ilmoitukset
-  vain loppuvat. Määrittely ja sen perustelut ovat tiedostossa `infra/lib/log-groups-stack.ts`.
+- **Sääntö:** `YkiApiController.postHenkilosuoritus` asettaa jäljitysspanille attribuutit
+  `arvioitu` ja `tallennettu`. Älä aseta samannimisiä attribuutteja muualla äläkä nimeä niitä
+  uudelleen.
+- **Miksi:** CloudWatchin mittari `PostYkiSuoritus` laskee näiden attribuuttien perusteella
+  arvioidut suoritukset, joista tallentui uusi versio (ks. osio 6). Jos mittari lakkaa täsmäämästä,
+  mikään ei hälytä: ilmoitukset vain loppuvat. Määrittely ja sen perustelut ovat tiedostossa
+  `infra/lib/log-groups-stack.ts`.
 
 ## 6. Ylläpito
 
@@ -342,7 +344,9 @@ Yleinen ylläpito (lokit, hälytykset, deploy) on sivulla
 ### Ilmoitus saapuneista suorituksista
 
 Kun Solki lähettää arvioituja suorituksia, kanavalle tulee ilmoitus lähetyksen alkamisesta ja sen
-päätyttyä yhteenveto tutkintopäivän, kielen, tason ja tilan mukaan. Tämä **ei ole virhehälytys**
+päätyttyä yhteenveto tutkintopäivän, kielen, tason ja tilan mukaan. Ilmoitus koskee vain
+suorituksia, joista tallentui uusi versio: Solkin uudelleen lähettämä, rekisterissä jo oleva
+suoritus ei tuota ilmoitusta. Tämä **ei ole virhehälytys**
 vaan tieto virkailijoille siitä, että tulokset ovat saapuneet. Toteutus on CloudWatch-hälytys
 `PostYkiSuoritus` ja Lambda `YkiSuoritusNotifications` (`infra/lib/log-groups-stack.ts`).
 

@@ -35,7 +35,7 @@ const cloudwatch = new CloudWatchClient({})
 const logs = new CloudWatchLogsClient({})
 const sns = new SNSClient({})
 
-const QUERY = `filter attributes.arvioitu = 1 and status.code != "ERROR"
+const QUERY = `filter attributes.arvioitu = 1 and attributes.tallennettu = 1 and status.code != "ERROR"
 | stats count(*) as lkm, min(@timestamp) as alku, max(@timestamp) as loppu
     by attributes.tutkintopaiva as tutkintopaiva, attributes.tutkintokieli as tutkintokieli,
        attributes.tutkintotaso as tutkintotaso, attributes.arviointitila as arviointitila`

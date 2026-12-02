@@ -299,7 +299,7 @@ export class LogGroupsStack extends Stack {
         // care about live on two DIFFERENT spans:
         //
         //   kitu                  <- SERVER segment: uri, method, status.code
-        //     secured request     <- INTERNAL: arvioitu
+        //     secured request     <- INTERNAL: arvioitu, tallennettu
         //       YkiSuoritusRepository.save
         //
         // Spring Security's "secured request" observation wraps the controller
@@ -313,11 +313,18 @@ export class LogGroupsStack extends Stack {
         // presence already identifies the endpoint. Keep it that way — if a
         // second call site ever sets "arvioitu", this alarm starts double-counting.
         //
+        // "tallennettu" is true only when the push created a new version. Solki
+        // re-sends suoritukset that kitu already has, and YkiSuoritusRepository.save
+        // skips those, so without this condition a re-sent batch announced results
+        // that changed nothing in the register. The attribute is set on the same
+        // span after the save; a request rejected before the save (409) has none.
+        //
         // Do not try to reinstate the endpoint check via $.attributes.http.route:
         // CloudWatch Logs metric filter patterns cannot reference JSON keys that
         // contain periods (no bracket/quote escape works).
         filterPattern: FilterPattern.all(
           FilterPattern.booleanValue("$.attributes.arvioitu", true),
+          FilterPattern.booleanValue("$.attributes.tallennettu", true),
           FilterPattern.stringValue("$.status.code", "!=", "ERROR"),
         ),
       })

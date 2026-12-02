@@ -418,7 +418,9 @@ Per env (`Dev` / `Test` / `Prod`):
   enables Transaction Search and owns the informational YKI-suoritus
   notifications on the **info** topic. `YkiSuoritusAlarm`, driven by the
   `PostYkiSuoritus` metric filter over the `aws/spans` log group, only marks
-  when a batch of arvioitu suoritukset starts (ALARM) and ends (OK); it has
+  when a batch of arvioitu suoritukset starts (ALARM) and ends (OK). Only
+  pushes that created a new version count (span attribute `tallennettu`), so a
+  re-sent batch that changes nothing in the register is silent. The alarm has
   **no alarm actions**, because Chatbot's stock alarm card is too technical for
   the channel's audience. Instead the EventBridge rule
   `YkiSuoritusAlarmStateChange` invokes the `YkiSuoritusNotifications` Lambda
