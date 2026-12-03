@@ -68,6 +68,8 @@ adding any of them back.
 - Finnish. Write "Kielitutkintorekisteri", never "kitu". "KOSKI" is not inflected: "KOSKI-järjestelmään".
 - Name classes and methods without line numbers; packages relative to
   `server/src/main/kotlin/fi/oph/kitu/`.
+- A URL route is "polku", not "reitti", and a configuration switch is "feature flag", not
+  "kytkin" (Ilkka, 3.12.2026).
 - **Describe the normal case.** Leave out edge cases that practically never happen, historical
   incidents and how long things took. A trap is a rule a maintainer could plausibly break.
 - Only state what the code or a run shows. Domain facts the repo doesn't contain (who does what

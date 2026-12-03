@@ -118,7 +118,7 @@ Kolme asiaa, jotka kannattaa panna merkille:
 | Sovelluksen loki     | log group `KituService`        | JSON-rivejä (ECS-muoto): `@timestamp`, `log.level`, `log.logger`, `message`, `error.*`  |
 | Auditloki            | log group `KituServiceAudit`   | Henkilötietojen katselut ja muutokset sekä kirjautumiset                                |
 | Tracet               | log group `aws/spans`, X-Ray   | Jokainen pyyntö ja eräajo spaneineen                                                    |
-| Pyyntöjen mittarit   | CloudWatch Application Signals | Määrät, viiveet ja virheet reiteittäin, laskettu traceista                              |
+| Pyyntöjen mittarit   | CloudWatch Application Signals | Määrät, viiveet ja virheet poluittain, laskettu traceista                               |
 | Sovelluksen mittarit | CloudWatch, namespace `kitu`   | Vain muutama valittu: muisti, tietokantayhteydet ja eräajojen valmistumiset             |
 | Alarmien mittarit    | CloudWatch, namespace `Kitu`   | `LogErrors`, `LogWarnings`, `PostYkiSuoritusYleisetKielet`, `PostYkiSuoritusMuutKielet` |
 
@@ -239,7 +239,7 @@ Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi, sekä tarvittaessa,
 | Onko jokin hälyttänyt                       | Slack-kanavat. Alarmien nykytila: CloudWatch → Alarms.      |
 | Mitä lokissa on                             | CloudWatch → Logs Insights, log group `KituService`         |
 | Mitä yhdessä pyynnössä tapahtui             | CloudWatch → X-Ray traces: hae virhesivun trace id:llä      |
-| Mikä reitti on hidas tai virheilee          | CloudWatch → Application Signals → Services → `kitu`        |
+| Mikä polku on hidas tai virheilee           | CloudWatch → Application Signals → Services → `kitu`        |
 | Onko eräajo mennyt läpi                     | `/db-scheduler`: tila ja ajohistoria virheviesteineen       |
 | Onko integraatioissa virheitä               | Etusivu                                                     |
 | Kuka katsoi henkilön tietoja                | Logs Insights, log group `KituServiceAudit`                 |

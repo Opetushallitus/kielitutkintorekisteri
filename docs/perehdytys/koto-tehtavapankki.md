@@ -172,7 +172,7 @@ lataus tarkistaa, että vastaus alkaa XML:nä, ennen kuin se tallennetaan S3:een
 
 ### Näkymät
 
-| Reitti                             | Sivu                                                                                             |
+| Polku                              | Sivu                                                                                             |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `/koto-tehtavapankki`              | Lista: kurssikansiot uusin ensin, kunkin versiot ja linkki sisältöön                             |
 | `/koto-tehtavapankki/paketti/{id}` | Yhden version sisältö: lähdetiedot, ryhmät, tehtävät, vastaukset, metatiedot, kuvat ja äänet     |
@@ -180,7 +180,7 @@ lataus tarkistaa, että vastaus alkaa XML:nä, ennen kuin se tallennetaan S3:een
 
 Lista luetaan S3:sta, sisältö tietokannasta. Jos versio on S3:ssa mutta ei tietokannassa,
 listalla on "Lataa XML" -linkki "Näytä sisältö" -linkin sijaan. Sivuilla ei ole S3-osoitteita, vaan
-kuvat, äänet ja latauslinkit osoittavat tähän reittiin, joten osoite luodaan vasta, kun selain
+kuvat, äänet ja latauslinkit osoittavat tähän polkuun, joten osoite luodaan vasta, kun selain
 pyytää tiedostoa. Etusivun kotoutumiskoulutuksen
 kortti näyttää kurssikansioiden määrän.
 
