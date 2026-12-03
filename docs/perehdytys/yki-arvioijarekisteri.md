@@ -1,6 +1,6 @@
 # YKI-arvioijarekisteri
 
-_Päivitetty viimeksi 2.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 3.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                          |
 | ----------------------------------------------- |
@@ -25,8 +25,11 @@ suorituksia. Oikeus on kieli- ja tasokohtainen, ja se myönnetään hallintopä�
 **arviointikaudeksi**. Kielitutkintorekisteri säilyttää arvioijat, heidän kautensa ja
 yhteystietonsa, näyttää ne OPH:n virkailijalle ja välittää ne Solkiin, jossa arviointityö tehdään.
 
-YKI-suorituksista arvioijarekisteri eroaa siinä, että tietoa myös **syötetään**
-Kielitutkintorekisterissä: virkailija lisää arvioijan, kirjaa kaudet ja passivoi ne.
+YKI-suorituksista arvioijarekisteri eroaa siinä, että tietoa myös **ylläpidetään**
+Kielitutkintorekisterissä. Uusi arvioija tulee rekisteriin hakemuksesta, jonka virkailija
+tarkistaa ja vahvistaa, ja sen jälkeen virkailija ylläpitää kausia ja passivoi ne. Arvioijan voi
+lisätä myös käsin, mutta se on tarkoitettu vain tietojen korjaamiseen, esimerkiksi kun hakemusten
+haku Hakemuspalvelusta ei toimi.
 
 ### Kuka tekee mitä
 
@@ -94,10 +97,12 @@ vastaan arvioijan kaikki tiedot ja tallentaa ne sellaisinaan.
 
 ### Miten arvioija tulee rekisteriin
 
+Tavallinen reitti on hakemus.
+
 | Reitti         | Mitä tapahtuu                                                                                                                                                |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Hakemus        | Kielitutkintorekisteri hakee hakemuksen Hakemuspalvelusta tarkistettavaksi. Virkailija tarkistaa tiedot ja vahvistaa, jolloin arvioija ja kausi tallentuvat. |
-| Lisäys käsin   | Virkailija hakee henkilön oppijanumerolla, täydentää yhteystiedot, kauden alkupäivän ja arviointioikeudet ja tallentaa.                                      |
+| Lisäys käsin   | Vain tietojen korjaamiseen. Virkailija hakee henkilön oppijanumerolla, täydentää yhteystiedot, kauden alkupäivän ja arviointioikeudet ja tallentaa.          |
 | Solkin lähetys | Kun integraatiokytkin on pois, Solki lähettää arvioijan tiedot rajapintaan ja ne tallennetaan sellaisinaan.                                                  |
 
 Henkilön nimet tulevat oppijanumerorekisteristä, ja lomake esitäyttää sieltä myös yhteystiedot.
@@ -474,6 +479,9 @@ numero (esimerkiksi `OPH-1234-2026`) ja vahvista.
 - Hakemus on poistunut tarkistettavista. Paina "Hae uudet hakemukset" uudelleen: se ei palaa.
 
 ### Lisää arvioija käsin
+
+Käsin lisäys on korjaustoiminto. Tässä sillä saa nopeasti arvioijan, jolla kokeilla lähetystä ja
+kausia.
 
 Valitse arvioijalistalta "Lisää arvioija" ja hae oppijanumerolla `1.2.246.562.24.33342764709`.
 Täytä osoite, valitse kauden alkupäiväksi tämä päivä, rastita suomen perus- ja keskitaso ja
