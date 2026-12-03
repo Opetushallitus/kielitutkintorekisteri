@@ -1,5 +1,7 @@
 # YKI-arvioijarekisteri
 
+_Päivitetty viimeksi 2.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+
 | Agenda                                          |
 | ----------------------------------------------- |
 | 1. Mikä arvioijarekisteri on ja kuka tekee mitä |

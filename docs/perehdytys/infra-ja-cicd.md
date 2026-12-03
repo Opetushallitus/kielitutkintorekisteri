@@ -1,5 +1,7 @@
 # Infra ja CI/CD
 
+_Päivitetty viimeksi 1.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+
 | Agenda                 |
 | ---------------------- |
 | 1. Vastuualueet        |

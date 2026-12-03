@@ -28,6 +28,10 @@ so the series dropped two parts it used to have (Ilkka, 24.11.2026):
 The agenda table at the top lists these headings as they are, with "Kysymykset" before the last
 one. No "(demo)" or "(ei käydä läpi)" markers (Ilkka, 1.12.2026).
 
+Directly under the title, before the agenda table, every tutorial has the line
+`_Päivitetty viimeksi 1.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._`
+Set the date to today whenever you write a tutorial or change the content of one (Ilkka, 3.12.2026).
+
 **Left out by default:** a "Koodipolut" section (step-by-step class tables) and "Testit" lines
 under the traps, plus traps that only concern how the test suite is set up. Ask the user before
 adding any of them back.

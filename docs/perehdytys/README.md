@@ -42,6 +42,10 @@ ylläpitoon:
 Sessiossa käydään läpi osiot 1–7. Koodin yksityiskohtiin, kuten luokasta luokkaan eteneviin
 polkuihin, ei sessiossa ehditä, joten ne jäävät koodin ja testien luettaviksi.
 
+Jokaisen tutoriaalin alussa on päivä, jolloin sitä on viimeksi päivitetty. Sivu kuvaa
+Kielitutkintorekisterin tilaa tuona päivänä, joten sitä uudemmat muutokset on tarkistettava
+koodista.
+
 Luokat ja metodit mainitaan nimellä ilman rivinumeroita, ja paketit suhteessa hakemistoon
 `server/src/main/kotlin/fi/oph/kitu/`.
 
