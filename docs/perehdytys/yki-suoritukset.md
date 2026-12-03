@@ -204,7 +204,7 @@ Tietokantaa käytetään Spring JDBC:llä ilman JPA:ta. Migraatiot ovat hakemist
 
 Koneille (`YkiApiController`, OAuth2):
 
-| Reitti                                       | Kutsuja | Tarkoitus                                               |
+| Polku                                        | Kutsuja | Tarkoitus                                               |
 | -------------------------------------------- | ------- | ------------------------------------------------------- |
 | `POST /yki/api/suoritus`                     | Solki   | Suorituksen lähetys                                     |
 | `GET /yhteystiedot/api/opiskeluoikeus/{oid}` | KOSKI   | Suorittajan yhteystiedot ja todistuskieli tiedotteeseen |
@@ -212,7 +212,7 @@ Koneille (`YkiApiController`, OAuth2):
 Virkailijalle (`YkiViewController`, CAS-kirjautuminen). Sivut renderöidään palvelimella
 (`kotlinx.html`), eikä selaimessa ole sovelluskoodia.
 
-| Reitti                                | Sivu                                                    |
+| Polku                                 | Sivu                                                    |
 | ------------------------------------- | ------------------------------------------------------- |
 | `/yki/suoritukset`                    | Lista: haku, rajaus, järjestys, sivutus, versiohistoria |
 | `/yki/suoritukset/{id}`               | Yhden version tietosivu                                 |
@@ -222,7 +222,7 @@ Virkailijalle (`YkiViewController`, CAS-kirjautuminen). Sivut renderöidään pa
 | `/yki/tarkistusarvioinnit/tilastot`   | Tarkistusarviointien tilastot                           |
 | `/yki/koski-virheet`                  | Suoritukset, joiden KOSKI-siirto on epäonnistunut       |
 
-Jokaisella listalla ja tilastolla on CSV-lataus, joka on `YkiApiController`in `GET`-reitti saman
+Jokaisella listalla ja tilastolla on CSV-lataus, joka on `YkiApiController`in `GET`-polku saman
 nimisellä polulla (esimerkiksi `GET /yki/api/suoritukset`). Rajapintojen kuvaus esimerkkeineen on
 osoitteessa `/kielitutkinnot/api-docs`.
 
@@ -399,7 +399,7 @@ http://localhost:8080/kielitutkinnot/dev/mockdata/yki/suoritus/50
 
 Osoite palauttaa luodut suoritukset JSONina, ja ne näkyvät heti listalla. Data kirjoitetaan
 suoraan tietokantaan ohi rajapinnan validoinnin, joten se sopii listan, haun ja rajausten
-kokeiluun mutta ei kerro, mitä rajapinta hyväksyy. Reitti on käytössä vain paikallisessa
+kokeiluun mutta ei kerro, mitä rajapinta hyväksyy. Polku on käytössä vain paikallisessa
 kehityksessä.
 
 ### Lähetä suoritus

@@ -218,7 +218,7 @@ tilalla 200, jolloin runko on virheilmoitus (`MoodleErrorMessage`).
 
 Virkailijalle (`KielitestiViewController`, CAS-kirjautuminen):
 
-| Reitti                                 | Sivu                                    |
+| Polku                                  | Sivu                                    |
 | -------------------------------------- | --------------------------------------- |
 | `/koto-kielitesti/suoritukset`         | Lista: haku, rajaus, järjestys, sivutus |
 | `/koto-kielitesti/suoritukset/{id}`    | Yhden suorituksen tietosivu             |
