@@ -82,7 +82,7 @@ Jos samalta kurssilta löytyy toistoja, on päätettävä, lasketaanko ne uusinn
 
 ## Suunniteltu toteutus (kun muoto on vahvistettu)
 
-Uusi sarake merkitsee uusintarivin, antaa uusintojen määrän ja tarvittaessa sallii puuttuvat arvosanat. Alkuperäistä se ei suojaa, koska se on jo turvassa.
+Uusi totuusarvosarake merkitsee rivin uusinnaksi. Merkinnän avulla voidaan laskea, kuinka moni suorituksista on uusintoja, ja tarvittaessa sallia puuttuvat arvosanat vain uusinnoilta. Alkuperäistä se ei suojaa, koska se on jo turvassa.
 
 Ensisijaisesti viennissä on oma uusintakenttä. OPH:n vaatima määrä tekee tästä tärkeämpää, koska luku on vain niin tarkka kuin merkintä. Varakeino: kitu päättelee uusinnan saman kurssin aiemmasta rivistä (ks. taulukko alla), jolloin määrä on likimääräinen.
 
