@@ -4,7 +4,6 @@ import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
 import java.time.LocalDate
-import java.time.OffsetDateTime
 
 data class YkiArvioija(
     val arvioijaOid: Oid,
@@ -29,21 +28,6 @@ data class YkiArvioija(
             katuosoite = katuosoite,
             postinumero = postinumero,
             postitoimipaikka = postitoimipaikka,
-            arviointioikeudet =
-                arviointioikeudet.map {
-                    YkiArviointioikeusEntity(
-                        id = null,
-                        arvioijaId = null,
-                        kaudenAlkupaiva = it.kaudenAlkupaiva,
-                        kaudenPaattymispaiva = it.kaudenPaattymispaiva,
-                        jatkorekisterointi = it.jatkorekisterointi,
-                        tila = it.tila,
-                        kieli = it.kieli,
-                        tasot = it.tasot,
-                        ensimmainenRekisterointipaiva = ensimmainenRekisterointipaiva,
-                        rekisteriintuontiaika = OffsetDateTime.now(),
-                    )
-                },
         )
 }
 

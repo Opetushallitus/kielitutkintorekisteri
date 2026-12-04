@@ -1,23 +1,18 @@
 package fi.oph.kitu.yki.arvioijat
 
-import fi.oph.kitu.jdbc.SortDirection
 import fi.oph.kitu.jdbc.orderSql
 import fi.oph.kitu.jdbc.pageSql
 import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.oid.getOid
 import fi.oph.kitu.yki.Tutkintokieli
-import fi.oph.kitu.yki.Tutkintotaso
 import io.opentelemetry.instrumentation.annotations.WithSpan
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.data.repository.CrudRepository
 import org.springframework.data.repository.PagingAndSortingRepository
-import org.springframework.jdbc.core.BatchPreparedStatementSetter
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.core.RowMapper
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
-import java.sql.PreparedStatement
 import java.time.LocalDate
 import java.time.OffsetDateTime
 
@@ -27,8 +22,6 @@ data class AktiivinenArvioija(
 )
 
 interface CustomYkiArvioijaRepository {
-    fun saveAllNewEntities(arvioijat: Iterable<YkiArvioijaEntity>): List<Int>
-
     /**
      * @param odotettuMuokkaushetki optimistinen lukitus: kun annettu, paivitys tehdaan vain jos
      *   rivin `muokattu` on yha tama. Muuten heittaa [OptimisticLockingFailureException]in.
@@ -39,6 +32,39 @@ interface CustomYkiArvioijaRepository {
         lahde: Tallennuslahde = Tallennuslahde.KITU,
         odotettuMuokkaushetki: OffsetDateTime? = null,
     ): Int
+
+    /**
+     * Tallentaa arvioijan ja hanen uuden kautensa yhdessa transaktiossa ja kirjaa kauden
+     * muutoslokiin. Heittaa [OptimisticLockingFailureException]in kuten [tallenna].
+     */
+    fun tallennaArvioijaJaKausi(
+        arvioija: YkiArvioijaEntity,
+        kausi: UusiKausi,
+        tanaan: LocalDate,
+        tekija: Oid? = null,
+        odotettuMuokkaushetki: OffsetDateTime? = null,
+    ): Int
+
+    /**
+     * Solkin lahettama arvioija kaikkine tietoineen. Lahetyksesta puuttuvien kielten kaudet
+     * jaavat ennalleen: Solkin lahetyksen kattavuudesta ei ole sopimusta. Rivi ei palaa
+     * Solki-lahetysjonoon.
+     */
+    fun tallennaSolkinLahetys(
+        arvioija: YkiArvioija,
+        tanaan: LocalDate,
+    ): Int
+
+    /**
+     * Paattaa arvioijan voimassa olevat ja tulevat kaudet tahan paivaan ja asettaa sailytysajan
+     * alkuhetken, jos sita ei ole jo asetettu.
+     */
+    fun passivoiArvioija(
+        id: Int,
+        passivointihetki: OffsetDateTime,
+        tanaan: LocalDate,
+        tekija: Oid?,
+    )
 
     fun findByArvioijaOid(arvioijaOid: Oid): YkiArvioijaEntity?
 
@@ -87,7 +113,7 @@ interface CustomYkiArvioijaRepository {
     /**
      * Poistaa merkinnat joiden sailytysaika on umpeutunut ja kirjaa jokaisesta poistoilmoituksen
      * Solki-lahetysjonoon ([YkiArvioijaPoistoRepository]). Palauttaa poistetut auditlokia varten.
-     * [yki_arviointioikeus] ja [yki_arvioija_kausi] poistuvat ON DELETE CASCADE -saannolla.
+     * Kaudet ja muutosloki poistuvat ON DELETE CASCADE -saannolla.
      */
     fun poistaSailytysajanYlittaneet(
         tanaan: LocalDate,
@@ -95,12 +121,14 @@ interface CustomYkiArvioijaRepository {
     ): List<Oid>
 
     fun findAktiivisetArvioijat(tanaan: LocalDate): List<AktiivinenArvioija>
-
-    fun allArviontioikeudet(
-        orderBy: YkiArvioijaColumn = YkiArvioijaColumn.Sukunimi,
-        orderByDirection: SortDirection = SortDirection.ASC,
-    ): List<YkiArvioijaArviointioikeus>
 }
+
+data class UusiKausi(
+    val alkupaiva: LocalDate,
+    val paattymispaiva: LocalDate?,
+    val oikeudet: List<Kausioikeus>,
+    val ashaNumero: String?,
+)
 
 @Repository
 class CustomYkiArvioijaRepositoryImpl(
@@ -109,34 +137,31 @@ class CustomYkiArvioijaRepositoryImpl(
     val kausiRepository: YkiArvioijaKausiRepository,
 ) : CustomYkiArvioijaRepository {
     companion object {
-        /**
-         * arvioija_id valitaan eksplisiittisesti, koska molemmissa tauluissa on id-sarake
-         * eika SELECT * kertoisi kumpi voittaa.
-         */
+        /** Yksi rivi arvioijan kielta kohden: kielen ajankohtainen kausi, ks. [Arviointioikeusnakyma]. */
         private val LIST_VIEW_SELECT =
             """
             SELECT yki_arvioija.*,
                    yki_arvioija.id AS arvioija_id,
-                   yki_arviointioikeus.kieli,
-                   yki_arviointioikeus.tasot,
-                   ${Rekisterointitila.SQL} AS tila,
-                   yki_arviointioikeus.kauden_alkupaiva,
-                   yki_arviointioikeus.kauden_paattymispaiva,
-                   yki_arviointioikeus.jatkorekisterointi,
-                   yki_arviointioikeus.ensimmainen_rekisterointipaiva,
-                   yki_arviointioikeus.asha_numero
+                   oikeus.kieli,
+                   oikeus.tasot,
+                   oikeus.tila,
+                   oikeus.kauden_alkupaiva,
+                   oikeus.kauden_paattymispaiva,
+                   oikeus.jatkorekisterointi,
+                   oikeus.ensimmainen_rekisterointipaiva,
+                   oikeus.asha_numero
             FROM yki_arvioija
-            JOIN yki_arviointioikeus ON yki_arvioija.id = yki_arviointioikeus.arvioija_id
+            JOIN (${Arviointioikeusnakyma.SQL}) oikeus ON oikeus.arvioija_id = yki_arvioija.id
             """.trimIndent()
+
+        private val VANHENTUNEET_KIELET =
+            Tutkintokieli.entries.filter { it.isLegacy() }.joinToString { "'$it'" }
     }
 
     /**
-     * Tallentaa arvioijan ja hanen arviointioikeutensa ja kirjaa muuttuneen kauden
-     * kausihistoriaan. [Tallennuslahde.KITU]lla payloadista puuttuvat arviointioikeudet
-     * poistetaan, koska kitu on rekisterin master, ja rivi jaa Solki-lahetysjonoon.
-     * [Tallennuslahde.SOLKI]lla kumpaakaan ei tehda: Solkin payloadin kattavuudesta ei ole
-     * sopimusta, joten osittainen push ei saa pyyhkia muita kielia, eika Solkin omaa dataa
-     * lahetata takaisin Solkiin.
+     * Tallentaa arvioijan omat tiedot. Kaudet kirjoitetaan [YkiArvioijaKausiRepository]n kautta.
+     * [Tallennuslahde.KITU]lla rivi jaa Solki-lahetysjonoon; [Tallennuslahde.SOLKI]lla ei, koska
+     * Solkin omaa dataa ei laheteta takaisin Solkiin.
      */
     @WithSpan
     @Transactional
@@ -145,25 +170,87 @@ class CustomYkiArvioijaRepositoryImpl(
         tekija: Oid?,
         lahde: Tallennuslahde,
         odotettuMuokkaushetki: OffsetDateTime?,
+    ): Int =
+        upsertArvioija(arvioija, tekija, lahde, odotettuMuokkaushetki)?.id?.toInt()
+            ?: throw OptimisticLockingFailureException(
+                "Arvioijan ${arvioija.arvioijaOid} tietoja on muokattu samanaikaisesti",
+            )
+
+    @WithSpan
+    @Transactional
+    override fun tallennaArvioijaJaKausi(
+        arvioija: YkiArvioijaEntity,
+        kausi: UusiKausi,
+        tanaan: LocalDate,
+        tekija: Oid?,
+        odotettuMuokkaushetki: OffsetDateTime?,
     ): Int {
-        val savedArvioija =
-            upsertArvioija(arvioija, tekija, lahde, odotettuMuokkaushetki)
-                ?: throw OptimisticLockingFailureException(
-                    "Arvioijan ${arvioija.arvioijaOid} tietoja on muokattu samanaikaisesti",
-                )
-        val arvioijaId = savedArvioija.id!!.toInt()
-        val ennen = kausiRepository.findArviointioikeudet(arvioijaId)
-
-        if (lahde == Tallennuslahde.KITU) {
-            poistaPuuttuvatArviointioikeudet(arvioijaId, arvioija.arviointioikeudet)
-        }
-        upsertArviointioikeudet(arvioijaId, arvioija.arviointioikeudet)
-        kausiRepository.kirjaaMuuttuneet(arvioijaId, ennen, arvioija.arviointioikeudet, tekija)
-        if (lahde == Tallennuslahde.KITU) {
-            kausiRepository.synkronoiKaudet(arvioijaId, arvioija.arviointioikeudet, tekija)
-        }
-
+        val arvioijaId = tallenna(arvioija, tekija, Tallennuslahde.KITU, odotettuMuokkaushetki)
+        val kausiId =
+            kausiRepository.lisaaKausi(
+                arvioijaId,
+                kausi.alkupaiva,
+                kausi.paattymispaiva,
+                kausi.oikeudet,
+                kausi.ashaNumero,
+                tekija,
+            )
+        kausiRepository.kirjaaKausi(arvioijaId, kausiId, Kausitoimenpide.LISAYS, tekija)
+        kausiRepository.paivitaEnsimmainenRekisterointipaiva(arvioijaId)
+        kausiRepository.poistaPassivointileimaJosKausiVoimassaTaiTulossa(arvioijaId, tanaan)
         return arvioijaId
+    }
+
+    @WithSpan
+    @Transactional
+    override fun tallennaSolkinLahetys(
+        arvioija: YkiArvioija,
+        tanaan: LocalDate,
+    ): Int {
+        val arvioijaId = tallenna(arvioija.toEntity(), null, Tallennuslahde.SOLKI, null)
+
+        arvioija.arviointioikeudet.forEach { oikeus ->
+            kausiRepository
+                .asetaKielenKausi(
+                    arvioijaId = arvioijaId,
+                    oikeus = Kausioikeus(oikeus.kieli, oikeus.tasot),
+                    alkupaiva = oikeus.kaudenAlkupaiva ?: arvioija.ensimmainenRekisterointipaiva,
+                    paattymispaiva = oikeus.kaudenPaattymispaiva,
+                    passivoitu = oikeus.tila == YkiArvioijaTila.PASSIVOITU,
+                    tanaan = tanaan,
+                )?.let { kausi ->
+                    kausiRepository.kirjaaKausi(
+                        arvioijaId,
+                        kausi.id!!.toInt(),
+                        Kausitoimenpide.TALLENNUS,
+                        tekija = null,
+                        kieli = oikeus.kieli,
+                    )
+                }
+        }
+        kausiRepository.aikaistaEnsimmaistaRekisterointipaivaa(arvioijaId, arvioija.ensimmainenRekisterointipaiva)
+        kausiRepository.paivitaEnsimmainenRekisterointipaiva(arvioijaId)
+        kausiRepository.poistaPassivointileimaJosKausiVoimassaTaiTulossa(arvioijaId, tanaan)
+        return arvioijaId
+    }
+
+    @WithSpan
+    @Transactional
+    override fun passivoiArvioija(
+        id: Int,
+        passivointihetki: OffsetDateTime,
+        tanaan: LocalDate,
+        tekija: Oid?,
+    ) {
+        kausiRepository.passivoiKaudet(id, tanaan, tekija).forEach { kausiId ->
+            kausiRepository.kirjaaKausi(id, kausiId, Kausitoimenpide.PASSIVOINTI, tekija)
+        }
+        jdbcTemplate.update(
+            "UPDATE yki_arvioija SET passivoitu = COALESCE(passivoitu, ?) WHERE id = ?",
+            passivointihetki,
+            id,
+        )
+        kausiRepository.merkitseMuuttuneeksi(id, tekija)
     }
 
     private fun upsertArvioija(
@@ -270,80 +357,6 @@ class CustomYkiArvioijaRepositoryImpl(
             ).firstOrNull()
     }
 
-    /**
-     * Legacy-kielet sailytetaan aina: arviointioikeusmatriisi ei renderoi niita, joten ne
-     * puuttuvat lomakkeen payloadista eika niiden poistoa ole tarkoitettu.
-     */
-    private fun poistaPuuttuvatArviointioikeudet(
-        arvioijaId: Int,
-        arviointioikeudet: List<YkiArviointioikeusEntity>,
-    ) {
-        val sailytettavat =
-            (arviointioikeudet.map { it.kieli } + Tutkintokieli.entries.filter { it.isLegacy() })
-                .distinct()
-                .map { it.toString() }
-                .toTypedArray()
-        jdbcTemplate.update({ connection ->
-            connection
-                .prepareStatement(
-                    """
-                    DELETE FROM yki_arviointioikeus
-                    WHERE arvioija_id = ? AND kieli::text <> ALL (?)
-                    """.trimIndent(),
-                ).apply {
-                    setInt(1, arvioijaId)
-                    setArray(2, connection.createArrayOf("text", sailytettavat))
-                }
-        })
-    }
-
-    private fun upsertArviointioikeudet(
-        arvioijaId: Int,
-        arviointioikeudet: List<YkiArviointioikeusEntity>,
-    ) {
-        if (arviointioikeudet.isEmpty()) return
-        jdbcTemplate.batchUpdate(
-            """
-            INSERT INTO yki_arviointioikeus(
-                arvioija_id,
-                kieli,
-                tasot,
-                tila,
-                kauden_alkupaiva,
-                kauden_paattymispaiva,
-                jatkorekisterointi,
-                ensimmainen_rekisterointipaiva
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT ON CONSTRAINT yki_arviointioikeus_unique_arvioija_kieli DO UPDATE SET
-                tasot = EXCLUDED.tasot,
-                tila = EXCLUDED.tila,
-                kauden_alkupaiva = EXCLUDED.kauden_alkupaiva,
-                kauden_paattymispaiva = EXCLUDED.kauden_paattymispaiva,
-                jatkorekisterointi = EXCLUDED.jatkorekisterointi,
-                ensimmainen_rekisterointipaiva = EXCLUDED.ensimmainen_rekisterointipaiva
-            """.trimIndent(),
-            object : BatchPreparedStatementSetter {
-                override fun setValues(
-                    ps: PreparedStatement,
-                    i: Int,
-                ) {
-                    arviointioikeudet.elementAt(i).let {
-                        ps.setInt(1, arvioijaId)
-                        ps.setString(2, it.kieli.toString())
-                        ps.setArray(3, ps.connection.createArrayOf("YKI_TUTKINTOTASO", it.tasot.normalisoitu()))
-                        ps.setString(4, it.tila?.toString())
-                        ps.setObject(5, it.kaudenAlkupaiva)
-                        ps.setObject(6, it.kaudenPaattymispaiva)
-                        ps.setBoolean(7, it.jatkorekisterointi)
-                        ps.setObject(8, it.ensimmainenRekisterointipaiva)
-                    }
-                }
-
-                override fun getBatchSize(): Int = arviointioikeudet.count()
-            },
-        )
-    }
-
     @WithSpan
     override fun findByArvioijaOid(arvioijaOid: Oid): YkiArvioijaEntity? =
         jdbcTemplate
@@ -352,7 +365,6 @@ class CustomYkiArvioijaRepositoryImpl(
                 YkiArvioijaEntity.fromRow,
                 arvioijaOid.toString(),
             ).firstOrNull()
-            ?.withArviointioikeudet()
 
     @WithSpan
     override fun findArvioijaById(id: Int): YkiArvioijaEntity? =
@@ -362,17 +374,6 @@ class CustomYkiArvioijaRepositoryImpl(
                 YkiArvioijaEntity.fromRow,
                 id,
             ).firstOrNull()
-            ?.withArviointioikeudet()
-
-    private fun YkiArvioijaEntity.withArviointioikeudet(): YkiArvioijaEntity =
-        copy(
-            arviointioikeudet =
-                jdbcTemplate.query(
-                    "SELECT * FROM yki_arviointioikeus WHERE arvioija_id = ? ORDER BY kieli",
-                    YkiArviointioikeusEntity.fromRow,
-                    id!!.toInt(),
-                ),
-        )
 
     @WithSpan
     override fun findKausihistoria(arvioijaId: Int): List<YkiArvioijaKausiEntity> =
@@ -414,12 +415,9 @@ class CustomYkiArvioijaRepositoryImpl(
             Int::class.java,
         ) ?: 0
 
-    @WithSpan
-    override fun saveAllNewEntities(arvioijat: Iterable<YkiArvioijaEntity>): List<Int> = arvioijat.map { tallenna(it) }
-
     /**
      * Era on rajattu, koska lahetys tehdaan peraikkain HTTP-kutsuina saman ajon sisalla ja
-     * arviointioikeudet haetaan riveittain: kytkimen avaaminen ei saa tuottaa yhta ajoa, joka
+     * kaudet haetaan riveittain: kytkimen avaaminen ei saa tuottaa yhta ajoa, joka
      * lahettaa koko kertyneen jonon ja ylittaa tehtavan aikarajan. Jono valuu useassa ajossa.
      */
     @WithSpan
@@ -427,27 +425,27 @@ class CustomYkiArvioijaRepositoryImpl(
         maxYritykset: Int?,
         limit: Int,
     ): List<YkiArvioijaEntity> =
-        namedJdbcTemplate
-            .query(
-                """
-                SELECT * FROM yki_arvioija
-                WHERE (solkiin_lahetetty IS NULL OR solkiin_lahetetty < muokattu)
-                ${maxYritykset?.let { "AND solki_lahetysyritykset < :maxYritykset" }.orEmpty()}
-                ORDER BY muokattu
-                LIMIT :limit
-                """.trimIndent(),
-                maxYritykset?.let { mapOf("maxYritykset" to it) }.orEmpty() + mapOf("limit" to limit),
-                YkiArvioijaEntity.fromRow,
-            ).map { it.withArviointioikeudet() }
+        namedJdbcTemplate.query(
+            """
+            SELECT * FROM yki_arvioija
+            WHERE (solkiin_lahetetty IS NULL OR solkiin_lahetetty < muokattu)
+            ${maxYritykset?.let { "AND solki_lahetysyritykset < :maxYritykset" }.orEmpty()}
+            ORDER BY muokattu
+            LIMIT :limit
+            """.trimIndent(),
+            maxYritykset?.let { mapOf("maxYritykset" to it) }.orEmpty() + mapOf("limit" to limit),
+            YkiArvioijaEntity.fromRow,
+        )
 
     /** Sama rivitarkkuus kuin listanakymassa (arvioija x kieli), jotta laskuri ja lista tasmaavat. */
     @WithSpan
     override fun countSolkiLahetysvirheet(): Long =
         jdbcTemplate.queryForObject(
             """
-            SELECT count(*)
+            SELECT count(DISTINCT (kausi.arvioija_id, oikeus.kieli))
             FROM yki_arvioija
-            JOIN yki_arviointioikeus ON yki_arvioija.id = yki_arviointioikeus.arvioija_id
+            JOIN yki_arvioija_arviointikausi kausi ON kausi.arvioija_id = yki_arvioija.id
+            JOIN yki_arvioija_arviointikausi_oikeus oikeus ON oikeus.kausi_id = kausi.id
             WHERE solki_lahetysvirhe IS NOT NULL
             """.trimIndent(),
             Long::class.java,
@@ -499,11 +497,9 @@ class CustomYkiArvioijaRepositoryImpl(
     }
 
     /**
-     * Kolme suojaa poistolta: merkinta jolla on yksikin ei-passiivinen arviointioikeus, merkinta
-     * jolta arviointioikeudet on poistettu kokonaan (NOT EXISTS olisi tyhjalle joukolle tosi), ja
-     * merkinta jonka sailytysajan alkuhetkea ei tiedeta — silloin COALESCE on NULL ja vertailu
-     * epatosi. Passiivisuus luetaan samasta lausekkeesta kuin nakymissa, jottei "paattynyt"
-     * tarkoita poistossa eri asiaa.
+     * Kolme suojaa poistolta: merkinta jolla on voimassa oleva tai tuleva kausi, merkinta jolla ei
+     * ole yhtaan kautta (NOT EXISTS olisi tyhjalle joukolle tosi), ja merkinta jonka sailytysajan
+     * alkuhetkea ei tiedeta — silloin COALESCE on NULL ja vertailu epatosi.
      */
     @WithSpan
     @Transactional
@@ -516,13 +512,8 @@ class CustomYkiArvioijaRepositoryImpl(
             WITH poistetut AS (
                 DELETE FROM yki_arvioija
                 WHERE EXISTS (
-                          SELECT 1 FROM yki_arviointioikeus
-                          WHERE yki_arviointioikeus.arvioija_id = yki_arvioija.id
-                      )
-                  AND NOT EXISTS (
-                          SELECT 1 FROM yki_arviointioikeus
-                          WHERE yki_arviointioikeus.arvioija_id = yki_arvioija.id
-                            AND ${Rekisterointitila.SQL} <> '${Rekisterointitila.PASSIVOITU}'
+                          SELECT 1 FROM yki_arvioija_arviointikausi kausi
+                          WHERE kausi.arvioija_id = yki_arvioija.id
                       )
                   AND NOT EXISTS (
                           SELECT 1 FROM yki_arvioija_arviointikausi kausi
@@ -544,6 +535,7 @@ class CustomYkiArvioijaRepositoryImpl(
             mapOf("tanaan" to tanaan, "raja" to raja),
         ) { rs, _ -> rs.getOid("arvioija_oid") }
 
+    /** Vanhentuneen kielen kausi ei tee arvioijasta aktiivista. */
     @WithSpan
     override fun findAktiivisetArvioijat(tanaan: LocalDate): List<AktiivinenArvioija> =
         namedJdbcTemplate.query(
@@ -551,48 +543,18 @@ class CustomYkiArvioijaRepositoryImpl(
             SELECT id, arvioija_oid
             FROM yki_arvioija
             WHERE EXISTS (
-                      SELECT 1 FROM yki_arvioija_arviointikausi kausi
+                      SELECT 1
+                      FROM yki_arvioija_arviointikausi kausi
+                      JOIN yki_arvioija_arviointikausi_oikeus oikeus ON oikeus.kausi_id = kausi.id
                       WHERE kausi.arvioija_id = yki_arvioija.id
                         AND (kausi.paattymispaiva IS NULL OR kausi.paattymispaiva >= :tanaan)
-                  )
-               OR (
-                      NOT EXISTS (
-                          SELECT 1 FROM yki_arvioija_arviointikausi kausi
-                          WHERE kausi.arvioija_id = yki_arvioija.id
-                      )
-                      AND EXISTS (
-                          SELECT 1 FROM yki_arviointioikeus
-                          WHERE yki_arviointioikeus.arvioija_id = yki_arvioija.id
-                            AND ${Rekisterointitila.SQL} <> '${Rekisterointitila.PASSIVOITU}'
-                      )
+                        AND oikeus.kieli::text NOT IN ($VANHENTUNEET_KIELET)
                   )
             ORDER BY id
             """.trimIndent(),
             mapOf("tanaan" to tanaan),
         ) { rs, _ -> AktiivinenArvioija(id = rs.getInt("id"), oid = rs.getOid("arvioija_oid")) }
-
-    @WithSpan
-    override fun allArviontioikeudet(
-        orderBy: YkiArvioijaColumn,
-        orderByDirection: SortDirection,
-    ): List<YkiArvioijaArviointioikeus> =
-        jdbcTemplate
-            .query(
-                """
-                SELECT *
-                FROM yki_arvioija
-                JOIN yki_arviointioikeus ON yki_arvioija.id = yki_arviointioikeus.arvioija_id
-                ORDER BY ${orderBy.entityName} $orderByDirection
-                """.trimIndent(),
-                YkiArvioijaArviointioikeus.fromRow,
-            ).filterNotNull()
 }
-
-/**
- * Taulukon jarjestys on osa sen identiteettia kausihistorian uniikkiehdossa, joten tasot
- * kirjoitetaan aina samassa jarjestyksessa riippumatta siita mista suunnasta ne tulivat.
- */
-private fun Set<Tutkintotaso>.normalisoitu(): Array<String> = map { it.name }.sorted().toTypedArray()
 
 /** Yhdessa ajossa lahetettavien rivien enimmaismaara. */
 const val LAHETYSERAN_KOKO = 100
@@ -602,60 +564,3 @@ interface YkiArvioijaRepository :
     CrudRepository<YkiArvioijaEntity, Int>,
     PagingAndSortingRepository<YkiArvioijaEntity, Int>,
     CustomYkiArvioijaRepository
-
-data class YkiArvioijaArviointioikeus(
-    val arvioijanOppijanumero: Oid,
-    val henkilotunnus: String?,
-    val sukunimi: String,
-    val etunimet: String,
-    val sahkopostiosoite: String?,
-    val katuosoite: String,
-    val postinumero: String,
-    val postitoimipaikka: String,
-    val puhelinnumero: String? = null,
-    val kieli: Tutkintokieli,
-    val tasot: Set<Tutkintotaso>,
-    val tila: YkiArvioijaTila?,
-    val kaudenAlkupaiva: LocalDate?,
-    val kaudenPaattymispaiva: LocalDate?,
-    val jatkorekisterointi: Boolean,
-    val ensimmainenRekisterointipaiva: LocalDate,
-    val rekisteriintuontiaika: OffsetDateTime?,
-) {
-    companion object {
-        fun join(
-            arvioija: YkiArvioijaEntity?,
-            arviointioikeus: YkiArviointioikeusEntity?,
-        ) = arvioija?.let {
-            arviointioikeus?.let {
-                YkiArvioijaArviointioikeus(
-                    arvioijanOppijanumero = arvioija.arvioijaOid,
-                    henkilotunnus = arvioija.henkilotunnus,
-                    sukunimi = arvioija.sukunimi,
-                    etunimet = arvioija.etunimet,
-                    sahkopostiosoite = arvioija.sahkopostiosoite,
-                    katuosoite = arvioija.katuosoite,
-                    postinumero = arvioija.postinumero,
-                    postitoimipaikka = arvioija.postitoimipaikka,
-                    puhelinnumero = arvioija.puhelinnumero,
-                    kieli = arviointioikeus.kieli,
-                    tasot = arviointioikeus.tasot,
-                    tila = arviointioikeus.tila,
-                    kaudenAlkupaiva = arviointioikeus.kaudenAlkupaiva,
-                    kaudenPaattymispaiva = arviointioikeus.kaudenPaattymispaiva,
-                    jatkorekisterointi = arviointioikeus.jatkorekisterointi,
-                    ensimmainenRekisterointipaiva = arviointioikeus.ensimmainenRekisterointipaiva,
-                    rekisteriintuontiaika = arviointioikeus.rekisteriintuontiaika,
-                )
-            }
-        }
-
-        val fromRow =
-            RowMapper { rs, _ ->
-                join(
-                    YkiArvioijaEntity.fromRow.mapRow(rs, 0),
-                    YkiArviointioikeusEntity.fromRow.mapRow(rs, 0),
-                )
-            }
-    }
-}

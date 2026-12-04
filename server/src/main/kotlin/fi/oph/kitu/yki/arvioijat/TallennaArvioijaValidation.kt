@@ -34,6 +34,7 @@ class TallennaArvioijaValidation(
                 accumulating { validateKaudenAlkupaiva(value.kaudenAlkupaiva, timeService.today(), "kaudenAlkupaiva") }
             }
             validateArviointioikeudet(value.arviointioikeudet.map { it.kieli to it.tasot })
+            accumulating { validateEiVanhentuneitaKielia(value.arviointioikeudet.map { it.kieli }) }
         }
     }
 

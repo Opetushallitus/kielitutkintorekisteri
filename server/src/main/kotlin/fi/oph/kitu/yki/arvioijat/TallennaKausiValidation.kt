@@ -19,7 +19,7 @@ class TallennaKausiValidation(
         accumulate {
             accumulating { validateKaudenAlkupaiva(value.alkupaiva, timeService.today(), "alkupaiva") }
             validateArviointioikeudet(value.arviointioikeudet.map { it.kieli to it.tasot })
-            accumulating { validateEiVanhentuneitaKielia(value) }
+            accumulating { validateEiVanhentuneitaKielia(value.arviointioikeudet.map { it.kieli }) }
         }
     }
 
@@ -43,17 +43,6 @@ class TallennaKausiValidation(
         accumulate {
             accumulating { validatePaivienJarjestys(value) }
             accumulating { validateEiPaallekkaisyytta(value) }
-        }
-    }
-
-    /** Vanhentunutta tutkintokielta ei voi myontaa eika perua, joten sita ei oteta vastaan. */
-    private fun Raise<ValidationError>.validateEiVanhentuneitaKielia(value: TallennaKausi) {
-        val vanhentuneet = value.arviointioikeudet.filter { it.kieli.isLegacy() }
-        ensure(vanhentuneet.isEmpty()) {
-            ValidationError(
-                listOf("arviointioikeus"),
-                "Vanhentunutta tutkintokieltä ei voi lisätä arviointikaudelle",
-            )
         }
     }
 

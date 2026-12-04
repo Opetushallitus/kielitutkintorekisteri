@@ -13,6 +13,7 @@ import fi.oph.kitu.oppijanumero.OppijanumeroException
 import fi.oph.kitu.oppijanumero.OppijanumeroService
 import fi.oph.kitu.oppijanumero.OppijanumerorekisteriHenkilo
 import fi.oph.kitu.util.defaultObjectMapper
+import fi.oph.kitu.yki.Tutkintokieli
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
@@ -129,7 +130,6 @@ class MenehtyneidenArvioijienTarkistusTest(
             arvioijaOid(1),
             arviointioikeus(kaudenAlkupaiva = tanaan.minusYears(5), kaudenPaattymispaiva = tanaan.minusDays(1)),
         )
-        poistaKaudet()
 
         tarkista(mapOf(arvioijaOid(1) to kuollut))
 
@@ -143,7 +143,6 @@ class MenehtyneidenArvioijienTarkistusTest(
         tarkista(mapOf(arvioijaOid(1) to kuollut))
         assertEquals(1, ilmoitukset.size)
 
-        jdbc.update("UPDATE yki_arviointioikeus SET kauden_paattymispaiva = ? WHERE arvioija_id = ?", tanaan, id)
         jdbc.update("UPDATE yki_arvioija_arviointikausi SET paattymispaiva = ? WHERE arvioija_id = ?", tanaan, id)
 
         tarkista(mapOf(arvioijaOid(1) to kuollut), hetki = hetki.plusSeconds(7 * 24 * 3600))
@@ -164,33 +163,13 @@ class MenehtyneidenArvioijienTarkistusTest(
     }
 
     @Test
-    fun `vain projektiossa oleva arvioija tarkistetaan`() {
-        tallenna(arvioijaOid(1), voimassa())
-        poistaKaudet()
+    fun `vanhentuneen kielen kausi ei tee arvioijasta aktiivista`() {
+        tallenna(arvioijaOid(1), voimassa().copy(kieli = Tutkintokieli.SWE10))
 
         tarkista(mapOf(arvioijaOid(1) to kuollut))
 
-        assertEquals(1, ilmoitukset.size)
-    }
-
-    @Test
-    fun `kausimasterin voimassa oleva kausi riittaa vaikka projektio on vanhentunut`() {
-        val id =
-            tallenna(
-                arvioijaOid(1),
-                arviointioikeus(kaudenAlkupaiva = tanaan.minusYears(5), kaudenPaattymispaiva = tanaan.minusDays(1)),
-            )
-        poistaKaudet()
-        jdbc.update(
-            "INSERT INTO yki_arvioija_arviointikausi (arvioija_id, alkupaiva, paattymispaiva) VALUES (?, ?, ?)",
-            id,
-            tanaan,
-            tanaan.plusYears(5),
-        )
-
-        tarkista(mapOf(arvioijaOid(1) to kuollut))
-
-        assertEquals(1, ilmoitukset.size)
+        assertTrue(kysytyt.isEmpty())
+        assertTrue(ilmoitukset.isEmpty())
     }
 
     @Test
@@ -208,23 +187,6 @@ class MenehtyneidenArvioijienTarkistusTest(
         tarkista(emptyMap(), yksitellen = mapOf(arvioijaOid(1) to kuollut))
 
         assertEquals(1, ilmoitukset.size)
-    }
-
-    @Test
-    fun `projektion rivi ei pida arvioijaa aktiivisena kun kausimasterin kaudet ovat paattyneet`() {
-        val id = tallenna(arvioijaOid(1), voimassa())
-        jdbc.update("DELETE FROM yki_arvioija_arviointikausi WHERE arvioija_id = ?", id)
-        jdbc.update(
-            "INSERT INTO yki_arvioija_arviointikausi (arvioija_id, alkupaiva, paattymispaiva) VALUES (?, ?, ?)",
-            id,
-            tanaan.minusYears(5),
-            tanaan.minusDays(1),
-        )
-
-        tarkista(mapOf(arvioijaOid(1) to kuollut))
-
-        assertTrue(kysytyt.isEmpty())
-        assertTrue(ilmoitukset.isEmpty())
     }
 
     @Test
@@ -277,15 +239,11 @@ class MenehtyneidenArvioijienTarkistusTest(
 
     private fun tallenna(
         oid: Oid,
-        oikeus: YkiArviointioikeusEntity,
+        oikeus: Testioikeus,
     ): Int = repository.tallenna(arvioija(oid = oid, oikeudet = listOf(oikeus)))
 
     private fun voimassa() =
         arviointioikeus(kaudenAlkupaiva = tanaan.minusYears(1), kaudenPaattymispaiva = tanaan.plusYears(4))
-
-    private fun poistaKaudet() {
-        jdbc.update("DELETE FROM yki_arvioija_arviointikausi")
-    }
 
     private fun henkilo(json: String): OppijanumerorekisteriHenkilo =
         defaultObjectMapper.readValue(json, OppijanumerorekisteriHenkilo::class.java)

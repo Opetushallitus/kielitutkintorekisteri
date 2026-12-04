@@ -7,11 +7,9 @@ import fi.oph.kitu.security.cas.CasUserDetails
 import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaEntity
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaKausiRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
-import fi.oph.kitu.yki.arvioijat.YkiArviointioikeusEntity
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -51,6 +49,7 @@ class YkiArvioijaLisaysTest(
 
     /** Ainoa mock-ONR:n henkilo, jolla on osoite ja sahkoposti. */
     private val petronOid = "1.2.246.562.24.59267607404"
+    private val tanaan = LocalDate.of(2026, 6, 1)
 
     /** Mock-ONR tuntee taman henkilon, mutta hanella ei ole oppijanumeroa. */
     private val yksiloimatonOid = "1.2.246.562.24.10691606777"
@@ -144,7 +143,8 @@ class YkiArvioijaLisaysTest(
             "/yki/arvioijat/${tallennettu.id!!.toInt()}",
         )
 
-        val oikeudet = tallennettu.arviointioikeudet.associateBy { it.kieli }
+        val oikeudet =
+            kausiRepository.findAjankohtaisetOikeudet(tallennettu.id!!.toInt(), tanaan).associateBy { it.kieli }
         assertEquals(setOf(Tutkintokieli.FIN, Tutkintokieli.SWE), oikeudet.keys)
         assertEquals(setOf(Tutkintotaso.PT, Tutkintotaso.KT), oikeudet[Tutkintokieli.FIN]!!.tasot)
         assertEquals(setOf(Tutkintotaso.YT), oikeudet[Tutkintokieli.SWE]!!.tasot)
@@ -269,7 +269,7 @@ class YkiArvioijaLisaysTest(
 
         val id = repository.findByArvioijaOid(Oid.parse(petronOid).getOrThrow())!!.id!!.toInt()
 
-        val oikeudet = kausiRepository.findArviointioikeudet(id).associateBy { it.kieli }
+        val oikeudet = kausiRepository.findAjankohtaisetOikeudet(id, tanaan).associateBy { it.kieli }
 
         assertNull(
             oikeudet.getValue(Tutkintokieli.FIN).ashaNumero,
@@ -340,7 +340,7 @@ class YkiArvioijaLisaysTest(
         assertEquals("OPH-1-2024", kaudet.getValue(LocalDate.of(2024, 1, 1)).ashaNumero)
         assertEquals(
             setOf(Tutkintokieli.FIN, Tutkintokieli.SWE, Tutkintokieli.ENG),
-            kausiRepository.findArviointioikeudet(id).map { it.kieli }.toSet(),
+            kausiRepository.findAjankohtaisetOikeudet(id, tanaan).map { it.kieli }.toSet(),
         )
     }
 
@@ -397,7 +397,8 @@ class YkiArvioijaLisaysTest(
             ).andExpect(status().isSeeOther)
 
         val tallennettu = repository.findByArvioijaOid(Oid.parse(petronOid).getOrThrow())!!
-        val oikeudet = tallennettu.arviointioikeudet.associateBy { it.kieli }
+        val oikeudet =
+            kausiRepository.findAjankohtaisetOikeudet(tallennettu.id!!.toInt(), tanaan).associateBy { it.kieli }
 
         assertEquals(setOf(Tutkintokieli.FIN, Tutkintokieli.SWE), oikeudet.keys)
         oikeudet.values.forEach { oikeus ->
@@ -410,51 +411,39 @@ class YkiArvioijaLisaysTest(
         }
     }
 
-    private fun tallennaOlemassaolevaMerkinta(oid: String = petronOid): Int =
-        tallennaMerkinta(oid).also { id ->
-            kausiRepository.viimeisteleKausi(
-                id,
-                LocalDate.of(2020, 1, 1),
-                kausiRepository.findKaudet(id).single().paattymispaiva!!,
-                "OPH-9-2020",
-                LocalDate.of(2026, 6, 1),
-            )
-        }
+    private fun tallennaOlemassaolevaMerkinta(oid: String = petronOid): Int = tallennaMerkinta(oid, "OPH-9-2020")
 
-    private fun tallennaMerkinta(oid: String): Int =
+    private fun tallennaMerkinta(
+        oid: String,
+        ashaNumero: String? = null,
+    ): Int =
         repository.tallenna(
-            YkiArvioijaEntity(
-                id = null,
-                arvioijaOid = Oid.parse(oid).getOrThrow(),
-                henkilotunnus = null,
+            arvioija(
+                oid = Oid.parse(oid).getOrThrow(),
                 sukunimi = "Kivinen-Testi",
                 etunimet = "Petro Testi",
                 sahkopostiosoite = "kivinen-testi@oph.fi",
                 katuosoite = "Kivinenkatu 2 A 3",
                 postinumero = "00100",
                 postitoimipaikka = "HELSINKI",
-                arviointioikeudet =
+                oikeudet =
                     listOf(
-                        arviointioikeus(Tutkintokieli.FIN, setOf(Tutkintotaso.PT, Tutkintotaso.KT)),
-                        arviointioikeus(Tutkintokieli.SWE, setOf(Tutkintotaso.YT)),
+                        vanhaOikeus(Tutkintokieli.FIN, setOf(Tutkintotaso.PT, Tutkintotaso.KT), ashaNumero),
+                        vanhaOikeus(Tutkintokieli.SWE, setOf(Tutkintotaso.YT), ashaNumero),
                     ),
             ),
         )
 
-    private fun arviointioikeus(
+    private fun vanhaOikeus(
         kieli: Tutkintokieli,
         tasot: Set<Tutkintotaso>,
-    ) = YkiArviointioikeusEntity(
-        id = null,
-        arvioijaId = null,
+        ashaNumero: String?,
+    ) = arviointioikeus(
         kieli = kieli,
         tasot = tasot,
-        tila = YkiArvioijaTila.AKTIIVINEN,
         kaudenAlkupaiva = LocalDate.of(2020, 1, 1),
         kaudenPaattymispaiva = LocalDate.of(2025, 1, 1),
-        jatkorekisterointi = false,
-        ensimmainenRekisterointipaiva = LocalDate.of(2020, 1, 1),
-        rekisteriintuontiaika = null,
+        ashaNumero = ashaNumero,
     )
 
     private fun valittuna(

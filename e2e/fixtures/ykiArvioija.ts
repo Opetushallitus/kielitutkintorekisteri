@@ -2,46 +2,26 @@ import SQL from "sql-template-strings"
 import { TestDB } from "./baseFixture"
 import { FixturePerson, peopleFixture } from "./basePeopleFixture"
 
-export interface YkiArvioija {
-  arvioijanOppijanumero: string
-  henkilotunnus: string | null
-  sukunimi: string
-  etunimet: string
-  sahkopostiosoite: string | null
-  katuosoite: string
-  postinumero: string
-  postitoimipaikka: string
-  arviointioikeudet: YkiArviointioikeus[]
-}
-
 export interface YkiArviointioikeus {
   kieli: string
   tasot: Set<string>
-  /** Vanhentunut sarake: tila lasketaan kauden päivistä, ks. Rekisterointitila. */
-  tila: string | null
-  kaudenAlkupaiva: string | null
+  kaudenAlkupaiva: string
   kaudenPaattymispaiva: string | null
-  jatkorekisterointi: boolean
   ensimmainenRekisterointipaiva: string
-  rekisteriintuontiaika: string | null
 }
 
 const createArvioija = (
   person: FixturePerson,
   {
-    rekisteriintuontiaika = null,
     ensimmainenRekisterointipaiva = "2024-09-01",
     kaudenAlkupaiva = "2024-09-01",
     kaudenPaattymispaiva = "2029-09-01",
-    jatkorekisterointi = false,
-    tila = null,
     kieli = "FIN",
     tasot = new Set(["PT", "KT", "YT"]),
   }: Partial<YkiArviointioikeus>,
 ) => {
   const p = peopleFixture[person]
   return {
-    rekisteriintuontiaika,
     arvioijaOid: p.oppijanumero,
     henkilotunnus: p.hetu,
     sukunimi: p.sukunimi,
@@ -53,8 +33,6 @@ const createArvioija = (
     ensimmainenRekisterointipaiva,
     kaudenAlkupaiva,
     kaudenPaattymispaiva,
-    jatkorekisterointi,
-    tila,
     kieli,
     tasot,
   }
@@ -90,7 +68,8 @@ export const insert = async (db: TestDB, arvioijaName: YkiArvioijaName) => {
                                 sahkopostiosoite,
                                 katuosoite,
                                 postinumero,
-                                postitoimipaikka)
+                                postitoimipaikka,
+                                arvioijan_ensimmainen_rekisterointipaiva)
       VALUES (${arvioija.arvioijaOid},
               ${arvioija.henkilotunnus},
               ${arvioija.sukunimi},
@@ -98,44 +77,22 @@ export const insert = async (db: TestDB, arvioijaName: YkiArvioijaName) => {
               ${arvioija.sahkopostiosoite},
               ${arvioija.katuosoite},
               ${arvioija.postinumero},
-              ${arvioija.postitoimipaikka})
+              ${arvioija.postitoimipaikka},
+              ${arvioija.ensimmainenRekisterointipaiva})
+      RETURNING id
+  `)
+  )[0].id
+
+  const kausiId = (
+    await db.dbClient.query(SQL`
+      INSERT INTO yki_arvioija_arviointikausi (arvioija_id, alkupaiva, paattymispaiva)
+      VALUES (${arvioijaId}, ${arvioija.kaudenAlkupaiva}, ${arvioija.kaudenPaattymispaiva})
       RETURNING id
   `)
   )[0].id
 
   await db.dbClient.query(SQL`
-      INSERT INTO yki_arviointioikeus (arvioija_id,
-                                       ensimmainen_rekisterointipaiva,
-                                       kauden_alkupaiva,
-                                       kauden_paattymispaiva,
-                                       jatkorekisterointi,
-                                       tila,
-                                       kieli,
-                                       tasot)
-      VALUES (${arvioijaId},
-              ${arvioija.ensimmainenRekisterointipaiva},
-              ${arvioija.kaudenAlkupaiva},
-              ${arvioija.kaudenPaattymispaiva},
-              ${arvioija.jatkorekisterointi},
-              ${arvioija.tila},
-              ${arvioija.kieli},
-              ${arvioija.tasot})
+      INSERT INTO yki_arvioija_arviointikausi_oikeus (kausi_id, kieli, tasot)
+      VALUES (${kausiId}, ${arvioija.kieli}, ${arvioija.tasot})
   `)
-
-  // Kaudet ovat master ja yki_arviointioikeus niistä johdettu projektio, joten kumpikin
-  // on seedattava: pelkkä projektio jättäisi tietosivun kausitaulukon tyhjäksi.
-  if (arvioija.kaudenAlkupaiva !== null) {
-    const kausiId = (
-      await db.dbClient.query(SQL`
-        INSERT INTO yki_arvioija_arviointikausi (arvioija_id, alkupaiva, paattymispaiva)
-        VALUES (${arvioijaId}, ${arvioija.kaudenAlkupaiva}, ${arvioija.kaudenPaattymispaiva})
-        RETURNING id
-    `)
-    )[0].id
-
-    await db.dbClient.query(SQL`
-        INSERT INTO yki_arvioija_arviointikausi_oikeus (kausi_id, kieli, tasot)
-        VALUES (${kausiId}, ${arvioija.kieli}, ${arvioija.tasot})
-    `)
-  }
 }

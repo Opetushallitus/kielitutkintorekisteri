@@ -85,7 +85,7 @@ class YkiArvioijaKausiTest(
             val kaudet = kausiRepository.findKaudet(id)
             assertEquals(2, kaudet.size, "vanha kausi sailyy ja uusi lisataan")
 
-            val oikeudet = kausiRepository.findArviointioikeudet(id)
+            val oikeudet = kausiRepository.findAjankohtaisetOikeudet(id, TANAAN)
             assertEquals(LocalDate.of(2026, 2, 1), oikeudet.single().kaudenAlkupaiva)
             assertEquals(
                 LocalDate.of(2031, 1, 31),
@@ -176,7 +176,7 @@ class YkiArvioijaKausiTest(
             )
             assertEquals(
                 TANAAN,
-                kausiRepository.findArviointioikeudet(id).single().kaudenPaattymispaiva,
+                kausiRepository.findAjankohtaisetOikeudet(id, TANAAN).single().kaudenPaattymispaiva,
                 "projektio seuraa katkaistua kautta",
             )
         }
@@ -247,7 +247,7 @@ class YkiArvioijaKausiTest(
             assertEquals(1, kausiRepository.findKaudet(id).size)
             assertEquals(
                 VANHA_ALKU,
-                kausiRepository.findArviointioikeudet(id).single().kaudenAlkupaiva,
+                kausiRepository.findAjankohtaisetOikeudet(id, TANAAN).single().kaudenAlkupaiva,
                 "projektio palaa jaljelle jaavaan kauteen",
             )
         }
@@ -308,7 +308,7 @@ class YkiArvioijaKausiTest(
             lisaaKausi(id, "2026-05-01", "SWE:YT")
 
             assertEquals(3, kausiRepository.findKaudet(id).size)
-            val oikeudet = kausiRepository.findArviointioikeudet(id).associateBy { it.kieli }
+            val oikeudet = kausiRepository.findAjankohtaisetOikeudet(id, TANAAN).associateBy { it.kieli }
             assertEquals(setOf(Tutkintokieli.FIN, Tutkintokieli.SWE), oikeudet.keys)
             assertEquals(LocalDate.of(2026, 2, 1), oikeudet.getValue(Tutkintokieli.FIN).kaudenAlkupaiva)
             assertEquals(LocalDate.of(2026, 5, 1), oikeudet.getValue(Tutkintokieli.SWE).kaudenAlkupaiva)
@@ -361,7 +361,12 @@ class YkiArvioijaKausiTest(
             lisaaKausi(id, "2026-02-01", "FIN:PT")
             assertEquals(
                 VANHA_ALKU,
-                kausiRepository.findArviointioikeudet(id).single { it.kieli == Tutkintokieli.ENG }.kaudenAlkupaiva,
+                kausiRepository
+                    .findAjankohtaisetOikeudet(
+                        id,
+                        TANAAN,
+                    ).single { it.kieli == Tutkintokieli.ENG }
+                    .kaudenAlkupaiva,
                 "englanti jaa projektioon paattyneen kautensa paivilla",
             )
 
@@ -428,32 +433,10 @@ class YkiArvioijaKausiTest(
 
             assertEquals(
                 "OPH-77-2026",
-                kausiRepository.findArviointioikeudet(id).single().ashaNumero,
+                kausiRepository.findAjankohtaisetOikeudet(id, TANAAN).single().ashaNumero,
                 "projektio kantaa voimassa olevan kauden paatosviitteen",
             )
         }
-    }
-
-    @Test
-    fun `synkronointi paivittaa saman alkupaivan kauden paattymispaivan eika lisaa toista kautta`() {
-        val id = idOf(petro)
-        val uusiLoppu = LocalDate.of(2025, 12, 1)
-
-        kausiRepository.synkronoiKaudet(
-            id,
-            listOf(
-                arviointioikeus(
-                    tasot = setOf(Tutkintotaso.PT),
-                    kaudenAlkupaiva = VANHA_ALKU,
-                    kaudenPaattymispaiva = uusiLoppu,
-                ),
-            ),
-            null,
-        )
-
-        val kausi = kausiRepository.findKaudet(id).single()
-        assertEquals(VANHA_ALKU, kausi.alkupaiva)
-        assertEquals(uusiLoppu, kausi.paattymispaiva)
     }
 
     @Test

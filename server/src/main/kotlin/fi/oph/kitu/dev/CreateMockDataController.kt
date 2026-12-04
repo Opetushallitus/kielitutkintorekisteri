@@ -2,11 +2,12 @@ package fi.oph.kitu.dev
 
 import fi.oph.kitu.dev.mockdata.VktSuoritusMockGenerator
 import fi.oph.kitu.dev.mockdata.generateRandomKielitestiSuoritus
-import fi.oph.kitu.dev.mockdata.generateRandomYkiArvioijaEntity
+import fi.oph.kitu.dev.mockdata.generateRandomYkiArvioija
 import fi.oph.kitu.dev.mockdata.generateRandomYkiSuoritusEntity
 import fi.oph.kitu.kotoutumiskoulutus.suoritukset.KielitestiSuoritus
 import fi.oph.kitu.kotoutumiskoulutus.suoritukset.KielitestiSuoritusRepository
 import fi.oph.kitu.tiedontuontischema.VktValidation
+import fi.oph.kitu.util.TimeService
 import fi.oph.kitu.vkt.VktSuoritusEntity
 import fi.oph.kitu.vkt.VktSuoritusRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaEntity
@@ -34,6 +35,7 @@ class CreateMockDataController(
     private val kielitestiSuoritusRepository: KielitestiSuoritusRepository,
     private val vktSuoritusRepository: VktSuoritusRepository,
     private val vktValidation: VktValidation,
+    private val timeService: TimeService,
 ) {
     @PostConstruct
     fun init() = environment.exitIfProdLike(applicationContext, this)
@@ -59,11 +61,10 @@ class CreateMockDataController(
         @PathVariable count: Int?,
     ): Iterable<YkiArvioijaEntity> {
         val ids =
-            arvioijaRepository.saveAllNewEntities(
-                List(count ?: 1000) {
-                    generateRandomYkiArvioijaEntity()
-                },
-            )
+            List(count ?: 1000) {
+                val (arvioija, kausi) = generateRandomYkiArvioija()
+                arvioijaRepository.tallennaArvioijaJaKausi(arvioija, kausi, timeService.today())
+            }
         return arvioijaRepository.findAllById(ids)
     }
 

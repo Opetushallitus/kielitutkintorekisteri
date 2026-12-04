@@ -7,13 +7,14 @@ import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.util.defaultObjectMapper
 import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.yki.arvioijat.YkiArvioija
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaEntity
+import fi.oph.kitu.yki.arvioijat.YkiArvioijaKausiRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
 import fi.oph.kitu.yki.arvioijat.YkiArviointioikeus
-import fi.oph.kitu.yki.arvioijat.YkiArviointioikeusEntity
 import fi.oph.kitu.yki.arvioijat.arvioija
 import fi.oph.kitu.yki.arvioijat.arvioijaOid
+import fi.oph.kitu.yki.arvioijat.arviointioikeus
+import fi.oph.kitu.yki.arvioijat.tallenna
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -38,6 +39,7 @@ import kotlin.test.assertNull
 @Import(DBContainerConfiguration::class)
 class YkiArvioijaKavennettuApiTest(
     @param:Autowired val repository: YkiArvioijaRepository,
+    @param:Autowired val kausiRepository: YkiArvioijaKausiRepository,
     @param:Autowired val context: WebApplicationContext,
 ) {
     private val oid = Oid.parse("1.2.246.562.24.59267607404").getOrThrow()
@@ -59,15 +61,13 @@ class YkiArvioijaKavennettuApiTest(
         assertEquals("devnull-2@oph.fi", paivitetty.sahkopostiosoite, "yhteystieto paivittyy")
         assertEquals("Haltin vanha autiotupa", paivitetty.katuosoite)
         assertEquals("Kivinen-Testi", paivitetty.sukunimi, "nimet omistaa ONR, ei Solki")
+        val kausi = kausiRepository.findKaudet(id).single()
         assertEquals(
             listOf(Tutkintokieli.FIN),
-            paivitetty.arviointioikeudet.map { it.kieli },
+            kausi.oikeudet.map { it.kieli },
             "kitu on rekisterin master: Solki ei lisaa eika poista arviointioikeuksia",
         )
-        assertNull(
-            paivitetty.arviointioikeudet.single().tila,
-            "Solkin lahettamaa tilaa ei kirjata kun kitu on master",
-        )
+        assertEquals(LocalDate.of(2029, 1, 1), kausi.paattymispaiva, "Solkin lahettama kausi ei muuta kautta")
     }
 
     @Test
@@ -105,29 +105,21 @@ class YkiArvioijaKavennettuApiTest(
 
     private fun seed(): Int =
         repository.tallenna(
-            YkiArvioijaEntity(
-                id = null,
-                arvioijaOid = oid,
-                henkilotunnus = null,
+            arvioija(
+                oid = oid,
                 sukunimi = "Kivinen-Testi",
                 etunimet = "Petro Testi",
                 sahkopostiosoite = "vanha@testi.fi",
                 katuosoite = "Vanhakuja 1",
                 postinumero = "00100",
                 postitoimipaikka = "Helsinki",
-                arviointioikeudet =
+                oikeudet =
                     listOf(
-                        YkiArviointioikeusEntity(
-                            id = null,
-                            arvioijaId = null,
+                        arviointioikeus(
                             kieli = Tutkintokieli.FIN,
                             tasot = setOf(Tutkintotaso.PT),
-                            tila = null,
                             kaudenAlkupaiva = LocalDate.of(2024, 1, 1),
                             kaudenPaattymispaiva = LocalDate.of(2029, 1, 1),
-                            jatkorekisterointi = false,
-                            ensimmainenRekisterointipaiva = LocalDate.of(2024, 1, 1),
-                            rekisteriintuontiaika = null,
                         ),
                     ),
             ),

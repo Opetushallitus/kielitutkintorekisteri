@@ -14,12 +14,6 @@ class YkiArvioijaScheduledTasks(
     @Value($$"${kitu.yki.scheduling.poistaVanhentuneetArvioijat.schedule}")
     lateinit var sailytysaikaSchedule: String
 
-    @Value($$"${kitu.yki.scheduling.paivitaArvioijaProjektiot.schedule}")
-    lateinit var projektioSchedule: String
-
-    @Value($$"${kitu.yki.scheduling.synkronoiArvioijaKaudet.schedule}")
-    lateinit var kausisynkronointiSchedule: String
-
     @Value($$"${kitu.yki.scheduling.tarkistaMenehtyneetArvioijat.schedule}")
     lateinit var menehtyneetSchedule: String
 
@@ -39,23 +33,5 @@ class YkiArvioijaScheduledTasks(
             sailytysaikaSchedule,
         ) {
             arvioijaService.poistaSailytysajanYlittaneet()
-        }
-
-    @Bean
-    fun paivitaArvioijaProjektiot(kausiService: YkiArvioijaKausiService): Task<Void> =
-        tracer.recurringTask(
-            "Paivita YKI-arvioijien arviointioikeusprojektio",
-            projektioSchedule,
-        ) {
-            kausiService.paivitaProjektiot()
-        }
-
-    @Bean
-    fun synkronoiArvioijaKaudet(kausiService: YkiArvioijaKausiService): Task<Void> =
-        tracer.recurringTask(
-            "Synkronoi YKI-arvioijien kaudet arviointioikeuksista",
-            kausisynkronointiSchedule,
-        ) {
-            kausiService.synkronoiKaudetArviointioikeuksista()
         }
 }

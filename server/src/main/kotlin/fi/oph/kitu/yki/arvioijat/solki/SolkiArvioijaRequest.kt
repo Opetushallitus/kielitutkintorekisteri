@@ -126,28 +126,37 @@ data class SolkiArvioijaRequest(
                 katuosoite = arvioija.katuosoite,
                 postinumero = arvioija.postinumero,
                 postitoimipaikka = arvioija.postitoimipaikka,
-                ensimmainenRekisterointipaiva =
-                    arvioija.arvioijanEnsimmainenRekisterointipaiva
-                        ?: arvioija.arviointioikeudet.minOfOrNull { it.ensimmainenRekisterointipaiva },
+                ensimmainenRekisterointipaiva = ensimmainenRekisterointipaiva(arvioija, kaudet),
                 arviointikaudet = arviointikaudet(arvioija, kaudet),
             )
 
+        private fun ensimmainenRekisterointipaiva(
+            arvioija: YkiArvioijaEntity,
+            kaudet: List<YkiArviointikausiEntity>,
+        ): LocalDate? =
+            listOfNotNull(arvioija.arvioijanEnsimmainenRekisterointipaiva, kaudet.minOfOrNull { it.alkupaiva })
+                .minOrNull()
+
+        /**
+         * Vanhentuneita kielia ei laheteta, eika kautta, jolla on vain niita. Ennen alkuaan
+         * paattyva kausi on passivoinnissa katkaistu tuleva kausi, joka ei ole koskaan ollut voimassa.
+         */
         private fun arviointikaudet(
             arvioija: YkiArvioijaEntity,
             kaudet: List<YkiArviointikausiEntity>,
         ): List<Arviointikausi> {
-            if (kaudet.isEmpty()) return projektionKaudet(arvioija)
-            val ensimmainen =
-                listOfNotNull(arvioija.arvioijanEnsimmainenRekisterointipaiva, kaudet.minOf { it.alkupaiva }).min()
+            val ensimmainen = ensimmainenRekisterointipaiva(arvioija, kaudet)
             return kaudet
                 .filterNot { it.paattymispaiva?.isBefore(it.alkupaiva) == true }
+                .map { kausi -> kausi.copy(oikeudet = kausi.oikeudet.filterNot { it.kieli.isLegacy() }) }
+                .filter { it.oikeudet.isNotEmpty() }
                 .sortedWith(compareBy({ it.alkupaiva }, { it.id?.toInt() }))
                 .map { kausi ->
                     Arviointikausi(
                         id = kausi.id?.toInt(),
                         alkupaiva = kausi.alkupaiva,
                         paattymispaiva = kausi.paattymispaiva,
-                        jatkorekisterointi = kausi.alkupaiva > ensimmainen,
+                        jatkorekisterointi = ensimmainen != null && kausi.alkupaiva > ensimmainen,
                         arviointioikeudet =
                             kausi.oikeudet.sortedBy { it.kieli }.map { oikeus ->
                                 Arviointioikeus(
@@ -159,27 +168,5 @@ data class SolkiArvioijaRequest(
                     )
                 }
         }
-
-        /**
-         * Arvioijalla, jonka tiedot ovat tulleet vain Solkin pushista, ei ole tallennettuja kausia.
-         * Tyhja lista tarkoittaisi Solkille, etta kaudet on poistettu, joten kaudet kootaan
-         * arviointioikeuksien paivista ilman tunnisteita.
-         */
-        private fun projektionKaudet(arvioija: YkiArvioijaEntity): List<Arviointikausi> =
-            arvioija.arviointioikeudet
-                .filterNot { it.kieli.isLegacy() }
-                .groupBy { it.kaudenAlkupaiva to it.kaudenPaattymispaiva }
-                .map { (paivat, oikeudet) ->
-                    Arviointikausi(
-                        id = null,
-                        alkupaiva = paivat.first,
-                        paattymispaiva = paivat.second,
-                        jatkorekisterointi = oikeudet.any { it.jatkorekisterointi },
-                        arviointioikeudet =
-                            oikeudet.sortedBy { it.kieli }.map { oikeus ->
-                                Arviointioikeus(id = null, kieli = oikeus.kieli, tasot = oikeus.tasot.sorted())
-                            },
-                    )
-                }.sortedWith(compareBy(nullsFirst()) { it.alkupaiva })
     }
 }

@@ -1,8 +1,8 @@
 package fi.oph.kitu.yki.arvioijat
 
 /**
- * Kumpi jarjestelma tuotti tallennettavan muutoksen. Ratkaisee kaksi asiaa: poistetaanko
- * payloadista puuttuvat arviointioikeudet ja jaako rivi Solki-lahetysjonoon.
+ * Kumpi jarjestelma tuotti tallennettavan muutoksen. Ratkaisee, jaako rivi Solki-lahetysjonoon
+ * ja kirjoitetaanko kitun omat kentat (passivointihetki, puhelinnumero).
  */
 enum class Tallennuslahde {
     /** Virkailijan syotto kitussa: kitu on master, ja muutos on lahetettava Solkiin. */
