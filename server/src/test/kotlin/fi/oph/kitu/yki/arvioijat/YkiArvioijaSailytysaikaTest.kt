@@ -7,11 +7,8 @@ import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
 import fi.oph.kitu.yki.arvioijat.Sailytysaika
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaEntity
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaService
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
-import fi.oph.kitu.yki.arvioijat.YkiArviointioikeusEntity
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -100,10 +97,18 @@ class YkiArvioijaSailytysaikaTest(
     }
 
     @Test
-    fun `merkinta jonka alkuhetkea ei tiedeta ei poistu koskaan`() {
-        val id = tallenna(kaudenPaattymispaiva = null, tallennettuTila = YkiArvioijaTila.PASSIVOITU)
+    fun `merkinta jonka kausi on avoin ei poistu koskaan`() {
+        val id = tallenna(kaudenPaattymispaiva = null)
 
-        assertEquals(0, poista(), "vanhinta ja epaluotettavinta dataa ei poisteta automaattisesti")
+        assertEquals(0, poista(), "avoimella kaudella ei ole sailytysajan alkuhetkea")
+        assertNotNull(repository.findArvioijaById(id))
+    }
+
+    @Test
+    fun `merkinta ilman kausia ei poistu`() {
+        val id = repository.tallenna(arvioija(oikeudet = emptyList<Testioikeus>()))
+
+        assertEquals(0, poista())
         assertNotNull(repository.findArvioijaById(id))
     }
 
@@ -134,45 +139,31 @@ class YkiArvioijaSailytysaikaTest(
         kaudenPaattymispaiva: LocalDate?,
         toinenOikeus: LocalDate? = null,
         passivoitu: OffsetDateTime? = null,
-        tallennettuTila: YkiArvioijaTila? = null,
     ): Int {
-        val oikeudet =
-            listOfNotNull(
-                oikeus(Tutkintokieli.FIN, kaudenPaattymispaiva, tallennettuTila),
-                toinenOikeus?.let { oikeus(Tutkintokieli.SWE, it, null) },
+        val arvioija =
+            arvioija(
+                oid = Oid.parse("1.2.246.562.24.20281155246").getOrThrow(),
+                sahkopostiosoite = null,
+                oikeudet =
+                    listOfNotNull(
+                        oikeus(Tutkintokieli.FIN, kaudenPaattymispaiva),
+                        toinenOikeus?.let { oikeus(Tutkintokieli.SWE, it) },
+                    ),
             )
 
         return repository.tallenna(
-            YkiArvioijaEntity(
-                id = null,
-                arvioijaOid = Oid.parse("1.2.246.562.24.20281155246").getOrThrow(),
-                henkilotunnus = null,
-                sukunimi = "Testi",
-                etunimet = "Testi",
-                sahkopostiosoite = null,
-                katuosoite = "Testikuja 5",
-                postinumero = "40100",
-                postitoimipaikka = "Testilä",
-                passivoitu = passivoitu,
-                arviointioikeudet = oikeudet,
-            ),
+            arvioija.copy(tiedot = arvioija.tiedot.copy(passivoitu = passivoitu)),
+            tanaan = tanaan,
         )
     }
 
     private fun oikeus(
         kieli: Tutkintokieli,
         paattyy: LocalDate?,
-        tallennettuTila: YkiArvioijaTila?,
-    ) = YkiArviointioikeusEntity(
-        id = null,
-        arvioijaId = null,
+    ) = arviointioikeus(
         kieli = kieli,
         tasot = setOf(Tutkintotaso.PT),
-        tila = tallennettuTila,
-        kaudenAlkupaiva = paattyy?.minusYears(5),
+        kaudenAlkupaiva = paattyy?.minusYears(5) ?: LocalDate.of(2010, 1, 1),
         kaudenPaattymispaiva = paattyy,
-        jatkorekisterointi = false,
-        ensimmainenRekisterointipaiva = LocalDate.of(2010, 1, 1),
-        rekisteriintuontiaika = null,
     )
 }

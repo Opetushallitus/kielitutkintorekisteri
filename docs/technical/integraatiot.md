@@ -256,8 +256,8 @@ päättyneen kauden korjaus.
 
 Jokaisessa kaudessa ja sen jokaisessa arviointioikeudessa on `id`, jolla Solki voi päivittää omat
 rivinsä. Tunnisteet ovat kitun kausitaulujen rivien id:t ja pysyvät samoina, kun kautta tai sen
-tasoja muokataan. Ne ovat tyhjiä vain arvioijalla, jonka tiedot ovat tulleet Solkin omasta
-pushista eikä kautta ole tallennettu kitussa: hänen kautensa kootaan arviointioikeuksien päivistä.
+tasoja muokataan. Vanhentuneita tutkintokieliä (`SWE10`, `ENG11`, `ENG12`) ei lähetetä, eikä
+kautta, jolla on vain niitä.
 
 Kun arvioija poistetaan kitusta säilytysajan päätyttyä, kitu lähettää samaan osoitteeseen
 [poistoilmoituksen](./lahtevat-tiedot.md#solki-arvioija-poisto) (`SolkiArvioijaPoistoRequest`):
@@ -297,17 +297,26 @@ näkyvään virhesarakkeeseen. Vastausrunko otetaan mukaan, mutta **katkaistaan 
 Virkailija näkee tilan arvioijan tietosivun **Integraatiot**-kortissa ja voi käynnistää lähetyksen
 uudelleen. Listanäkymässä on suodatin `vainSolkiVirheet` ja etusivulla laskuri.
 
-### Yhteystietojen päivitys (Solki → kitu)
+### Sisääntulo (Solki → kitu)
 
-Solki lähettää yhteystietomuutokset rajapintaan `POST /yki/api/arvioija`. Rekisterimerkintää se ei
-kirjoita: nimet tulevat ONR:stä ja kaudet kitusta.
+Solki lähettää arvioijan rajapintaan `POST /yki/api/arvioija`. Mitä siitä tallennetaan, riippuu
+kytkimestä:
+
+- **Kytkin päällä:** vain yhteystiedot. Rekisterimerkintää Solki ei kirjoita: nimet tulevat ONR:stä
+  ja kaudet kitusta.
+- **Kytkin pois (siirtymävaihe):** koko lähetys. Jokainen arviointioikeus tallennetaan kielen
+  arviointikaudeksi (`YkiArvioijaKausiRepository.asetaKielenKausi`):
+  - Samoilla päivillä lähetetyt kielet kuuluvat samaan kauteen.
+  - Kieli poistetaan arvioijan muilta kausilta, jotka ovat päällekkäin lähetetyn jakson kanssa.
+    Jakson ulkopuoliset kaudet jäävät historiaksi.
+  - Kausitauluissa ei ole tallennettua tilaa. Solkin passivoima arviointioikeus, jonka
+    päättymispäivä puuttuu tai on vasta tulossa, tallennetaan eiliseen päättyvänä kautena.
+  - Arviointioikeus ilman alkupäivää saa alkupäiväkseen lähetyksen ensimmäisen rekisteröintipäivän.
+  - Lähetyksestä puuttuvien kielten kaudet jäävät ennalleen.
 
 ### Kytkin `kitu.yki.arvioijarekisteri.integraatio.enabled`
 
-Ohjaa molempia suuntia sekä yöllistä `paivitaArvioijaProjektiot`-ajoa (`DAILY|03:15`), joka pitää
-`yki_arviointioikeus`-projektion ajan tasalla kausimasterin kanssa. Projektiossa jokaisella kielellä
-on rivi siitä kaudesta, joka kielellä on voimassa, tulossa tai viimeksi päättynyt. Ajo ei lähetä
-mitään Solkille, koska sanomassa ovat aina kaikki kaudet.
+Ohjaa molempia suuntia.
 
 - **Päällä:** lähetys on käytössä ja sisääntulo kavennetaan yhteystietoihin.
 - **Pois:** lähetettävät rivit jäävät jonoon ja lähtevät takautuvasti kytkimen avautuessa, ja

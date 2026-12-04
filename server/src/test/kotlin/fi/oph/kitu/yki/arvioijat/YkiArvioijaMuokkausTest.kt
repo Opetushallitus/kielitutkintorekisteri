@@ -78,8 +78,8 @@ class YkiArvioijaMuokkausTest(
                 .build()
 
         repository.deleteAll()
-        repository.tallenna(arvioija(petro, "Kivinen-Testi", "Petro Testi"))
-        repository.tallenna(arvioija(ranja, "Öhman-Testi", "Ranja Testi"))
+        repository.tallenna(testiarvioija(petro, "Kivinen-Testi", "Petro Testi"))
+        repository.tallenna(testiarvioija(ranja, "Öhman-Testi", "Ranja Testi"))
     }
 
     @Test
@@ -156,7 +156,7 @@ class YkiArvioijaMuokkausTest(
 
         muokkaaKautta(id, "2021-01-01", "SWE:YT")
 
-        val oikeudet = repository.findArvioijaById(id)!!.arviointioikeudet
+        val oikeudet = oikeudet(id)
         assertEquals(setOf(Tutkintokieli.SWE), oikeudet.map { it.kieli }.toSet(), "FIN-oikeuden on poistuttava")
     }
 
@@ -270,42 +270,63 @@ class YkiArvioijaMuokkausTest(
                     .param("arviointioikeus", "FIN:PT"),
             ).andReturn()
 
-        val kielet = repository.findArvioijaById(id)!!.arviointioikeudet.map { it.kieli }
+        val kielet = oikeudet(id).map { it.kieli }
         assertTrue(
             kielet.contains(Tutkintokieli.SWE10),
-            "matriisi ei renderoi legacy-kielta, joten sita ei saa myoskaan poistaa: $kielet",
+            "yhteystietojen muokkaus ei koske kausiin: $kielet",
         )
     }
 
     @Test
-    fun `vanhentunut tutkintokieli nakyy tietosivulla omassa osiossaan`() {
+    fun `vanhentunut tutkintokieli nakyy tietosivulla kautena ilman toimintoja`() {
         val id = idOf(petro)
-        lisaaLegacyOikeus(id)
+        val kausiId = lisaaLegacyOikeus(id)
 
         val tietosivu = html(get("/yki/arvioijat/$id").session(session()))
 
-        assertContains(
-            tietosivu,
-            """data-testid="vanhentuneetOikeudet"""",
-            message = "vanhentunut oikeus ei kuulu kauteen, joten se naytetaan erikseen",
-        )
         assertContains(tietosivu, "ruotsi (vanha koodi)")
+        assertFalse(
+            tietosivu.contains("/yki/arvioijat/$id/kaudet/$kausiId/muokkaa"),
+            "vanhentuneen kielen kausi on historiatietoa, jota ei muokata",
+        )
     }
 
-    private fun lisaaLegacyOikeus(id: Int) {
-        val arvioija = repository.findArvioijaById(id)!!
-        repository.tallenna(
-            arvioija.copy(
-                arviointioikeudet =
-                    arvioija.arviointioikeudet +
-                        arvioija.arviointioikeudet.first().copy(
-                            id = null,
-                            kieli = Tutkintokieli.SWE10,
-                            tasot = setOf(Tutkintotaso.PT),
-                        ),
-            ),
+    @Test
+    fun `kauden muokkaus ei poista samalla kaudella olevaa vanhentunutta kielta`() {
+        val id = idOf(petro)
+        val kausi = kausiRepository.findKaudet(id).single()
+        kausiRepository.paivitaKausi(
+            kausiId = kausi.id!!.toInt(),
+            alkupaiva = kausi.alkupaiva,
+            paattymispaiva = kausi.paattymispaiva,
+            oikeudet = kausi.oikeudet.map { Kausioikeus(it.kieli, it.tasot) },
+            ashaNumero = null,
+            tekija = null,
         )
+        kausiRepository.asetaKielenKausi(
+            arvioijaId = id,
+            oikeus = Kausioikeus(Tutkintokieli.SWE10, setOf(Tutkintotaso.PT)),
+            alkupaiva = kausi.alkupaiva,
+            paattymispaiva = kausi.paattymispaiva,
+            passivoitu = false,
+            tanaan = TANAAN,
+        )
+
+        muokkaaKautta(id, kausi.alkupaiva.toString(), "FIN:PT", "FIN:KT")
+
+        val oikeudet = kausiRepository.findKaudet(id).single().oikeudet
+        assertEquals(setOf(Tutkintokieli.FIN, Tutkintokieli.SWE10), oikeudet.map { it.kieli }.toSet())
     }
+
+    private fun lisaaLegacyOikeus(id: Int): Int =
+        kausiRepository.lisaaKausi(
+            arvioijaId = id,
+            alkupaiva = LocalDate.of(2001, 1, 1),
+            paattymispaiva = LocalDate.of(2005, 12, 31),
+            oikeudet = listOf(Kausioikeus(Tutkintokieli.SWE10, setOf(Tutkintotaso.PT))),
+            ashaNumero = null,
+            tekija = null,
+        )
 
     @Test
     fun `yhteystiedon korjaus ei elvyta Solkin passivoimaa arvioijaa`() {
@@ -323,8 +344,8 @@ class YkiArvioijaMuokkausTest(
         assertEquals("HELSINKI", paivitetty.postitoimipaikka, "muutoksen on tallennuttava")
         assertEquals(
             listOf(Rekisterointitila.PASSIVOITU),
-            paivitetty.arviointioikeudet.map { Rekisterointitila.laske(it, TANAAN) },
-            "tallennus nollaa tallennetun tilan, joten Solkin kannanotto on kaannettava kauden paivamaariin",
+            oikeudet(id).map { it.tila },
+            "Solkin passivointi on kirjattu kauden paattymispaivaan, eika yhteystiedon korjaus muuta kautta",
         )
     }
 
@@ -342,7 +363,7 @@ class YkiArvioijaMuokkausTest(
         val paivitetty = repository.findArvioijaById(id)!!
         assertEquals(
             listOf(Rekisterointitila.PASSIVOITU),
-            paivitetty.arviointioikeudet.map { Rekisterointitila.laske(it, TANAAN) },
+            oikeudet(id).map { it.tila },
         )
         assertNotNull(
             paivitetty.passivoitu,
@@ -361,7 +382,7 @@ class YkiArvioijaMuokkausTest(
 
         assertEquals(
             listOf(Rekisterointitila.AKTIIVINEN),
-            repository.findArvioijaById(id)!!.arviointioikeudet.map { Rekisterointitila.laske(it, TANAAN) },
+            oikeudet(id).map { it.tila },
             "uusi kausi on uusi rekisterointi, joka kumoaa aiemman passivoinnin",
         )
     }
@@ -381,7 +402,7 @@ class YkiArvioijaMuokkausTest(
         val paivitetty = repository.findArvioijaById(id)!!
         assertEquals(
             listOf(Rekisterointitila.AKTIIVINEN),
-            paivitetty.arviointioikeudet.map { Rekisterointitila.laske(it, TANAAN) },
+            oikeudet(id).map { it.tila },
             "voimassa oleva kausi tarkoittaa aktiivista merkintaa",
         )
         assertNull(paivitetty.passivoitu, "voimassa oleva kausi paattaa sailytysajan laskennan")
@@ -398,12 +419,12 @@ class YkiArvioijaMuokkausTest(
                 .andExpect(status().isSeeOther)
         }
 
-        val oikeus = repository.findArvioijaById(id)!!.arviointioikeudet.single()
+        val oikeus = oikeudet(id).single()
         assertEquals(TANAAN, oikeus.kaudenPaattymispaiva, "kausi paattyy passivointipaivaan")
-        assertNull(oikeus.tila, "tila lasketaan kaudesta, sita ei kirjoiteta")
+        assertEquals(Rekisterointitila.AKTIIVINEN, oikeus.tila, "passivointipaivana merkinta on viela aktiivinen")
         assertEquals(
             Rekisterointitila.PASSIVOITU,
-            Rekisterointitila.laske(oikeus, TANAAN.plusDays(1)),
+            oikeudet(id, TANAAN.plusDays(1)).single().tila,
             "paattymispaiva on inklusiivinen, joten merkinta on passiivinen vasta huomenna",
         )
         assertTrue(
@@ -415,7 +436,7 @@ class YkiArvioijaMuokkausTest(
     @Test
     fun `passivointi ei pidenna jo paattynytta kautta`() {
         val id = idOf(petro)
-        val ennen = repository.findArvioijaById(id)!!.arviointioikeudet.single()
+        val ennen = oikeudet(id).single()
 
         timeService.runWithFixedClock(HETKI) {
             mockMvc
@@ -426,7 +447,7 @@ class YkiArvioijaMuokkausTest(
         val jalkeen = repository.findArvioijaById(id)!!
         assertEquals(
             ennen.kaudenPaattymispaiva,
-            jalkeen.arviointioikeudet.single().kaudenPaattymispaiva,
+            oikeudet(id).single().kaudenPaattymispaiva,
             "vanhentunutta arviointioikeutta ei saa pidentaa passivoimalla",
         )
         assertNotNull(jalkeen.passivoitu, "sailytysajan alkuhetki on silti asetettava")
@@ -440,9 +461,7 @@ class YkiArvioijaMuokkausTest(
             mockMvc
             muokkaaKautta(id, "2021-01-01", "FIN:PT")
             assertFalse(
-                repository
-                    .findArvioijaById(id)!!
-                    .arviointioikeudet
+                oikeudet(id)
                     .single()
                     .jatkorekisterointi,
                 "ensimmainen kausi ei ole jatkorekisterointi",
@@ -452,9 +471,7 @@ class YkiArvioijaMuokkausTest(
         }
 
         assertTrue(
-            repository
-                .findArvioijaById(id)!!
-                .arviointioikeudet
+            oikeudet(id)
                 .single()
                 .jatkorekisterointi,
             "myohemmin alkava kausi on jatkorekisterointi",
@@ -495,30 +512,31 @@ class YkiArvioijaMuokkausTest(
         }
     }
 
-    /**
-     * Solki on ainoa taho joka voi kirjata tilan; kitu kirjoittaa aina NULLin. Kausi kirjataan
-     * sellaisena kuin lomakkeen viiden vuoden laskenta sen tuottaa, jotta muuttumattoman kauden
-     * tallennus tunnistetaan muuttumattomaksi.
-     */
+    /** Solkin lahetys, jossa arvioijan ainoa arviointioikeus on passivoitu. */
     private fun solkiPassivoi(
         id: Int,
         kaudenAlkupaiva: LocalDate,
         passivointihetki: OffsetDateTime? = null,
     ) {
-        val arvioija = repository.findArvioijaById(id)!!
+        val nykyinen = repository.findArvioijaById(id)!!
+        kausiRepository.findKaudet(id).forEach { kausiRepository.poistaKausi(it.id!!.toInt()) }
         repository.tallenna(
-            arvioija.copy(
-                passivoitu = passivointihetki,
-                arviointioikeudet =
-                    arvioija.arviointioikeudet.map {
-                        it.copy(
-                            tila = YkiArvioijaTila.PASSIVOITU,
-                            kaudenAlkupaiva = kaudenAlkupaiva,
-                            kaudenPaattymispaiva = Arviointikausi.paattymispaiva(kaudenAlkupaiva),
-                        )
-                    },
+            testiarvioija(
+                nykyinen.arvioijaOid.toString(),
+                nykyinen.sukunimi,
+                nykyinen.etunimet,
+                arviointioikeus(
+                    kieli = Tutkintokieli.FIN,
+                    tasot = setOf(Tutkintotaso.PT),
+                    tila = YkiArvioijaTila.PASSIVOITU,
+                    kaudenAlkupaiva = kaudenAlkupaiva,
+                    kaudenPaattymispaiva = Arviointikausi.paattymispaiva(kaudenAlkupaiva),
+                ),
             ),
+            lahde = Tallennuslahde.SOLKI,
+            tanaan = TANAAN,
         )
+        passivointihetki?.let { repository.tallenna(repository.findArvioijaById(id)!!.copy(passivoitu = it)) }
     }
 
     @Test
@@ -546,7 +564,7 @@ class YkiArvioijaMuokkausTest(
         val passivoitu = repository.findArvioijaById(id)!!
         assertEquals(
             listOf(Rekisterointitila.PASSIVOITU),
-            passivoitu.arviointioikeudet.map { Rekisterointitila.laske(it, LocalDate.now().plusDays(1)) }.distinct(),
+            oikeudet(id, TANAAN.plusDays(1)).map { it.tila }.distinct(),
         )
         assertNotNull(passivoitu.passivoitu, "sailytysajan laskenta alkaa passivointihetkesta")
     }
@@ -619,15 +637,13 @@ class YkiArvioijaMuokkausTest(
     fun `kielen lisays perii voimassa olevan kauden`() {
         val id = idOf(petro)
         val voimassaolevaKausi =
-            repository
-                .findArvioijaById(id)!!
-                .arviointioikeudet
+            oikeudet(id)
                 .first()
                 .kaudenAlkupaiva
 
         muokkaaKautta(id, voimassaolevaKausi.toString(), "FIN:PT", "SWE:YT")
 
-        val oikeudet = repository.findArvioijaById(id)!!.arviointioikeudet
+        val oikeudet = oikeudet(id)
         assertEquals(setOf(Tutkintokieli.FIN, Tutkintokieli.SWE), oikeudet.map { it.kieli }.toSet())
         assertEquals(
             1,
@@ -732,36 +748,28 @@ class YkiArvioijaMuokkausTest(
         return result.response.contentAsString
     }
 
-    private fun arvioija(
+    private fun testiarvioija(
         oid: String,
         sukunimi: String,
         etunimet: String,
-    ) = YkiArvioijaEntity(
-        id = null,
-        arvioijaOid = Oid.parse(oid).getOrThrow(),
-        henkilotunnus = null,
+        oikeus: Testioikeus =
+            arviointioikeus(
+                kieli = Tutkintokieli.FIN,
+                tasot = setOf(Tutkintotaso.PT),
+                kaudenAlkupaiva = LocalDate.of(2021, 1, 1),
+                kaudenPaattymispaiva = LocalDate.of(2026, 1, 1),
+            ),
+    ) = arvioija(
+        oid = Oid.parse(oid).getOrThrow(),
         sukunimi = sukunimi,
         etunimet = etunimet,
-        sahkopostiosoite = "testi@testi.fi",
-        katuosoite = "Testikuja 5",
-        postinumero = "40100",
-        postitoimipaikka = "Testilä",
-        arviointioikeudet =
-            listOf(
-                YkiArviointioikeusEntity(
-                    id = null,
-                    arvioijaId = null,
-                    kieli = Tutkintokieli.FIN,
-                    tasot = setOf(Tutkintotaso.PT),
-                    tila = YkiArvioijaTila.AKTIIVINEN,
-                    kaudenAlkupaiva = LocalDate.of(2021, 1, 1),
-                    kaudenPaattymispaiva = LocalDate.of(2026, 1, 1),
-                    jatkorekisterointi = false,
-                    ensimmainenRekisterointipaiva = LocalDate.of(2021, 1, 1),
-                    rekisteriintuontiaika = null,
-                ),
-            ),
+        oikeudet = listOf(oikeus),
     )
+
+    private fun oikeudet(
+        id: Int,
+        tanaan: LocalDate = TANAAN,
+    ) = kausiRepository.findAjankohtaisetOikeudet(id, tanaan)
 
     private fun session(
         vararg authorities: Authority = arrayOf(Authority.VIRKAILIJA, Authority.YKI_ARVIOIJAREKISTERI),

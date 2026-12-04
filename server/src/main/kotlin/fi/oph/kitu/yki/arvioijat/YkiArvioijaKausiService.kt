@@ -24,46 +24,7 @@ class YkiArvioijaKausiService(
     private val auditLogger: AuditLogger,
     private val timeService: TimeService,
     private val solki: SolkiArvioijaService,
-    private val asetukset: ArvioijarekisteriAsetukset,
 ) {
-    /**
-     * Projisoitava kausi riippuu kuluvasta paivasta, joten projektio vanhenee kun tuleva kausi
-     * alkaa. Solkiin lahtevat aina kaikki kaudet, joten sanoma ei muutu eika rivia palauteta
-     * lahetysjonoon.
-     *
-     * Integraatiokytkimen ollessa pois paalta kitu ei ole master, joten projektiota ei kosketa:
-     * muuten migraation aikainen tilannekuva yliajaisi Solkin tuoreemman datan.
-     */
-    @WithSpan
-    fun paivitaProjektiot(): Int {
-        if (!asetukset.integraatioKaytossa) return 0
-        val tanaan = timeService.today()
-
-        return kausiRepository.findArvioijaIdt().count { arvioijaId ->
-            kausiRepository.paivitaProjektio(arvioijaId, tanaan)
-        }
-    }
-
-    /**
-     * Rakentaa kaudet uudelleen arviointioikeuksista. Ajetaan kasin ennen kuin integraatiokytkin
-     * avataan ymparistossa: V122:n siirto on siihen mennessa vanhentunut, koska taysi sisaantulo
-     * on kirjoittanut pelkkaa projektiota koskematta masteriin.
-     */
-    @WithSpan
-    fun synkronoiKaudetArviointioikeuksista(): Int {
-        val arvioijat = arvioijaRepository.findAll().mapNotNull { it.id?.toInt() }
-
-        return arvioijat.count { arvioijaId ->
-            val oikeudet = kausiRepository.findArviointioikeudet(arvioijaId)
-            if (oikeudet.isEmpty()) {
-                false
-            } else {
-                kausiRepository.synkronoiKaudet(arvioijaId, oikeudet, null, poistaPuuttuvatKielet = true)
-                true
-            }
-        }
-    }
-
     @WithSpan
     fun haeKaudet(arvioijaId: Int): List<YkiArviointikausiEntity> = kausiRepository.findKaudet(arvioijaId)
 
@@ -94,7 +55,7 @@ class YkiArvioijaKausiService(
                     validoitu.ashaNumero,
                     tekija,
                 )
-            kirjaa(arvioijaId, kausiId, Kausitoimenpide.LISAYS, tekija)
+            kausiRepository.kirjaaKausi(arvioijaId, kausiId, Kausitoimenpide.LISAYS, tekija)
         }
 
     @WithSpan
@@ -105,7 +66,8 @@ class YkiArvioijaKausiService(
         komento: TallennaKausi,
         tekija: Oid?,
     ): Either<YkiArvioijaError, Unit> {
-        haeKausi(arvioijaId, kausiId) ?: return YkiArvioijaError.KauttaEiLoydy.left()
+        val kausi = haeKausi(arvioijaId, kausiId) ?: return YkiArvioijaError.KauttaEiLoydy.left()
+        if (kausi.vainVanhentuneitaKielia) return YkiArvioijaError.KauttaEiLoydy.left()
 
         return tallenna(arvioijaId, komento, AuditLogOperation.YkiArvioijaKausiUpdated, tekija) { validoitu ->
             kausiRepository.paivitaKausi(
@@ -116,7 +78,7 @@ class YkiArvioijaKausiService(
                 validoitu.ashaNumero,
                 tekija,
             )
-            kirjaa(arvioijaId, kausiId, Kausitoimenpide.MUOKKAUS, tekija)
+            kausiRepository.kirjaaKausi(arvioijaId, kausiId, Kausitoimenpide.MUOKKAUS, tekija)
         }
     }
 
@@ -142,7 +104,7 @@ class YkiArvioijaKausiService(
         }
 
         kausiRepository.passivoiKausi(kausiId, tanaan, tekija)
-        kirjaa(arvioijaId, kausiId, Kausitoimenpide.PASSIVOINTI, tekija)
+        kausiRepository.kirjaaKausi(arvioijaId, kausiId, Kausitoimenpide.PASSIVOINTI, tekija)
         auditLogger.log(AuditLogOperation.YkiArvioijaKausiPassivated, arvioija.arvioijaOid)
         paivitaJohdetutTiedot(arvioijaId, tekija, tanaan)
 
@@ -162,13 +124,14 @@ class YkiArvioijaKausiService(
     ): Either<YkiArvioijaError, Unit> {
         val arvioija =
             arvioijaRepository.findArvioijaById(arvioijaId) ?: return YkiArvioijaError.ArvioijaaEiLoydy.left()
-        haeKausi(arvioijaId, kausiId) ?: return YkiArvioijaError.KauttaEiLoydy.left()
+        val kausi = haeKausi(arvioijaId, kausiId) ?: return YkiArvioijaError.KauttaEiLoydy.left()
+        if (kausi.vainVanhentuneitaKielia) return YkiArvioijaError.KauttaEiLoydy.left()
 
-        if (kausiRepository.findKaudet(arvioijaId).size <= 1) {
+        if (kausiRepository.findKaudet(arvioijaId).count { !it.vainVanhentuneitaKielia } <= 1) {
             return YkiArvioijaError.ViimeistaKauttaEiVoiPoistaa.left()
         }
 
-        kirjaa(arvioijaId, kausiId, Kausitoimenpide.POISTO, tekija)
+        kausiRepository.kirjaaKausi(arvioijaId, kausiId, Kausitoimenpide.POISTO, tekija)
         auditLogger.log(AuditLogOperation.YkiArvioijaKausiDeleted, arvioija.arvioijaOid)
         kausiRepository.poistaKausi(kausiId)
         paivitaJohdetutTiedot(arvioijaId, tekija, timeService.today())
@@ -196,19 +159,12 @@ class YkiArvioijaKausiService(
             }
     }
 
-    /**
-     * Projektio kirjoitetaan uusiksi vasta kausimuutoksen jalkeen. Solkiin lahtevat kaikki kaudet,
-     * joten jokainen kausimuutos palauttaa rivin lahetysjonoon, myos paattyneen kauden korjaus.
-     */
     private fun paivitaJohdetutTiedot(
         arvioijaId: Int,
         tekija: Oid?,
         tanaan: LocalDate,
     ) {
-        kausiRepository.paivitaEnsimmainenRekisterointipaiva(arvioijaId)
-        kausiRepository.paivitaProjektio(arvioijaId, tanaan)
-        kausiRepository.poistaPassivointileimaJosKausiVoimassaTaiTulossa(arvioijaId, tanaan)
-        kausiRepository.merkitseMuuttuneeksi(arvioijaId, tekija)
+        kausiRepository.paivitaArvioijaKausimuutoksenJalkeen(arvioijaId, tekija, tanaan)
         lahetaSolkiinCommitinJalkeen(arvioijaId)
     }
 
@@ -235,23 +191,5 @@ class YkiArvioijaKausiService(
 
     private fun laheta(arvioijaId: Int) {
         arvioijaRepository.findArvioijaById(arvioijaId)?.let { solki.lahetaArvioija(it) }
-    }
-
-    private fun kirjaa(
-        arvioijaId: Int,
-        kausiId: Int,
-        toimenpide: Kausitoimenpide,
-        tekija: Oid?,
-    ) {
-        val kausi = kausiRepository.findKausi(kausiId) ?: return
-        val ensimmainen = kausiRepository.findKaudet(arvioijaId).minOfOrNull { it.alkupaiva }
-        kausiRepository.kirjaaMuutos(
-            arvioijaId = arvioijaId,
-            kausiId = kausiId,
-            toimenpide = toimenpide,
-            kausi = kausi,
-            jatkorekisterointi = ensimmainen != null && kausi.alkupaiva > ensimmainen,
-            tekija = tekija,
-        )
     }
 }

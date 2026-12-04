@@ -7,6 +7,7 @@ import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.util.defaultObjectMapper
 import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.yki.arvioijat.YkiArvioija
+import fi.oph.kitu.yki.arvioijat.YkiArvioijaKausiRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
 import fi.oph.kitu.yki.arvioijat.YkiArviointioikeus
@@ -41,6 +42,7 @@ import kotlin.test.assertNotNull
 class YkiArvioijaSiirtymaApiTest(
     @param:Autowired val timeService: TestTimeService,
     @param:Autowired val arvioijaRepository: YkiArvioijaRepository,
+    @param:Autowired val kausiRepository: YkiArvioijaKausiRepository,
     @param:Autowired val context: WebApplicationContext,
 ) {
     private lateinit var mockMvc: MockMvc
@@ -122,7 +124,7 @@ class YkiArvioijaSiirtymaApiTest(
     }
 
     @Test
-    fun `Yki-arvioijan tallennuksessa puuttuva jatkorekisterointi defaultoituu falseksi`() {
+    fun `Yki-arvioijan tallennus onnistuu ilman jatkorekisterointi-kenttaa`() {
         arvioijaRepository.deleteAll()
         timeService.runWithFixedClock(LocalDate.of(2025, 10, 20).toInstant()) {
             val arvioijaOid = "1.2.246.562.24.59267607404"
@@ -156,7 +158,9 @@ class YkiArvioijaSiirtymaApiTest(
                 arvioijaRepository
                     .findAll()
                     .single { it.arvioijaOid.toString() == arvioijaOid }
-            assertEquals(false, saved.arviointioikeudet.single().jatkorekisterointi)
+            val kausi = kausiRepository.findKaudet(saved.id!!.toInt()).single()
+            assertEquals(LocalDate.of(2005, 12, 7), kausi.alkupaiva)
+            assertEquals(listOf(Tutkintokieli.FIN), kausi.oikeudet.map { it.kieli })
         }
     }
 
@@ -172,7 +176,10 @@ class YkiArvioijaSiirtymaApiTest(
             val saved = arvioijaRepository.findByArvioijaOid(arvioijaOid)
             assertEquals(
                 listOf(Tutkintokieli.FIN, Tutkintokieli.SWE),
-                saved?.arviointioikeudet?.map { it.kieli }?.sortedBy { it.name },
+                kausiRepository
+                    .findKaudet(saved!!.id!!.toInt())
+                    .flatMap { kausi -> kausi.oikeudet.map { it.kieli } }
+                    .sortedBy { it.name },
             )
             assertNotNull(
                 saved?.solkiinLahetetty,

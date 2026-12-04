@@ -369,7 +369,7 @@ class YkiTarkistusarvioinnitViewTest(
 
     @Test
     fun `CSV epaonnistuu oppijanumerohaulla kun oppijanumerorekisteri ei vastaa`() {
-        val api = YkiApiController(palveluIlmanOnr(), bean(), bean(), bean(), bean(), bean(), bean(), bean())
+        val api = YkiApiController(palveluIlmanOnr(), bean(), bean(), bean(), bean(), bean(), bean(), bean(), bean())
         val oppijanumerolla = YkiTarkistusarvioinnitParams(search = DUPLIKAATIN_OID)
 
         assertFailsWith<OppijanumeroException.MalformedOppijanumero> {

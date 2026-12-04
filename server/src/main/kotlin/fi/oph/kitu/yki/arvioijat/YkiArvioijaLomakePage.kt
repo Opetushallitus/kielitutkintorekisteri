@@ -221,12 +221,8 @@ fun FlowContent.arviointioikeusMatriisi(
                 }
             }
             tbody {
-                val legacyOikeudet =
-                    Tutkintokieli.entries.filter { kieli ->
-                        kieli.isLegacy() && Tutkintotaso.entries.any { ArvioijaFormData.valinta(kieli, it) in valitut }
-                    }
-
-                (Tutkintokieli.entries.filterNot { it.isLegacy() } + legacyOikeudet)
+                Tutkintokieli.entries
+                    .filterNot { it.isLegacy() }
                     .forEach { kieli ->
                         tr {
                             th { +kieli.nimi }
@@ -236,8 +232,6 @@ fun FlowContent.arviointioikeusMatriisi(
                                     input(type = InputType.checkBox, name = "arviointioikeus", value = arvo) {
                                         testId("arviointioikeus-$arvo")
                                         checked = arvo in valitut
-                                        // Vanhentunutta tutkintokielta ei voi enaa myontaa eika perua.
-                                        disabled = kieli.isLegacy()
                                     }
                                 }
                             }

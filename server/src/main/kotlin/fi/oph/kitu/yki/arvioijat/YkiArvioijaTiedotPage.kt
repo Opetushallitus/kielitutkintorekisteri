@@ -72,10 +72,10 @@ object YkiArvioijaTiedotPage {
                         +UiText.Yki.Arvioija.muokkaa
                     }
 
-                    passivointiNappi(arvioija, muokkausKaytossa, tanaan)
+                    passivointiNappi(arvioija, kaudet, muokkausKaytossa, tanaan)
                 }
 
-                passivointiDialogi(arvioija, muokkausKaytossa, tanaan)
+                passivointiDialogi(arvioija, kaudet, muokkausKaytossa, tanaan)
             }
 
             card {
@@ -139,18 +139,9 @@ object YkiArvioijaTiedotPage {
 
             // Natiivi dialog leikkautuu overflow-kontekstissa, joten ne renderoidaan kortin ulkopuolelle.
             if (CurrentUser.hasAuthority(Authority.YKI_ARVIOIJAREKISTERI) && muokkausKaytossa) {
-                kaudet.forEach { kausi -> kausidialogit(arvioija, kausi, kaudet.size, tanaan) }
-            }
-
-            val vanhentuneet = arvioija.arviointioikeudet.filter { it.kieli.isLegacy() }
-            if (vanhentuneet.isNotEmpty()) {
-                card(overflowAuto = true) {
-                    cardContent {
-                        h2 { +UiText.Yki.Arvioija.Kausi.vanhentuneet }
-                        p { +UiText.Yki.Arvioija.Kausi.vanhentuneetOhje }
-                        vanhentuneetOikeudet(vanhentuneet)
-                    }
-                }
+                kaudet
+                    .filterNot { it.vainVanhentuneitaKielia }
+                    .forEach { kausi -> kausidialogit(arvioija, kausi, poistettaviaKausia(kaudet), tanaan) }
             }
 
             card {
@@ -209,10 +200,11 @@ object YkiArvioijaTiedotPage {
 
 private fun FlowContent.passivointiNappi(
     arvioija: YkiArvioijaEntity,
+    kaudet: List<YkiArviointikausiEntity>,
     muokkausKaytossa: Boolean,
     tanaan: LocalDate,
 ) {
-    val estonSyy = passivoinninEstonSyy(arvioija, muokkausKaytossa, tanaan)
+    val estonSyy = passivoinninEstonSyy(arvioija, kaudet, muokkausKaytossa, tanaan)
 
     if (estonSyy != null) {
         buttonLink(
@@ -235,10 +227,11 @@ private fun FlowContent.passivointiNappi(
 /** Natiivi dialog renderoidaan nappiryhman ulkopuolelle, jottei se kuulu ryhman lapsiin. */
 private fun FlowContent.passivointiDialogi(
     arvioija: YkiArvioijaEntity,
+    kaudet: List<YkiArviointikausiEntity>,
     muokkausKaytossa: Boolean,
     tanaan: LocalDate,
 ) {
-    if (passivoinninEstonSyy(arvioija, muokkausKaytossa, tanaan) != null) return
+    if (passivoinninEstonSyy(arvioija, kaudet, muokkausKaytossa, tanaan) != null) return
 
     vahvistusdialogi(
         PASSIVOINTI_MODAL,
@@ -256,14 +249,12 @@ private fun FlowContent.passivointiDialogi(
  */
 private fun passivoinninEstonSyy(
     arvioija: YkiArvioijaEntity,
+    kaudet: List<YkiArviointikausiEntity>,
     muokkausKaytossa: Boolean,
     tanaan: LocalDate,
 ): LocalizedString? {
     val merkintaOnPassiivinen =
-        arvioija.arviointioikeudet.isNotEmpty() &&
-            arvioija.arviointioikeudet.all {
-                Rekisterointitila.laske(it, tanaan) == Rekisterointitila.PASSIVOITU
-            }
+        kaudet.isNotEmpty() && kaudet.all { Rekisterointitila.laske(it, tanaan) == Rekisterointitila.PASSIVOITU }
 
     return when {
         !muokkausKaytossa -> {
@@ -319,7 +310,7 @@ private fun FlowContent.kausihistoriaTaulukko(
                 UiText.Yki.Sarake.tila
                     .toString(),
                 testId = "kausiTila",
-            ) { +Rekisterointitila.laske(it, tanaan).nimi },
+            ) { +lokirivinTila(it, tanaan).nimi },
             DisplayTableColumn(
                 UiText.Yki.Arvioija.kaudenAlkupaiva
                     .toString(),
@@ -429,7 +420,7 @@ private fun FlowContent.kaudetTaulukko(
                         .toString(),
                     testId = "kausiToiminnot",
                 ) { kausi ->
-                    kausitoiminnot(arvioijaId, kausi, kaudet.size, muokkausKaytossa, tanaan)
+                    kausitoiminnot(arvioijaId, kausi, poistettaviaKausia(kaudet), muokkausKaytossa, tanaan)
                 }
             },
         ),
@@ -445,6 +436,7 @@ private fun FlowContent.kausitoiminnot(
     muokkausKaytossa: Boolean,
     tanaan: LocalDate,
 ) {
+    if (kausi.vainVanhentuneitaKielia) return
     val kausiId = kausi.id!!.toInt()
 
     buttonGroup {
@@ -551,40 +543,17 @@ private fun kaudenPassivointiDialogi(kausiId: Int): String = "passivoiKausiDialo
 
 private fun poistoDialogi(kausiId: Int): String = "poistaKausiDialog-$kausiId"
 
-/** Vanhentuneet kielet eivat kuulu kausiin, joten ne naytetaan omanaan vain luettavina. */
-private fun FlowContent.vanhentuneetOikeudet(oikeudet: List<YkiArviointioikeusEntity>) {
-    displayTable(
-        oikeudet,
-        listOf(
-            DisplayTableColumn(
-                UiText.Yki.Arvioija.tutkintokieli
-                    .toString(),
-                testId = "vanhentunutKieli",
-            ) {
-                +it.kieli.nimi
-            },
-            DisplayTableColumn(
-                UiText.Yki.Sarake.tasot
-                    .toString(),
-                testId = "vanhentunutTasot",
-            ) { oikeus ->
-                +oikeus.tasot.sorted().joinToString(", ") { it.nimi.toString() }
-            },
-            DisplayTableColumn(
-                UiText.Yki.Arvioija.kaudenAlkupaiva
-                    .toString(),
-                testId = "vanhentunutAlkupaiva",
-            ) { oikeus ->
-                oikeus.kaudenAlkupaiva?.let { finnishDate(it) }
-            },
-            DisplayTableColumn(
-                UiText.Yki.Arvioija.kaudenPaattymispaiva
-                    .toString(),
-                testId = "vanhentunutPaattymispaiva",
-            ) { oikeus ->
-                oikeus.kaudenPaattymispaiva?.let { finnishDate(it) }
-            },
-        ),
-        testId = "vanhentuneetOikeudet",
-    )
-}
+/** Vanhentuneen kielen kausi on historiatietoa, jota ei lasketa poistettaviin kausiin. */
+private fun poistettaviaKausia(kaudet: List<YkiArviointikausiEntity>): Int =
+    kaudet.count { !it.vainVanhentuneitaKielia }
+
+/** Solkin lahettamilla vanhoilla lokiriveilla tila on tallennettu; muilla se lasketaan paivista. */
+private fun lokirivinTila(
+    rivi: YkiArvioijaKausiEntity,
+    tanaan: LocalDate,
+): Rekisterointitila =
+    if (rivi.tila == YkiArvioijaTila.PASSIVOITU) {
+        Rekisterointitila.PASSIVOITU
+    } else {
+        Rekisterointitila.laske(rivi.kaudenAlkupaiva, rivi.kaudenPaattymispaiva, tanaan)
+    }

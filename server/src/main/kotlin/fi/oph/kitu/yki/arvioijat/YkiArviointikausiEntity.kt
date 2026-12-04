@@ -40,6 +40,10 @@ data class YkiArviointikausiEntity(
     @MappedCollection(keyColumn = "id", idColumn = "kausi_id")
     val oikeudet: List<YkiArviointikausiOikeusEntity> = emptyList(),
 ) {
+    /** Vanhentuneen kielen kausi on historiatietoa, jota ei muokata eika poisteta. */
+    val vainVanhentuneitaKielia: Boolean
+        get() = oikeudet.isNotEmpty() && oikeudet.all { it.kieli.isLegacy() }
+
     companion object {
         val fromRow =
             RowMapper { rs, _ ->

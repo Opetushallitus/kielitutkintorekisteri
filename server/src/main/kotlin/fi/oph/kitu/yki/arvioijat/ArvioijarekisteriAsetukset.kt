@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component
 class ArvioijarekisteriAsetukset(
     @param:Value($$"${kitu.yki.arvioijarekisteri.muokkaus.enabled:false}")
     val muokkausKaytossa: Boolean,
-    /** Kitu on rekisterin master: sisaantulo kavennetaan, lahetys on paalla, projektio paivitetaan. */
+    /** Kitu on rekisterin master: sisaantulo kavennetaan ja lahetys on paalla. */
     @param:Value($$"${kitu.yki.arvioijarekisteri.integraatio.enabled:false}")
     val integraatioKaytossa: Boolean,
     @param:Value($$"${kitu.ataru.service.url:}")

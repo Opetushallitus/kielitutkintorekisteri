@@ -501,11 +501,6 @@ object UiText {
                 val peruuta: LocalizedString get() = tr("yki.arvioija.arviointikausi.peruuta")
                 val tallenna: LocalizedString get() = tr("yki.arvioija.arviointikausi.tallenna")
                 val toiminnot: LocalizedString get() = tr("yki.arvioija.arviointikausi.toiminnot")
-                val vanhentuneet: LocalizedString
-                    get() = tr("yki.arvioija.arviointikausi.vanhentuneet")
-                val vanhentuneetOhje: LocalizedString
-                    get() =
-                        tr("yki.arvioija.kausi.vanhentuneetOhje")
                 val toimenpide: LocalizedString get() = tr("yki.arvioija.arviointikausi.toimenpide")
                 val lisays: LocalizedString get() = tr("yki.arvioija.arviointikausi.toimenpide.lisays")
                 val muokkaus: LocalizedString get() =

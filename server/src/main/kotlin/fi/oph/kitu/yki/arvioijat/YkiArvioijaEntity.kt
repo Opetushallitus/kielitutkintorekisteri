@@ -11,7 +11,6 @@ import fi.oph.kitu.oid.getOidOrNull
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
 import org.springframework.data.annotation.Id
-import org.springframework.data.relational.core.mapping.MappedCollection
 import org.springframework.data.relational.core.mapping.Table
 import org.springframework.jdbc.core.RowMapper
 import java.time.LocalDate
@@ -41,8 +40,6 @@ data class YkiArvioijaEntity(
     val solkiLahetysyritykset: Int = 0,
     val solkiViimeisinLahetysyritys: OffsetDateTime? = null,
     val solkiTunnus: String? = null,
-    @MappedCollection(keyColumn = "id", idColumn = "arvioija_id")
-    val arviointioikeudet: List<YkiArviointioikeusEntity>,
 ) {
     companion object {
         val fromRow =
@@ -71,42 +68,6 @@ data class YkiArvioijaEntity(
                     solkiViimeisinLahetysyritys =
                         rs.getOffsetDateTimeOrNull("solki_viimeisin_lahetysyritys"),
                     solkiTunnus = rs.getString("solki_tunnus"),
-                    arviointioikeudet = emptyList(),
-                )
-            }
-    }
-}
-
-@Table("yki_arviointioikeus")
-data class YkiArviointioikeusEntity(
-    @Id
-    val id: Number?,
-    val arvioijaId: Number?,
-    val kieli: Tutkintokieli,
-    val tasot: Set<Tutkintotaso>,
-    val tila: YkiArvioijaTila?,
-    val kaudenAlkupaiva: LocalDate?,
-    val kaudenPaattymispaiva: LocalDate?,
-    val jatkorekisterointi: Boolean,
-    val ensimmainenRekisterointipaiva: LocalDate,
-    val rekisteriintuontiaika: OffsetDateTime?,
-    val ashaNumero: String? = null,
-) {
-    companion object {
-        val fromRow =
-            RowMapper { rs, _ ->
-                YkiArviointioikeusEntity(
-                    id = rs.getInt("id"),
-                    arvioijaId = rs.getInt("arvioija_id"),
-                    kieli = rs.getEnum<Tutkintokieli>("kieli"),
-                    tasot = rs.getTypedArray("tasot") { taso -> Tutkintotaso.valueOf(taso) }.toSet(),
-                    tila = rs.getEnumOrNull<YkiArvioijaTila>("tila"),
-                    kaudenAlkupaiva = rs.getLocalDateOrNull("kauden_alkupaiva"),
-                    kaudenPaattymispaiva = rs.getLocalDateOrNull("kauden_paattymispaiva"),
-                    jatkorekisterointi = rs.getBoolean("jatkorekisterointi"),
-                    rekisteriintuontiaika = rs.getOffsetDateTimeOrNull("rekisteriintuontiaika"),
-                    ensimmainenRekisterointipaiva = rs.getDate("ensimmainen_rekisterointipaiva").toLocalDate(),
-                    ashaNumero = rs.getString("asha_numero"),
                 )
             }
     }

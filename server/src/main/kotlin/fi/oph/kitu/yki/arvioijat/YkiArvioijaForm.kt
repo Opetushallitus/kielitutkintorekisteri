@@ -72,7 +72,7 @@ data class ArvioijaFormData(
         fun of(esitaytto: ArvioijanEsitaytto): ArvioijaFormData {
             val merkinta = esitaytto.olemassaolevaMerkinta
             val pohja =
-                merkinta?.let { of(it, esitaytto.turvakielto) }
+                merkinta?.let { of(it, esitaytto.turvakielto, esitaytto.ajankohtaisetOikeudet) }
                     ?: ArvioijaFormData(turvakielto = esitaytto.turvakielto)
 
             // ONR omistaa henkilotiedot, mutta tyhja ONR-kentta ei saa pyyhkia rekisterin arvoa.
@@ -94,8 +94,9 @@ data class ArvioijaFormData(
         fun of(
             arvioija: YkiArvioijaEntity,
             turvakielto: Turvakieltotieto = Turvakieltotieto.EI,
+            ajankohtaisetOikeudet: List<AjankohtainenOikeus> = emptyList(),
         ): ArvioijaFormData {
-            val oikeudet = arvioija.arviointioikeudet
+            val oikeudet = ajankohtaisetOikeudet.filterNot { it.kieli.isLegacy() }
             return ArvioijaFormData(
                 arvioijaOid = arvioija.arvioijaOid.toString(),
                 sukunimi = arvioija.sukunimi,
@@ -105,7 +106,7 @@ data class ArvioijaFormData(
                 katuosoite = arvioija.katuosoite,
                 postinumero = arvioija.postinumero,
                 postitoimipaikka = arvioija.postitoimipaikka,
-                kaudenAlkupaiva = oikeudet.firstNotNullOfOrNull { it.kaudenAlkupaiva },
+                kaudenAlkupaiva = oikeudet.firstOrNull()?.kaudenAlkupaiva,
                 turvakielto = turvakielto,
                 onOlemassa = true,
                 muokattu = arvioija.muokattu,
@@ -165,7 +166,7 @@ data class KausiFormData(
                 alkupaiva = kausi.alkupaiva,
                 ashaNumero = kausi.ashaNumero,
                 arviointioikeus =
-                    kausi.oikeudet.flatMap { oikeus ->
+                    kausi.oikeudet.filterNot { it.kieli.isLegacy() }.flatMap { oikeus ->
                         oikeus.tasot.map { taso -> Arviointioikeusvalinta.koodaa(oikeus.kieli, taso) }
                     },
             )

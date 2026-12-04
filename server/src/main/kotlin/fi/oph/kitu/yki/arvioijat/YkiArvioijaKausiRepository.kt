@@ -120,11 +120,7 @@ class YkiArvioijaKausiRepository(
         korvaaOikeudet(kausiId, oikeudet)
     }
 
-    /**
-     * Passivointi vain kiristaa kautta: ilman LEASTia klikkaus pidentaisi jo paattynytta kautta.
-     * Alkupaivaan ei kosketa, jotta katkaisu vastaa tasmalleen projektioon kirjoitettavaa —
-     * muuten tallennan kausisynkronointi ei osu tahan riviin ja lisaisi haamukauden.
-     */
+    /** Passivointi vain kiristaa kautta: ilman LEASTia klikkaus pidentaisi jo paattynytta kautta. */
     @WithSpan
     @Transactional
     fun passivoiKausi(
@@ -198,56 +194,43 @@ class YkiArvioijaKausiRepository(
     }
 
     /**
-     * Kirjoittaa arvioijan arviointioikeudet uusiksi kausista. Palauttaa `true` vain jos jokin
-     * arvo tosiasiassa muuttui: muuten yollinen ajo leimaisi koko rekisterin muokatuksi ja
-     * lahettaisi sen uudelleen Solkiin.
-     *
-     * Arvioija jolla ei ole yhtaan kautta jaa koskematta. Nain siirtymavaiheen Solki-data ja
-     * historiadata jolta alkupaiva puuttuu sailyvat.
+     * Kirjaa kauden muutoslokiin sellaisena kuin se on kirjaushetkella. [kieli] rajaa kirjauksen
+     * yhteen kauden kielista.
      */
     @WithSpan
-    @Transactional
-    fun paivitaProjektio(
+    fun kirjaaKausi(
         arvioijaId: Int,
-        tanaan: LocalDate,
-    ): Boolean {
-        val kaudet = findKaudet(arvioijaId)
-        if (kaudet.isEmpty()) return false
-
-        val nykyiset = findArviointioikeudet(arvioijaId)
-        val tavoite =
-            Kausiprojektio.projisoi(kaudet, findEnsimmainenRekisterointipaiva(arvioijaId), nykyiset, tanaan)
-        if (tavoite.isEmpty() || !Kausiprojektio.onMuuttunut(nykyiset, tavoite)) return false
-
-        val sailytettavat = (tavoite + Kausiprojektio.sailytettavat(nykyiset, tavoite)).map { it.kieli }
-        poistaYlimaaraiset(arvioijaId, sailytettavat)
-        upsertProjektio(arvioijaId, tavoite)
-        return true
+        kausiId: Int,
+        toimenpide: Kausitoimenpide,
+        tekija: Oid?,
+        kieli: Tutkintokieli? = null,
+    ) {
+        val kausi = findKausi(kausiId) ?: return
+        val ensimmainen = findKaudet(arvioijaId).minOfOrNull { it.alkupaiva }
+        kirjaaMuutos(
+            arvioijaId = arvioijaId,
+            kausiId = kausiId,
+            toimenpide = toimenpide,
+            kausi = kausi.copy(oikeudet = kausi.oikeudet.filter { kieli == null || it.kieli == kieli }),
+            jatkorekisterointi = ensimmainen != null && kausi.alkupaiva > ensimmainen,
+            tekija = tekija,
+        )
     }
 
     @WithSpan
-    fun findArviointioikeudet(arvioijaId: Int): List<YkiArviointioikeusEntity> =
-        jdbcTemplate.query(
-            "SELECT * FROM yki_arviointioikeus WHERE arvioija_id = ? ORDER BY kieli",
-            YkiArviointioikeusEntity.fromRow,
-            arvioijaId,
+    fun findAjankohtaisetOikeudet(
+        arvioijaId: Int,
+        tanaan: LocalDate,
+    ): List<AjankohtainenOikeus> =
+        namedJdbcTemplate.query(
+            """
+            SELECT * FROM (${Arviointioikeusnakyma.SQL}) oikeus
+            WHERE arvioija_id = :arvioijaId
+            ORDER BY kieli
+            """.trimIndent(),
+            mapOf("arvioijaId" to arvioijaId, "tanaan" to tanaan),
+            AjankohtainenOikeus.fromRow,
         )
-
-    @WithSpan
-    fun findArvioijaIdt(): List<Int> =
-        jdbcTemplate
-            .queryForList(
-                "SELECT DISTINCT arvioija_id FROM yki_arvioija_arviointikausi ORDER BY arvioija_id",
-                Int::class.java,
-            ).filterNotNull()
-
-    private fun findEnsimmainenRekisterointipaiva(arvioijaId: Int): LocalDate? =
-        jdbcTemplate
-            .queryForList(
-                "SELECT arvioijan_ensimmainen_rekisterointipaiva FROM yki_arvioija WHERE id = ?",
-                LocalDate::class.java,
-                arvioijaId,
-            ).firstOrNull()
 
     /** Siirtaa arvioijan ensimmaista rekisterointipaivaa vain aikaisemmaksi, jottei tuotu arvo katoa. */
     @WithSpan
@@ -269,37 +252,6 @@ class YkiArvioijaKausiRepository(
         )
     }
 
-    /**
-     * Lisayslomake perustaa arvioijan ja hanen ensimmaisen kautensa yhdella tallennuksella, joten
-     * hallintopaatoksen viite kirjataan kaudelle vasta sen synnyttya. Projektio rakennetaan aina,
-     * myos ilman viitetta: tallenna ei kirjoita asha_numeroa, joten ilman tata jatkokausi jattaisi
-     * projektioon edellisen kauden viitteen.
-     */
-    @WithSpan
-    @Transactional
-    fun viimeisteleKausi(
-        arvioijaId: Int,
-        alkupaiva: LocalDate,
-        paattymispaiva: LocalDate,
-        ashaNumero: String?,
-        tanaan: LocalDate,
-    ) {
-        if (ashaNumero != null) {
-            jdbcTemplate.update(
-                """
-                UPDATE yki_arvioija_arviointikausi
-                SET asha_numero = ?, muokattu = muokattu
-                WHERE arvioija_id = ? AND alkupaiva = ? AND paattymispaiva = ?
-                """.trimIndent(),
-                ashaNumero,
-                arvioijaId,
-                alkupaiva,
-                paattymispaiva,
-            )
-        }
-        paivitaProjektio(arvioijaId, tanaan)
-    }
-
     /** Arvioijatason passivointi paattaa kaikki viela voimassa olevat kaudet, vain kiristaen. */
     @WithSpan
     @Transactional
@@ -307,35 +259,37 @@ class YkiArvioijaKausiRepository(
         arvioijaId: Int,
         tanaan: LocalDate,
         tekija: Oid?,
-    ) {
-        jdbcTemplate.update(
-            """
-            UPDATE yki_arvioija_arviointikausi
-            SET paattymispaiva = LEAST(COALESCE(paattymispaiva, ?), ?),
-                passivoitu = COALESCE(passivoitu, now()),
-                passivoija_oid = COALESCE(passivoija_oid, ?),
-                muokattu = now(),
-                muokkaaja_oid = ?
-            WHERE arvioija_id = ?
-              AND (paattymispaiva IS NULL OR paattymispaiva >= ?)
-            """.trimIndent(),
-            tanaan,
-            tanaan,
-            tekija?.toString(),
-            tekija?.toString(),
-            arvioijaId,
-            tanaan,
-        )
-    }
+    ): List<Int> =
+        jdbcTemplate
+            .queryForList(
+                """
+                UPDATE yki_arvioija_arviointikausi
+                SET paattymispaiva = LEAST(COALESCE(paattymispaiva, ?), ?),
+                    passivoitu = COALESCE(passivoitu, now()),
+                    passivoija_oid = COALESCE(passivoija_oid, ?),
+                    muokattu = now(),
+                    muokkaaja_oid = ?
+                WHERE arvioija_id = ?
+                  AND (paattymispaiva IS NULL OR paattymispaiva >= ?)
+                RETURNING id
+                """.trimIndent(),
+                Int::class.java,
+                tanaan,
+                tanaan,
+                tekija?.toString(),
+                tekija?.toString(),
+                arvioijaId,
+                tanaan,
+            ).filterNotNull()
 
     /**
      * Sailytysajan alkuhetki nollataan kun merkinnalla on voimassa oleva tai tuleva kausi: uusi
      * kausi on uusi rekisterointi, joka kumoaa aiemman passivoinnin. Tulevakin kausi kumoaa, koska
      * muuten kauden paatyttya sailytysaika laskettaisiin vanhasta leimasta ja merkinta poistuisi heti.
      *
-     * Ehto luetaan masterista ja ohittaa passivoidut kaudet. Tanaan katkaistu kausi on
-     * paattymispaivan inklusiivisuuden takia viela tanaan AKTIIVINEN, joten projektiosta luettuna
-     * mika tahansa saman paivan muokkaus pyyhkisi juuri asetetun leiman.
+     * Ehto ohittaa passivoidut kaudet. Tanaan katkaistu kausi on paattymispaivan
+     * inklusiivisuuden takia viela tanaan AKTIIVINEN, joten ilman ohitusta mika tahansa saman
+     * paivan muokkaus pyyhkisi juuri asetetun leiman.
      */
     @WithSpan
     fun poistaPassivointileimaJosKausiVoimassaTaiTulossa(
@@ -379,217 +333,146 @@ class YkiArvioijaKausiRepository(
         )
     }
 
-    private fun poistaYlimaaraiset(
-        arvioijaId: Int,
-        sailytettavat: List<Tutkintokieli>,
-    ) {
-        jdbcTemplate.update({ connection ->
-            connection
-                .prepareStatement(
-                    """
-                    DELETE FROM yki_arviointioikeus
-                    WHERE arvioija_id = ? AND kieli::text <> ALL (?)
-                    """.trimIndent(),
-                ).apply {
-                    setInt(1, arvioijaId)
-                    setArray(2, connection.createArrayOf("text", sailytettavat.map { it.name }.toTypedArray()))
-                }
-        })
-    }
-
-    private fun upsertProjektio(
-        arvioijaId: Int,
-        tavoite: List<YkiArviointioikeusEntity>,
-    ) {
-        if (tavoite.isEmpty()) return
-        jdbcTemplate.batchUpdate(
-            """
-            INSERT INTO yki_arviointioikeus
-                (arvioija_id, kieli, tasot, tila, kauden_alkupaiva, kauden_paattymispaiva,
-                 jatkorekisterointi, ensimmainen_rekisterointipaiva, asha_numero)
-            VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?)
-            ON CONFLICT ON CONSTRAINT yki_arviointioikeus_unique_arvioija_kieli DO UPDATE SET
-                tasot = EXCLUDED.tasot,
-                tila = NULL,
-                kauden_alkupaiva = EXCLUDED.kauden_alkupaiva,
-                kauden_paattymispaiva = EXCLUDED.kauden_paattymispaiva,
-                jatkorekisterointi = EXCLUDED.jatkorekisterointi,
-                ensimmainen_rekisterointipaiva = EXCLUDED.ensimmainen_rekisterointipaiva,
-                asha_numero = EXCLUDED.asha_numero
-            """.trimIndent(),
-            tavoite,
-            tavoite.size,
-        ) { ps: PreparedStatement, oikeus: YkiArviointioikeusEntity ->
-            ps.setInt(1, arvioijaId)
-            ps.setString(2, oikeus.kieli.toString())
-            ps.setArray(3, ps.connection.createArrayOf("text", oikeus.tasot.normalisoidutTasot()))
-            ps.setObject(4, oikeus.kaudenAlkupaiva)
-            ps.setObject(5, oikeus.kaudenPaattymispaiva)
-            ps.setBoolean(6, oikeus.jatkorekisterointi)
-            ps.setObject(7, oikeus.ensimmainenRekisterointipaiva)
-            ps.setString(8, oikeus.ashaNumero)
-        }
-    }
-
     /**
-     * Synkronoi kaudet arviointioikeuksista. Kaytossa vain [Tallennuslahde.KITU]-polulla: Solkin
-     * payload on kielikohtainen ja sen paivat voivat erota kielittain, joten siita syntyisi
-     * paallekkaisia konekirjattuja kausia.
-     *
-     * Arviointioikeudet ovat kielikohtainen projektio ja voivat tulla eri kausista, joten kauden
-     * muita kielia ei poisteta: muuten yhteystiedon korjaus pyyhkisi paattyneelta kaudelta kielet,
-     * joilla on uudempi kausi. [poistaPuuttuvatKielet] on vain koko masterin uudelleenrakennukseen.
+     * Kausimuutoksen jalkeen paivitettavat arvioijan tiedot. Solkiin lahtevat kaikki kaudet, joten
+     * jokainen kausimuutos palauttaa rivin lahetysjonoon, myos paattyneen kauden korjaus.
      */
     @WithSpan
     @Transactional
-    fun synkronoiKaudet(
+    fun paivitaArvioijaKausimuutoksenJalkeen(
         arvioijaId: Int,
-        arviointioikeudet: List<YkiArviointioikeusEntity>,
         tekija: Oid?,
-        poistaPuuttuvatKielet: Boolean = false,
+        tanaan: LocalDate,
     ) {
-        arviointioikeudet
-            .filterNot { it.kieli.isLegacy() }
-            .filter { it.kaudenAlkupaiva != null }
-            .groupBy { it.kaudenAlkupaiva!! }
-            .forEach { (alkupaiva, oikeudet) ->
-                val samaAlkupaiva =
-                    findKaudet(arvioijaId).filter { it.alkupaiva == alkupaiva }.sortedBy { it.id?.toInt() }
-
-                // Samalla alkupaivalla voi olla kaksi kautta eri kielille, joten rivi kuuluu
-                // kauteen, jossa sen kieli jo on. Uudelleenrakennuksessa sama alkupaiva on yksi kausi.
-                oikeudet
-                    .groupBy { oikeus ->
-                        if (poistaPuuttuvatKielet) {
-                            samaAlkupaiva.firstOrNull()
-                        } else {
-                            samaAlkupaiva.firstOrNull { kausi -> kausi.oikeudet.any { it.kieli == oikeus.kieli } }
-                        }?.id?.toInt()
-                    }.forEach { (tunnettuKausiId, kaudenOikeudet) ->
-                        val paattymispaiva = yhteinenPaattymispaiva(kaudenOikeudet)
-                        val olemassa =
-                            tunnettuKausiId
-                                ?: samaAlkupaiva.firstOrNull { it.paattymispaiva == paattymispaiva }?.id?.toInt()
-                        val kausiId = upsertKausi(arvioijaId, olemassa, alkupaiva, paattymispaiva, tekija)
-                        val kausioikeudet = kaudenOikeudet.map { Kausioikeus(it.kieli, it.tasot) }
-                        if (poistaPuuttuvatKielet) {
-                            korvaaOikeudet(kausiId, kausioikeudet)
-                        } else {
-                            kirjoitaOikeudet(kausiId, kausioikeudet)
-                        }
-                    }
-            }
         paivitaEnsimmainenRekisterointipaiva(arvioijaId)
-    }
-
-    private fun yhteinenPaattymispaiva(oikeudet: List<YkiArviointioikeusEntity>): LocalDate? =
-        if (oikeudet.any { it.kaudenPaattymispaiva == null }) {
-            null
-        } else {
-            oikeudet.maxOf { it.kaudenPaattymispaiva!! }
-        }
-
-    private fun upsertKausi(
-        arvioijaId: Int,
-        olemassa: Int?,
-        alkupaiva: LocalDate,
-        paattymispaiva: LocalDate?,
-        tekija: Oid?,
-    ): Int {
-        if (olemassa != null) {
-            jdbcTemplate.update(
-                """
-                UPDATE yki_arvioija_arviointikausi
-                SET paattymispaiva = ?, muokattu = now(), muokkaaja_oid = ?
-                WHERE id = ? AND passivoitu IS NULL AND paattymispaiva IS DISTINCT FROM ?
-                """.trimIndent(),
-                paattymispaiva,
-                tekija?.toString(),
-                olemassa,
-                paattymispaiva,
-            )
-            return olemassa
-        }
-        return jdbcTemplate.queryForObject(
-            """
-            INSERT INTO yki_arvioija_arviointikausi
-                (arvioija_id, alkupaiva, paattymispaiva, luoja_oid, muokkaaja_oid)
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT ON CONSTRAINT yki_arvioija_arviointikausi_unique DO UPDATE
-                SET muokattu = yki_arvioija_arviointikausi.muokattu
-            RETURNING id
-            """.trimIndent(),
-            Int::class.java,
-            arvioijaId,
-            alkupaiva,
-            paattymispaiva,
-            tekija?.toString(),
-            tekija?.toString(),
-        )!!
+        poistaPassivointileimaJosKausiVoimassaTaiTulossa(arvioijaId, tanaan)
+        merkitseMuuttuneeksi(arvioijaId, tekija)
     }
 
     /**
-     * Kirjaa lokiin vain ne kielet joiden kausi tosiasiassa muuttui: pelkka yhteystiedon korjaus
-     * ei saa kasvattaa muutoshistoriaa.
+     * Solkin lahettama arviointioikeus: yhden kielen kausi sellaisena kuin Solki sen tuntee.
+     * Kausitauluissa tilaa ei tallenneta, joten Solkin passivoima oikeus, jonka paattymispaiva
+     * puuttuu tai on vasta tulossa, paatetaan eiliseen. Jos kielella on jo samana paivana alkanut
+     * ja paattynyt kausi, sita kaytetaan, jotta sama lahetys eri paivina ei siirra paattymispaivaa.
+     *
+     * Kieli poistetaan arvioijan muilta kausilta, jotka ovat paallekkain lahetetyn jakson kanssa.
+     * Jakson ulkopuoliset kaudet jaavat historiaksi.
+     *
+     * @return kausi, jos kielen kausi tai tasot muuttuivat, muuten null
      */
     @WithSpan
-    fun kirjaaMuuttuneet(
+    @Transactional
+    fun asetaKielenKausi(
         arvioijaId: Int,
-        ennen: List<YkiArviointioikeusEntity>,
-        jalkeen: List<YkiArviointioikeusEntity>,
-        tekija: Oid?,
-    ) {
-        val aiemmat = ennen.associateBy { it.kieli }
-        val muuttuneet = jalkeen.filter { uusi -> aiemmat[uusi.kieli]?.let { !samaKausi(it, uusi) } ?: true }
-        if (muuttuneet.isEmpty()) return
+        oikeus: Kausioikeus,
+        alkupaiva: LocalDate,
+        paattymispaiva: LocalDate?,
+        passivoitu: Boolean,
+        tanaan: LocalDate,
+    ): YkiArviointikausiEntity? {
+        val kielenKaudet = findKaudet(arvioijaId).filter { kausi -> kausi.oikeudet.any { it.kieli == oikeus.kieli } }
+        val katkaistava = passivoitu && (paattymispaiva == null || !paattymispaiva.isBefore(tanaan))
+        val joPaattynyt =
+            kielenKaudet
+                .filter { katkaistava && it.alkupaiva == alkupaiva && it.paattymispaiva?.isBefore(tanaan) == true }
+                .maxByOrNull { it.paattymispaiva!! }
+        val kohteenPaattymispaiva =
+            when {
+                !katkaistava -> paattymispaiva
+                joPaattynyt != null -> joPaattynyt.paattymispaiva
+                else -> tanaan.minusDays(1)
+            }
 
-        jdbcTemplate.batchUpdate(
-            """
-            INSERT INTO yki_arvioija_kausi
-                (arvioija_id, kieli, tasot, tila, kauden_alkupaiva, kauden_paattymispaiva,
-                 jatkorekisterointi, toimenpide, kirjaaja_oid)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """.trimIndent(),
-            muuttuneet,
-            muuttuneet.size,
-        ) { ps: PreparedStatement, oikeus: YkiArviointioikeusEntity ->
-            ps.setInt(1, arvioijaId)
-            ps.setString(2, oikeus.kieli.toString())
-            ps.setArray(3, ps.connection.createArrayOf("text", oikeus.tasot.normalisoidutTasot()))
-            ps.setString(4, oikeus.tila?.toString())
-            ps.setObject(5, oikeus.kaudenAlkupaiva)
-            ps.setObject(6, oikeus.kaudenPaattymispaiva)
-            ps.setBoolean(7, oikeus.jatkorekisterointi)
-            ps.setString(8, Kausitoimenpide.TALLENNUS.name)
-            ps.setString(9, tekija?.toString())
+        val (kohde, muut) =
+            kielenKaudet.partition { it.alkupaiva == alkupaiva && it.paattymispaiva == kohteenPaattymispaiva }
+        val korvattavat =
+            muut.filter { kausi ->
+                (paattymispaiva == null || !kausi.alkupaiva.isAfter(paattymispaiva)) &&
+                    (kausi.paattymispaiva == null || !kausi.paattymispaiva.isBefore(alkupaiva))
+            }
+        val ennallaan =
+            korvattavat.isEmpty() &&
+                kohde.singleOrNull()?.oikeudet?.any { it.kieli == oikeus.kieli && it.tasot == oikeus.tasot } == true
+        if (ennallaan) return null
+
+        korvattavat.forEach { kausi ->
+            jdbcTemplate.update(
+                "DELETE FROM yki_arvioija_arviointikausi_oikeus WHERE kausi_id = ? AND kieli = ?::yki_tutkintokieli",
+                kausi.id?.toInt(),
+                oikeus.kieli.toString(),
+            )
         }
+        val kausiId =
+            jdbcTemplate.queryForObject(
+                """
+                INSERT INTO yki_arvioija_arviointikausi (arvioija_id, alkupaiva, paattymispaiva, passivoitu)
+                VALUES (?, ?, ?, CASE WHEN ? THEN now() END)
+                ON CONFLICT ON CONSTRAINT yki_arvioija_arviointikausi_unique DO UPDATE
+                    SET muokattu = yki_arvioija_arviointikausi.muokattu
+                RETURNING id
+                """.trimIndent(),
+                Int::class.java,
+                arvioijaId,
+                alkupaiva,
+                kohteenPaattymispaiva,
+                katkaistava && joPaattynyt == null,
+            )!!
+        kirjoitaOikeudet(kausiId, listOf(oikeus))
+        jdbcTemplate.update(
+            """
+            DELETE FROM yki_arvioija_arviointikausi kausi
+            WHERE kausi.arvioija_id = ?
+              AND NOT EXISTS (
+                  SELECT 1 FROM yki_arvioija_arviointikausi_oikeus oikeus WHERE oikeus.kausi_id = kausi.id
+              )
+            """.trimIndent(),
+            arvioijaId,
+        )
+
+        return findKausi(kausiId)
     }
 
-    private fun samaKausi(
-        a: YkiArviointioikeusEntity,
-        b: YkiArviointioikeusEntity,
-    ): Boolean =
-        a.tasot == b.tasot &&
-            a.tila == b.tila &&
-            a.kaudenAlkupaiva == b.kaudenAlkupaiva &&
-            a.kaudenPaattymispaiva == b.kaudenPaattymispaiva &&
-            a.jatkorekisterointi == b.jatkorekisterointi
+    /** Siirtaa arvioijan ensimmaista rekisterointipaivaa annettuun paivaan, jos se on aiempi. */
+    @WithSpan
+    fun aikaistaEnsimmaistaRekisterointipaivaa(
+        arvioijaId: Int,
+        paiva: LocalDate,
+    ) {
+        jdbcTemplate.update(
+            """
+            UPDATE yki_arvioija
+            SET arvioijan_ensimmainen_rekisterointipaiva = ?
+            WHERE id = ?
+              AND (arvioijan_ensimmainen_rekisterointipaiva IS NULL
+                   OR arvioijan_ensimmainen_rekisterointipaiva > ?)
+            """.trimIndent(),
+            paiva,
+            arvioijaId,
+            paiva,
+        )
+    }
 
     /**
      * Rivin id lahetetaan Solkiin arviointioikeuden tunnisteena, joten olemassa olevan kielen rivi
-     * paivitetaan paikallaan eika sita poisteta ja lisata uudelleen.
+     * paivitetaan paikallaan eika sita poisteta ja lisata uudelleen. Vanhentuneet kielet eivat ole
+     * kausilomakkeella, joten niita ei poisteta.
      */
     private fun korvaaOikeudet(
         kausiId: Int,
         oikeudet: List<Kausioikeus>,
     ) {
+        val sailytettavat =
+            (oikeudet.map { it.kieli } + Tutkintokieli.entries.filter { it.isLegacy() })
+                .distinct()
+                .map { it.toString() }
+                .toTypedArray()
         jdbcTemplate.update { connection ->
             connection
                 .prepareStatement(
                     "DELETE FROM yki_arvioija_arviointikausi_oikeus WHERE kausi_id = ? AND kieli::text <> ALL (?)",
                 ).apply {
                     setInt(1, kausiId)
-                    setArray(2, connection.createArrayOf("text", oikeudet.map { it.kieli.toString() }.toTypedArray()))
+                    setArray(2, connection.createArrayOf("text", sailytettavat))
                 }
         }
         kirjoitaOikeudet(kausiId, oikeudet)

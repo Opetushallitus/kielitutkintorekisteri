@@ -19,6 +19,16 @@ internal fun Raise<ValidationError>.validateKaudenAlkupaiva(
     }
 }
 
+/** Vanhentunutta tutkintokielta ei voi myontaa eika perua, joten sita ei oteta vastaan. */
+internal fun Raise<ValidationError>.validateEiVanhentuneitaKielia(kielet: List<Tutkintokieli>) {
+    ensure(kielet.none { it.isLegacy() }) {
+        ValidationError(
+            listOf("arviointioikeus"),
+            "Vanhentunutta tutkintokieltä ei voi lisätä arviointikaudelle",
+        )
+    }
+}
+
 internal fun RaiseAccumulate<ValidationError>.validateArviointioikeudet(
     oikeudet: List<Pair<Tutkintokieli, Set<Tutkintotaso>>>,
 ) {

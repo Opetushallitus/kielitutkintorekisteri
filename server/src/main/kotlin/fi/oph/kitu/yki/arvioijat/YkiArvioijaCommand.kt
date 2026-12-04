@@ -26,12 +26,7 @@ data class TallennaArvioija(
 ) {
     val kaudenPaattymispaiva: LocalDate get() = Arviointikausi.paattymispaiva(kaudenAlkupaiva)
 
-    /**
-     * Tila jatetaan tyhjaksi: se lasketaan kauden paivista, ks. [Rekisterointitila].
-     * Jatkorekisterointi johdetaan samasta datasta, joten se ei voi olla ristiriidassa
-     * merkinnan historian kanssa eika muuttumaton tallennus kasvata kausihistoriaa.
-     */
-    fun toEntity(ensimmainenRekisterointipaiva: LocalDate = kaudenAlkupaiva): YkiArvioijaEntity =
+    fun toEntity(): YkiArvioijaEntity =
         YkiArvioijaEntity(
             id = null,
             arvioijaOid = arvioijaOid,
@@ -43,21 +38,14 @@ data class TallennaArvioija(
             katuosoite = katuosoite,
             postinumero = postinumero,
             postitoimipaikka = postitoimipaikka,
-            arviointioikeudet =
-                arviointioikeudet.map { oikeus ->
-                    YkiArviointioikeusEntity(
-                        id = null,
-                        arvioijaId = null,
-                        kieli = oikeus.kieli,
-                        tasot = oikeus.tasot,
-                        tila = null,
-                        kaudenAlkupaiva = kaudenAlkupaiva,
-                        kaudenPaattymispaiva = kaudenPaattymispaiva,
-                        jatkorekisterointi = kaudenAlkupaiva > ensimmainenRekisterointipaiva,
-                        ensimmainenRekisterointipaiva = ensimmainenRekisterointipaiva,
-                        rekisteriintuontiaika = null,
-                    )
-                },
+        )
+
+    fun toKausi(): UusiKausi =
+        UusiKausi(
+            alkupaiva = kaudenAlkupaiva,
+            paattymispaiva = kaudenPaattymispaiva,
+            oikeudet = arviointioikeudet.map { Kausioikeus(it.kieli, it.tasot) },
+            ashaNumero = ashaNumero,
         )
 
     data class Arviointioikeus(
@@ -68,8 +56,8 @@ data class TallennaArvioija(
 
 /**
  * Henkilotiedot tulevat ONR:sta, rekisterimerkinnan tiedot kitusta. Jos arvioija loytyy jo
- * rekisterista, [olemassaolevaMerkinta] kantaa hanen nykyiset arviointioikeutensa, ASHA-numeronsa
- * ja kautensa lomakkeelle — muuten tallennus pyyhkisi ne.
+ * rekisterista, [olemassaolevaMerkinta] kantaa hanen yhteystietonsa ja [ajankohtaisetOikeudet]
+ * hanen nykyiset arviointioikeutensa lomakkeelle.
  */
 data class ArvioijanEsitaytto(
     val arvioijaOid: Oid,
@@ -82,6 +70,7 @@ data class ArvioijanEsitaytto(
     val postitoimipaikka: String?,
     val turvakielto: Turvakieltotieto,
     val olemassaolevaMerkinta: YkiArvioijaEntity?,
+    val ajankohtaisetOikeudet: List<AjankohtainenOikeus> = emptyList(),
 )
 
 /**

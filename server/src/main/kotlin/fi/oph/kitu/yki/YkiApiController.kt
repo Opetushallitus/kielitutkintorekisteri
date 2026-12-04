@@ -9,6 +9,7 @@ import fi.oph.kitu.tiedontuontischema.TiedonsiirtoFailure
 import fi.oph.kitu.tiedontuontischema.TiedonsiirtoSuccess
 import fi.oph.kitu.tiedontuontischema.TiedonsiirtoValidation
 import fi.oph.kitu.tiedontuontischema.YkiSuoritus
+import fi.oph.kitu.util.TimeService
 import fi.oph.kitu.util.validation.orThrowBadRequest
 import fi.oph.kitu.util.validation.validate
 import fi.oph.kitu.yki.Arviointitila.ARVIOITU
@@ -62,6 +63,7 @@ class YkiApiController(
     private val ilmoittautumisjarjestelma: IlmoittautumisjarjestelmaService,
     private val arvioijaService: YkiArvioijaService,
     private val asetukset: ArvioijarekisteriAsetukset,
+    private val timeService: TimeService,
 ) {
     @GetMapping("/suoritukset", "/suoritus", produces = ["text/csv"])
     fun getSuorituksetAsCsv(
@@ -443,9 +445,7 @@ class YkiApiController(
             paivitaYhteystiedot(validatedArvioija)
         } else {
             // Siirtymavaihe: kitu ei ole viela master, joten Solkin koko payload otetaan vastaan.
-            // Osittainen push ei saa pyyhkia muita kielia eika Solkin omaa dataa lahetetaan
-            // takaisin Solkiin (Tallennuslahde.SOLKI hoitaa molemmat).
-            ykiArvioijaRepository.tallenna(validatedArvioija.toEntity(), lahde = Tallennuslahde.SOLKI)
+            ykiArvioijaRepository.tallennaSolkinLahetys(validatedArvioija, timeService.today())
             TiedonsiirtoSuccess().toResponseEntity()
         }
     }

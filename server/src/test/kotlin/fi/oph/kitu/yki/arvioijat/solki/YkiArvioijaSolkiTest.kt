@@ -13,17 +13,18 @@ import fi.oph.kitu.yki.Tutkintotaso
 import fi.oph.kitu.yki.arvioijat.ArvioijarekisteriAsetukset
 import fi.oph.kitu.yki.arvioijat.Kausioikeus
 import fi.oph.kitu.yki.arvioijat.Tallennuslahde
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaEntity
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaKausiRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaPoistoRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
-import fi.oph.kitu.yki.arvioijat.YkiArviointioikeusEntity
+import fi.oph.kitu.yki.arvioijat.arvioija
 import fi.oph.kitu.yki.arvioijat.arvioijaOid
+import fi.oph.kitu.yki.arvioijat.arviointioikeus
 import fi.oph.kitu.yki.arvioijat.solki.Lahetystulos
 import fi.oph.kitu.yki.arvioijat.solki.SolkiArvioijaException
 import fi.oph.kitu.yki.arvioijat.solki.SolkiArvioijaPoistoRequest
 import fi.oph.kitu.yki.arvioijat.solki.SolkiArvioijaRequest
 import fi.oph.kitu.yki.arvioijat.solki.SolkiArvioijaServiceImpl
+import fi.oph.kitu.yki.arvioijat.tallenna
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -238,23 +239,6 @@ class YkiArvioijaSolkiTest(
     }
 
     @Test
-    fun `tunnisteet ovat tyhjia kun kautta ei ole tallennettu kitussa`() {
-        tallenna(lahde = Tallennuslahde.SOLKI)
-        val id = repository.findByArvioijaOid(Oid.parse("1.2.246.562.24.20281155246").getOrThrow())!!.id!!.toInt()
-        assertEquals(0, kausiRepository.findKaudet(id).size)
-
-        solki.lahetaArvioijaKasin(repository.findArvioijaById(id)!!)
-
-        val kausi =
-            stub.lahetetyt
-                .single()
-                .arviointikaudet
-                .single()
-        assertNull(kausi.id)
-        assertEquals(listOf(null), kausi.arviointioikeudet.map { it.id })
-    }
-
-    @Test
     fun `sanomassa ovat kaikki kaudet, myos paattyneet ja samanaikaiset`() {
         val id = tallenna(kaudenAlkupaiva = LocalDate.of(2019, 1, 1), kaudenPaattymispaiva = LocalDate.of(2023, 12, 31))
         kausiRepository.lisaaKausi(
@@ -316,42 +300,6 @@ class YkiArvioijaSolkiTest(
     }
 
     @Test
-    fun `arviointioikeuden tunniste sailyy kun arvioija tallennetaan uudelleen`() {
-        val id =
-            tallenna(
-                kielet =
-                    mapOf(
-                        Tutkintokieli.FIN to setOf(Tutkintotaso.PT),
-                        Tutkintokieli.SWE to setOf(Tutkintotaso.YT),
-                    ),
-            )
-        val ennen = kausiRepository.findKaudet(id).single()
-
-        tallenna(
-            kielet =
-                mapOf(
-                    Tutkintokieli.FIN to setOf(Tutkintotaso.PT, Tutkintotaso.KT),
-                    Tutkintokieli.ENG to setOf(Tutkintotaso.PT),
-                ),
-        )
-
-        val jalkeen = kausiRepository.findKaudet(id).single()
-        assertEquals(ennen.id, jalkeen.id)
-        assertEquals(
-            setOf(Tutkintokieli.FIN, Tutkintokieli.ENG, Tutkintokieli.SWE),
-            jalkeen.oikeudet.map { it.kieli }.toSet(),
-            "tallennus ei poista kauden muita kielia",
-        )
-        assertEquals(
-            ennen.oikeudet.single { it.kieli == Tutkintokieli.SWE }.id,
-            jalkeen.oikeudet.single { it.kieli == Tutkintokieli.SWE }.id,
-        )
-        val fin = jalkeen.oikeudet.single { it.kieli == Tutkintokieli.FIN }
-        assertEquals(ennen.oikeudet.single { it.kieli == Tutkintokieli.FIN }.id, fin.id)
-        assertEquals(setOf(Tutkintotaso.PT, Tutkintotaso.KT), fin.tasot)
-    }
-
-    @Test
     fun `arviointioikeuden tunniste sailyy kun kautta muokataan`() {
         val id =
             tallenna(
@@ -391,7 +339,12 @@ class YkiArvioijaSolkiTest(
                     ),
             )
 
-        val request = SolkiArvioijaRequest.of(repository.findArvioijaById(id)!!, syntymaaika = null)
+        val request =
+            SolkiArvioijaRequest.of(
+                repository.findArvioijaById(id)!!,
+                syntymaaika = null,
+                kausiRepository.findKaudet(id),
+            )
 
         assertEquals(
             listOf(Tutkintokieli.FIN),
@@ -406,7 +359,12 @@ class YkiArvioijaSolkiTest(
     fun `pelkka vanhentunut kieli ei muodosta kautta`() {
         val id = tallenna(lahde = Tallennuslahde.SOLKI, kielet = mapOf(Tutkintokieli.ENG11 to setOf(Tutkintotaso.PT)))
 
-        val request = SolkiArvioijaRequest.of(repository.findArvioijaById(id)!!, syntymaaika = null)
+        val request =
+            SolkiArvioijaRequest.of(
+                repository.findArvioijaById(id)!!,
+                syntymaaika = null,
+                kausiRepository.findKaudet(id),
+            )
 
         assertEquals(emptyList(), request.arviointikaudet)
     }
@@ -660,29 +618,19 @@ class YkiArvioijaSolkiTest(
         kielet: Map<Tutkintokieli, Set<Tutkintotaso>> = mapOf(Tutkintokieli.FIN to setOf(Tutkintotaso.PT)),
     ): Int =
         repository.tallenna(
-            YkiArvioijaEntity(
-                id = null,
-                arvioijaOid = Oid.parse(oid).getOrThrow(),
-                henkilotunnus = null,
+            arvioija(
+                oid = Oid.parse(oid).getOrThrow(),
                 sukunimi = "Öhman-Testi",
                 etunimet = "Ranja Testi",
-                sahkopostiosoite = "testi@testi.fi",
-                katuosoite = "Testikuja 5",
-                postinumero = "40100",
                 postitoimipaikka = "Testila",
-                arviointioikeudet =
+                oikeudet =
                     kielet.map { (kieli, tasot) ->
-                        YkiArviointioikeusEntity(
-                            id = null,
-                            arvioijaId = null,
+                        arviointioikeus(
                             kieli = kieli,
                             tasot = tasot,
-                            tila = null,
                             kaudenAlkupaiva = kaudenAlkupaiva,
                             kaudenPaattymispaiva = kaudenPaattymispaiva,
-                            jatkorekisterointi = false,
                             ensimmainenRekisterointipaiva = LocalDate.of(2024, 1, 1),
-                            rekisteriintuontiaika = null,
                         )
                     },
             ),

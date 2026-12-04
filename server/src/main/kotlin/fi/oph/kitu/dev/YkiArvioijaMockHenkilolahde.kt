@@ -3,7 +3,7 @@ package fi.oph.kitu.dev
 import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.oppijanumero.MockHenkilolahde
 import fi.oph.kitu.oppijanumero.OppijanumerorekisteriHenkilo
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaArviointioikeus
+import fi.oph.kitu.yki.arvioijat.YkiArvioijaEntity
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
 import org.slf4j.LoggerFactory
 import org.springframework.boot.ApplicationArguments
@@ -32,13 +32,13 @@ class YkiArvioijaMockHenkilolahde(
     override fun run(args: ApplicationArguments) {
         arvioijaHenkilot =
             repository
-                .allArviontioikeudet()
-                .associate { it.arvioijanOppijanumero to henkiloksi(it) }
+                .findAll()
+                .associate { it.arvioijaOid to henkiloksi(it) }
         logger.info("Ladattiin {} YKI-arvioijaa mock-oppijanumerorekisteriin", arvioijaHenkilot.size)
     }
 
-    private fun henkiloksi(arvioija: YkiArvioijaArviointioikeus): OppijanumerorekisteriHenkilo {
-        val oid = arvioija.arvioijanOppijanumero.toString()
+    private fun henkiloksi(arvioija: YkiArvioijaEntity): OppijanumerorekisteriHenkilo {
+        val oid = arvioija.arvioijaOid.toString()
         return OppijanumerorekisteriHenkilo(
             oidHenkilo = oid,
             hetu = arvioija.henkilotunnus,
@@ -70,7 +70,7 @@ class YkiArvioijaMockHenkilolahde(
         )
     }
 
-    private fun yhteystiedot(arvioija: YkiArvioijaArviointioikeus) =
+    private fun yhteystiedot(arvioija: YkiArvioijaEntity) =
         OppijanumerorekisteriHenkilo.Yhteystietoryhma(
             id = null,
             ryhmaKuvaus = "yhteystietotyyppi4",

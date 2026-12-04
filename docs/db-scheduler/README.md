@@ -111,19 +111,8 @@ Yöllinen ajo (02:15), joka poimii kaikki lähettämättömät rivit yrityslasku
 
 ### Poista sailytysajan ylittaneet YKI-arvioijamerkinnat
 
-Poistaa arvioijamerkinnät, joiden säilytysaika on täyttynyt. Ei poista arvioijaa, jolla on
-kausimasterissa yhä voimassa oleva kausi.
-
-### Paivita YKI-arvioijien arviointioikeusprojektio
-
-Päivittää `yki_arviointioikeus`-projektion kausimasterista. Tarvitaan, koska projisoitava kausi
-riippuu kuluvasta päivästä ja vanhenee itsestään, kun tuleva kausi alkaa. Kirjoittaa vain
-tosiasiassa muuttuneet arvot, jottei koko rekisteri leimaudu muokatuksi.
-
-### Synkronoi YKI-arvioijien kaudet arviointioikeuksista
-
-Rakentaa kausimasterin olemassa olevista arviointioikeuksista. **Tarkoitettu ajettavaksi käsin
-tästä käyttöliittymästä** ennen kuin Solki-integraation kytkin avataan.
+Poistaa arvioijamerkinnät, joiden säilytysaika on täyttynyt. Ei poista arvioijaa, jolla on yhä
+voimassa oleva tai tuleva kausi.
 
 ### Hae YKI-arvioijahakemukset atarusta
 

@@ -18,7 +18,6 @@ import fi.oph.kitu.yki.arvioijat.solki.SolkiArvioijaService
 import io.opentelemetry.instrumentation.annotations.WithSpan
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.stereotype.Service
-import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
@@ -88,18 +87,15 @@ class YkiArvioijaService(
                 // Lisayslomakkeelle voi paatya myos jo rekisterissa oleva arvioija (jatkokausi),
                 // jolloin tallennus paivittaa merkintaa eika aloita sita alusta.
                 val olemassaoleva = repository.findByArvioijaOid(validoitu.arvioijaOid)
-                tallennaTaiKonflikti(
-                    entiteetti(validoitu, olemassaoleva),
-                    tekija,
-                    odotettuMuokkaushetki,
-                ).flatMap { id ->
-                    kausiRepository.viimeisteleKausi(
-                        id,
-                        validoitu.kaudenAlkupaiva,
-                        validoitu.kaudenPaattymispaiva,
-                        validoitu.ashaNumero,
+                konfliktiVirheeksi {
+                    repository.tallennaArvioijaJaKausi(
+                        validoitu.toEntity().copy(passivoitu = olemassaoleva?.passivoitu),
+                        validoitu.toKausi(),
                         timeService.today(),
+                        tekija,
+                        odotettuMuokkaushetki,
                     )
+                }.flatMap { id ->
                     auditLogger.log(
                         if (olemassaoleva == null) {
                             AuditLogOperation.YkiArvioijaCreated
@@ -113,12 +109,10 @@ class YkiArvioijaService(
             }
 
     /**
-     * Passivointi ei kulje lomakkeen kautta, joten se rakentaa entiteetin suoraan olemassa olevasta
-     * rivista. Tila lasketaan kaudesta, joten passivointi paattaa kauden tahan paivaan — mutta vain
-     * kiristaen: nappi tarjotaan myos luonnollisesti paattyneelle merkinnalle, ja ilman kiristysta
-     * klikkaus pidentaisi vanhentuneen arviointioikeuden tahan paivaan asti ja kirjaisi
-     * kausihistoriaan hallintopaatoksen jota ei tehty. Sailytysajan laskenta alkaa
-     * passivointihetkesta, joten aiemmin passivoidun leimaa ei siirreta eteenpain.
+     * Passivointi paattaa voimassa olevat ja tulevat kaudet tahan paivaan, mutta vain kiristaen:
+     * nappi tarjotaan myos luonnollisesti paattyneelle merkinnalle, eika klikkaus saa pidentaa
+     * vanhentunutta arviointioikeutta. Sailytysajan laskenta alkaa passivointihetkesta, joten
+     * aiemmin passivoidun leimaa ei siirreta eteenpain.
      */
     @WithSpan
     fun passivoiArvioija(
@@ -126,28 +120,8 @@ class YkiArvioijaService(
         tekija: Oid?,
     ): Either<YkiArvioijaError, YkiArvioijaEntity> {
         val olemassaoleva = repository.findArvioijaById(id) ?: return YkiArvioijaError.ArvioijaaEiLoydy.left()
-        val tanaan = timeService.today()
 
-        val passivoitu =
-            olemassaoleva.copy(
-                passivoitu = olemassaoleva.passivoitu ?: timeService.now().atOffset(ZoneOffset.UTC),
-                arviointioikeudet =
-                    olemassaoleva.arviointioikeudet.map { oikeus ->
-                        // Alkupaivaan ei kosketa: passivoiKaudet ei koske siihen masterissa
-                        // kaan, ja jos ne eroavat, tallennan synkronoima kausi ei osu mihinkaan
-                        // olemassa olevaan ja syntyy haamukausi.
-                        oikeus.copy(
-                            tila = null,
-                            kaudenPaattymispaiva = minOf(oikeus.kaudenPaattymispaiva ?: tanaan, tanaan),
-                        )
-                    },
-            )
-
-        // Kaudet ovat master, joten ne katkaistaan ensin: ilman sita projektion uudelleenlaskenta
-        // palauttaisi alkuperaiset paivat. Jarjestys ratkaisee myos siksi, etta tallenna
-        // synkronoi kaudet oikeuksista — katkaistuun kauteen se osuu paivityksena, ei lisayksena.
-        kausiRepository.passivoiKaudet(id, tanaan, tekija)
-        repository.tallenna(passivoitu, tekija)
+        repository.passivoiArvioija(id, timeService.now().atOffset(ZoneOffset.UTC), timeService.today(), tekija)
         auditLogger.log(AuditLogOperation.YkiArvioijaPassivated, olemassaoleva.arvioijaOid)
 
         return lahetaSolkiin(id)
@@ -204,11 +178,7 @@ class YkiArvioijaService(
     @WithSpan
     fun onOlemassa(id: Int): Boolean = repository.findArvioijaById(id) != null
 
-    /**
-     * Vain yhteystiedot: kaudet muokataan omilla reiteillaan. Arviointioikeudet kopioidaan
-     * tallennettavaan entiteettiin sellaisenaan, joten myos Solkin kirjaama tila sailyy eika
-     * yhteystiedon korjaus elvyta passivoitua merkintaa.
-     */
+    /** Vain yhteystiedot: kaudet muokataan omilla reiteillaan. */
     @WithSpan
     fun paivitaArvioija(
         id: Int,
@@ -225,66 +195,33 @@ class YkiArvioijaService(
             .validate(kohdistettu)
             .mapLeft { YkiArvioijaError.Validointivirheet(it) }
             .flatMap { validoitu ->
-                tallennaTaiKonflikti(
-                    olemassaoleva.copy(
-                        sukunimi = validoitu.sukunimi,
-                        etunimet = validoitu.etunimet,
-                        sahkopostiosoite = validoitu.sahkopostiosoite,
-                        puhelinnumero = validoitu.puhelinnumero,
-                        katuosoite = validoitu.katuosoite,
-                        postinumero = validoitu.postinumero,
-                        postitoimipaikka = validoitu.postitoimipaikka,
-                    ),
-                    tekija,
-                    odotettuMuokkaushetki,
-                ).flatMap {
+                konfliktiVirheeksi {
+                    repository.tallenna(
+                        olemassaoleva.copy(
+                            sukunimi = validoitu.sukunimi,
+                            etunimet = validoitu.etunimet,
+                            sahkopostiosoite = validoitu.sahkopostiosoite,
+                            puhelinnumero = validoitu.puhelinnumero,
+                            katuosoite = validoitu.katuosoite,
+                            postinumero = validoitu.postinumero,
+                            postitoimipaikka = validoitu.postitoimipaikka,
+                        ),
+                        tekija,
+                        odotettuMuokkaushetki = odotettuMuokkaushetki,
+                    )
+                }.flatMap {
                     auditLogger.log(AuditLogOperation.YkiArvioijaUpdated, validoitu.arvioijaOid)
                     lahetaSolkiin(id)
                 }
             }
     }
 
-    /**
-     * Lomake kantaa vain virkailijan syottamat kentat; tila lasketaan kaudesta. Sailytysajan
-     * alkuhetki paatellaan tallennettavista kausista eika lomakkeen kaudesta, koska
-     * [paataMuuttumatonPassivoitu] voi viela kiristaa kautta: muuten passiiviseksi jaava merkinta
-     * menettaisi alkuhetkensa.
-     */
-    private fun entiteetti(
-        validoitu: TallennaArvioija,
-        olemassaoleva: YkiArvioijaEntity?,
-    ): YkiArvioijaEntity {
-        val tanaan = timeService.today()
-        val tallennettava = validoitu.toEntity(ensimmainenRekisterointipaiva(olemassaoleva, validoitu))
-        val arviointioikeudet = tallennettava.arviointioikeudet
-        val merkintaJaaPassiiviseksi =
-            arviointioikeudet.all { Rekisterointitila.laske(it, tanaan) == Rekisterointitila.PASSIVOITU }
-
-        return tallennettava.copy(
-            passivoitu = olemassaoleva?.passivoitu?.takeIf { merkintaJaaPassiiviseksi },
-            arviointioikeudet = arviointioikeudet,
-        )
-    }
-
-    private fun tallennaTaiKonflikti(
-        arvioija: YkiArvioijaEntity,
-        tekija: Oid?,
-        odotettuMuokkaushetki: OffsetDateTime?,
-    ): Either<YkiArvioijaError, Int> =
+    private fun konfliktiVirheeksi(tallenna: () -> Int): Either<YkiArvioijaError, Int> =
         try {
-            repository.tallenna(arvioija, tekija, odotettuMuokkaushetki = odotettuMuokkaushetki).right()
+            tallenna().right()
         } catch (_: OptimisticLockingFailureException) {
             YkiArvioijaError.MuokattuSamanaikaisesti.left()
         }
-
-    private fun ensimmainenRekisterointipaiva(
-        olemassaoleva: YkiArvioijaEntity?,
-        komento: TallennaArvioija,
-    ): LocalDate =
-        olemassaoleva
-            ?.arviointioikeudet
-            ?.minOfOrNull { it.ensimmainenRekisterointipaiva }
-            ?: komento.kaudenAlkupaiva
 
     private fun haeOid(oppijanumero: String?): Either<YkiArvioijaError, Oid> {
         val syote =
@@ -316,6 +253,8 @@ class YkiArvioijaService(
                         .orEmpty()
                         .flatMap { it.yhteystieto.orEmpty() }
 
+                val olemassaoleva = repository.findByArvioijaOid(oid)
+
                 fun arvo(tyyppi: String): String? =
                     yhteystiedot
                         .firstOrNull { it.yhteystietoTyyppi == tyyppi && !it.yhteystietoArvo.isNullOrBlank() }
@@ -331,7 +270,12 @@ class YkiArvioijaService(
                     postinumero = arvo("YHTEYSTIETO_POSTINUMERO"),
                     postitoimipaikka = arvo("YHTEYSTIETO_KAUPUNKI"),
                     turvakielto = if (henkilo.turvakielto == true) Turvakieltotieto.ON else Turvakieltotieto.EI,
-                    olemassaolevaMerkinta = repository.findByArvioijaOid(oid),
+                    olemassaolevaMerkinta = olemassaoleva,
+                    ajankohtaisetOikeudet =
+                        olemassaoleva
+                            ?.id
+                            ?.let { kausiRepository.findAjankohtaisetOikeudet(it.toInt(), timeService.today()) }
+                            .orEmpty(),
                 )
             }
 
