@@ -157,7 +157,7 @@ kuvattu sivulla [Eräajot](../db-scheduler).
 | Lambda-runtimet            | Seuraavat `aws-cdk-lib`-kirjaston versiota                                          | `Runtime.NODEJS_LATEST`           |
 | CodeQL                     | Analysoi Kotlin- ja TypeScript-koodin PR:ssä, mainissa ja viikoittain               | `.github/workflows/codeql.yml`    |
 | ECR-skannaus               | Skannaa jokaisen ECR:ään viedyn imagen                                              | `container-repository-stack.ts`   |
-| `npm audit signatures`     | Tarkistaa npm-pakettien allekirjoitukset ennen deployta ja selaintestejä            | `build.yml`, `_deploy-env.yml`    |
+| `npm audit signatures`     | Tarkistaa npm-pakettien allekirjoitukset ennen deployta ja selaintestejä            | `build.yml`                       |
 | AWS audit                  | Etsii viikoittain orvot stackit ja vanhentuneet Lambda-runtimet                     | `.github/workflows/aws-audit.yml` |
 
 ### Varmuuskopiot

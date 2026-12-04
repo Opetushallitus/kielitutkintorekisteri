@@ -70,9 +70,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
         working-directory: infra
-      - name: Verify npm registry signatures
-        run: npm audit signatures
-        working-directory: infra
       - name: deploy
         working-directory: infra
         run: |
@@ -117,9 +114,6 @@ jobs:
           role-to-assume: arn:aws:iam::${{ env.ACCOUNT_ID }}:role/kitu-github-actions-diff-role
       - name: Install dependencies
         run: npm ci
-        working-directory: infra
-      - name: Verify npm registry signatures
-        run: npm audit signatures
         working-directory: infra
       - name: diff
         working-directory: infra
