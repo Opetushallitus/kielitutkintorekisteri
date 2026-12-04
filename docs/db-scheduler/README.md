@@ -77,6 +77,16 @@ Ajo **korvaa keskeneräiset kokonaan** (valmiisiin ei kosketa), joten ikkuna on 
 keskeneräisten säilytysaika: ikkunan ulkopuolelle valunut keskeneräinen katoaa näkymästä
 seuraavassa ajossa. Käsin käynnistetty ajo laskee ikkunan käynnistyshetkestä.
 
+### Päivitä kotoutumiskoulutuksen oppijanumeroiden linkitykset
+
+Kysyy Oppijanumerorekisteristä jokaisen rekisterissä olevan oppijanumeron nykyisen pääoppijanumeron
+ja tallentaa tauluun `koto_oppijanumero_linkitys` ne, joilla se on eri kuin suoritukselle tallennettu.
+Uusintasuorituksen tunnistus pitää linkitettyjä oppijanumeroita samana oppijana tämän taulun avulla,
+joten Oppijanumerorekisterissä tehty henkilöiden yhdistäminen näkyy tunnistuksessa seuraavan ajon
+jälkeen. Aikataulu on `kitu.kotoutumiskoulutus.scheduling.paivitaOppijanumeroLinkitykset.schedule`.
+
+Jos Oppijanumerorekisteri ei vastaa, ajo kaatuu ja edelliset linkitykset jäävät voimaan.
+
 ### Kotoutumiskoulutuksen kielitaidon tehtäväpankin lataus
 
 Lataa tehtäväpankin varmuuskopion S3-bucketiin, poistaa sisällöltään samat kopiot ja purkaa
