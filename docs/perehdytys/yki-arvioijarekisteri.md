@@ -69,7 +69,7 @@ Tilanne 3.12.2026:
 
 Kun muokkaus ei ole käytössä, arvioijat näkyvät listalla ja CSV-latauksessa, mutta lisäys- ja
 muokkaustoimintoja ei ole. Kun automaattinen lähetys ei ole käytössä, rajapinta ottaa Solkilta
-vastaan arvioijan kaikki tiedot ja tallentaa ne sellaisinaan. Tämä vastaanotto poistuu: kun
+vastaan arvioijan kaikki tiedot ja tallentaa lähetetyt arviointioikeudet kausiksi. Tämä vastaanotto poistuu: kun
 arvioijarekisterin master on Kielitutkintorekisterissä, Solki ei enää lähetä arvioijien tietoja.
 
 ## 2. Sanasto
@@ -178,41 +178,30 @@ Koodi on näissä paketeissa:
 
 ### Taulut
 
-| Taulu                                | Sisältö                                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `yki_arvioija`                       | Arvioija: oppijanumero, nimet, yhteystiedot, passivointihetki ja Solki-lähetyksen tila      |
-| `yki_arvioija_arviointikausi`        | Kausi: alku- ja päättymispäivä ja ASHA-numero                                               |
-| `yki_arvioija_arviointikausi_oikeus` | Kauden arviointioikeudet: kieli ja tasot                                                    |
-| `yki_arviointioikeus`                | Projektio: yksi rivi arvioijan kieltä kohden siitä kaudesta, joka kielellä on ajankohtaisin |
-| `yki_arvioija_kausi`                 | Muutosloki                                                                                  |
-| `yki_arvioija_poisto`                | Solkille lähtevät poistoilmoitukset, kunnes ne on toimitettu                                |
-| `yki_arvioijahakemus_tarkistettava`  | Tarkistusta odottavat hakemukset                                                            |
-| `yki_arvioijahakemus_virhe`          | Hakemukset, joita ei voitu ottaa tarkistettaviksi, ja virheen syy                           |
-| `yki_arvioijahakemus`                | Kirjanpito: yksilöintiä odottavat, vahvistettavana olevat ja vahvistetut hakemukset         |
-
-Projektioon valitaan jokaiselle kielelle yksi kausi: voimassa oleva, muuten tuleva, muuten
-viimeksi päättynyt (`Kausiprojektio`). Projektio kirjoitetaan uudelleen jokaisen kausimuutoksen
-yhteydessä.
+| Taulu                                | Sisältö                                                                                |
+| ------------------------------------ | -------------------------------------------------------------------------------------- |
+| `yki_arvioija`                       | Arvioija: oppijanumero, nimet, yhteystiedot, passivointihetki ja Solki-lähetyksen tila |
+| `yki_arvioija_arviointikausi`        | Kausi: alku- ja päättymispäivä ja ASHA-numero                                          |
+| `yki_arvioija_arviointikausi_oikeus` | Kauden arviointioikeudet: kieli ja tasot                                               |
+| `yki_arviointioikeus`                | Käytöstä poistettu. Sitä ei lueta eikä siihen kirjoiteta, ja se poistetaan.            |
+| `yki_arvioija_kausi`                 | Muutosloki                                                                             |
+| `yki_arvioija_poisto`                | Solkille lähtevät poistoilmoitukset, kunnes ne on toimitettu                           |
+| `yki_arvioijahakemus_tarkistettava`  | Tarkistusta odottavat hakemukset                                                       |
+| `yki_arvioijahakemus_virhe`          | Hakemukset, joita ei voitu ottaa tarkistettaviksi, ja virheen syy                      |
+| `yki_arvioijahakemus`                | Kirjanpito: yksilöintiä odottavat, vahvistettavana olevat ja vahvistetut hakemukset    |
 
 Henkilötunnusta ei tallenneta hakemuksista eikä käsin lisätyistä arvioijista.
 
-### Miksi projektio on taulu eikä näkymä
+### Lista johdetaan kausista
 
-Lista, CSV-lataus ja tilan laskenta lukevat projektiota, eivät kausitauluja. Projektio päivittyy
-kahdella tavalla: jokainen kausimuutos kirjoittaa arvioijan rivit heti, ja yöllinen eräajo
-päivittää ne arvioijat, joiden kielellä kausi on vaihtunut seuraavaan ilman, että kukaan muutti
-mitään. Tietokannan näkymä tai materialisoitu näkymä ei sovi tähän kolmesta syystä:
+Kaudet ovat arviointioikeuksien ainoa tallennuspaikka. Lista ja CSV-lataus näyttävät yhden rivin
+arvioijan kieltä kohden, ja rivi johdetaan kausista joka kerta, kun sivu ladataan
+(`Arviointioikeusnakyma`). Jokaiselle kielelle valitaan yksi kausi: voimassa oleva, muuten tuleva,
+muuten viimeksi päättynyt. Samasta kyselystä tulevat rivin tila, jatkorekisteröinti ja ensimmäinen
+rekisteröintipäivä.
 
-- **Taulussa on rivejä, joita ei voi johtaa kausista.** Solkin lähettämä arvioija tallentuu vain
-  tähän tauluun, ja käytöstä poistuneiden kielten oikeudet ovat vain siinä.
-- **Kausi valitaan sovelluksen päivällä.** `Kausiprojektio` saa päivän parametrina, ja palvelin
-  laskee sen Suomen ajassa. Näkymälle päivää ei voi antaa.
-- **Materialisoitu näkymä pitäisi sekin päivittää öisin.** Sen päivitys kirjoittaisi koko taulun
-  uudelleen, kun eräajo kirjoittaa vain ne arvioijat, joiden rivit muuttuivat.
-
-Hinta on, että projektio voi olla jäljessä: kun kielen kausi vaihtuu seuraavaan, lista näyttää
-edellisen kauden päivät yölliseen ajoon asti. Siksi säilytysajan laskenta lukee projektion lisäksi
-kausitauluja.
+Koska riviä ei tallenneta, se vastaa aina kausia ja kuluvaa päivää. Kun kielen kausi vaihtuu
+seuraavaan, lista näyttää uuden kauden heti, eikä mitään tarvitse päivittää eräajolla.
 
 ### Rajapinnat
 
@@ -250,13 +239,11 @@ Etusivun YKI-kortissa on arvioijien määrä sekä rivit "Arvioijien Solki-lähe
 | Hae YKI-arvioijahakemukset atarusta                   | öisin klo 4.00        | Hakee hakemukset tarkistettaviksi. On olemassa vain, kun Hakemuspalvelun osoite on asetettu. |
 | Laheta YKI-arvioijat Solkiin                          | 15 minuutin välein    | Lähettää jonon. On olemassa vain, kun integraation feature flag on päällä.                   |
 | Laheta epaonnistuneet YKI-arvioijat Solkiin           | öisin klo 2.15        | Yrittää kaikkia lähettämättömiä. On olemassa vain, kun integraation feature flag on päällä.  |
-| Paivita YKI-arvioijien arviointioikeusprojektio       | öisin klo 3.15        | Päivittää projektion kausista. Ei tee mitään, kun integraation feature flag on pois.         |
 | Tarkista YKI-arvioijien tila oppijanumerorekisterista | maanantaisin klo 7.00 | Ilmoittaa arvioijista, jotka on merkitty kuolleiksi tai passivoitu.                          |
 | Poista sailytysajan ylittaneet YKI-arvioijamerkinnat  | vain käsin            | Poistaa arvioijat, joiden säilytysaika on täyttynyt.                                         |
-| Synkronoi YKI-arvioijien kaudet arviointioikeuksista  | vain käsin            | Rakentaa kaudet projektiosta. Ajetaan ennen integraation feature flagin avaamista.           |
 
-Käsin ajettavilla eräajoilla on aikatauluna karkausvuoden 29.2., jotta ne näkyvät eräajojen
-hallinnassa ja ne voi käynnistää sieltä.
+Käsin ajettavalla eräajolla on aikatauluna karkausvuoden 29.2., jotta se näkyy eräajojen
+hallinnassa ja sen voi käynnistää sieltä.
 
 ### Käyttöoikeudet ja salaisuudet
 
@@ -287,9 +274,7 @@ tulee voimaan deployssa.
 - Muokkaus: `kitu.yki.arvioijarekisteri.muokkaus.enabled=true`
 - Hakemusten haku: `kitu.ataru.service.url` ja ympäristön osio tiedostossa
   `arvioijahakemuslomake.yml`
-- Automaattinen lähetys Solkiin: `kitu.yki.arvioijarekisteri.integraatio.enabled=true`. Aja sitä
-  ennen eräajo "Synkronoi YKI-arvioijien kaudet arviointioikeuksista", jotta Solkilta tulleiden
-  arvioijien kaudet ovat kausitauluissa.
+- Automaattinen lähetys Solkiin: `kitu.yki.arvioijarekisteri.integraatio.enabled=true`
 
 ## 6. Kokeile itse
 
@@ -332,8 +317,8 @@ laheta arvioija.json   # {"result":"OK"} [200]
 
 Listalla on nyt Petro Testi Kivinen-Testi kahdella rivillä, suomi ja ruotsi, molemmat tilassa
 "Passivoitu", koska esimerkin kaudet ovat päättyneet. Avaa tietosivu ("Näytä"): kohdassa
-Arviointikaudet lukee "Ei kirjattuja arviointikausia", koska Solkin lähetys kirjoitti vain
-projektioon.
+Arviointikaudet on kaksi päättynyttä kautta, yksi kummallekin kielelle, koska esimerkissä kielillä
+on eri päivät.
 
 Pakollisen kentän puuttuminen hylkää lähetyksen:
 
@@ -342,12 +327,6 @@ jq 'del(.katuosoite)' arvioija.json > virheellinen.json
 
 laheta virheellinen.json   # {"statusCode":"400 BAD_REQUEST","errors":[…],"result":"Failed"} [400]
 ```
-
-### Kaudet projektiosta
-
-Avaa valikosta "Eräajojen hallinta" ja käynnistä "Synkronoi YKI-arvioijien kaudet
-arviointioikeuksista" (Run now). Lataa tietosivu uudelleen: arvioijalla on nyt kaksi päättynyttä
-kautta. Tämä on se vaihe, joka ajetaan ympäristössä ennen integraation feature flagin avaamista.
 
 ### Hakemus tarkistettavaksi
 
@@ -367,7 +346,7 @@ rekisteriin" täyttämättä ASHA-numeroa: lomake ilmoittaa, että numero on pak
 numero (esimerkiksi `OPH-1234-2026`) ja vahvista.
 
 - Arvioijalla on uusi voimassa oleva kausi kahdelle kielelle ja kaksi päättynyttä kautta.
-- Listalla hänen rivinsä ovat nyt tilassa "Aktiivinen": projektio näyttää jokaiselta kieleltä
+- Listalla hänen rivinsä ovat nyt tilassa "Aktiivinen": lista näyttää jokaiselta kieleltä
   voimassa olevan kauden.
 - Hakemus on poistunut tarkistettavista. Paina "Hae uudet hakemukset" uudelleen: se ei palaa.
 
@@ -427,16 +406,17 @@ Dokumentaatio:
 
 Testit, joista näkee toiminnan esimerkkeinä (`server/src/test/kotlin/fi/oph/kitu/yki/arvioijat/`):
 
-| Aihe                                    | Testi                                                                   |
-| --------------------------------------- | ----------------------------------------------------------------------- |
-| Lisäys ja yhteystietojen muokkaus       | `YkiArvioijaLisaysTest`, `YkiArvioijaMuokkausTest`                      |
-| Kaudet ja niiden säännöt                | `YkiArvioijaKausiTest`, `ArviointikausiTest`                            |
-| Projektio ja tila                       | `KausiprojektioTest`, `RekisterointitilaTest`, `YkiArvioijaTilaSqlTest` |
-| Feature flagit                          | `YkiArvioijaMuokkauskytkinTest`, `YkiArvioijaIntegraatiokytkinTest`     |
-| Lähetys Solkiin                         | `solki/YkiArvioijaSolkiTest`, `YkiArvioijaKausiLahetysTest`             |
-| Säilytysaika ja poisto                  | `YkiArvioijaSailytysaikaTest`                                           |
-| Kuolleeksi merkityn arvioijan tarkistus | `MenehtyneidenArvioijienTarkistusTest`                                  |
-| Hakemusten haku ja tilat                | `hakemus/ArvioijahakemusHakuServiceTest`                                |
-| Hakemuksen tarkistus ja vahvistus       | `hakemus/ArvioijahakemusTarkistusServiceTest`                           |
-| Lomakkeen kartoitus ympäristöittäin     | `hakemus/ArvioijahakemusLomakeTest`                                     |
-| Koko polku selaimessa                   | `e2e/tests/yki/yki-arvioijat.spec.ts`, `yki-arvioijahakemukset.spec.ts` |
+| Aihe                                    | Testi                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------ |
+| Lisäys ja yhteystietojen muokkaus       | `YkiArvioijaLisaysTest`, `YkiArvioijaMuokkausTest`                             |
+| Kaudet ja niiden säännöt                | `YkiArvioijaKausiTest`, `ArviointikausiTest`                                   |
+| Listan rivi ja tila                     | `ArviointioikeusnakymaTest`, `RekisterointitilaTest`, `YkiArvioijaTilaSqlTest` |
+| Solkin lähettämä arvioija               | `YkiArvioijaSolkinLahetysTest`                                                 |
+| Feature flagit                          | `YkiArvioijaMuokkauskytkinTest`, `YkiArvioijaIntegraatiokytkinTest`            |
+| Lähetys Solkiin                         | `solki/YkiArvioijaSolkiTest`, `YkiArvioijaKausiLahetysTest`                    |
+| Säilytysaika ja poisto                  | `YkiArvioijaSailytysaikaTest`                                                  |
+| Kuolleeksi merkityn arvioijan tarkistus | `MenehtyneidenArvioijienTarkistusTest`                                         |
+| Hakemusten haku ja tilat                | `hakemus/ArvioijahakemusHakuServiceTest`                                       |
+| Hakemuksen tarkistus ja vahvistus       | `hakemus/ArvioijahakemusTarkistusServiceTest`                                  |
+| Lomakkeen kartoitus ympäristöittäin     | `hakemus/ArvioijahakemusLomakeTest`                                            |
+| Koko polku selaimessa                   | `e2e/tests/yki/yki-arvioijat.spec.ts`, `yki-arvioijahakemukset.spec.ts`        |
