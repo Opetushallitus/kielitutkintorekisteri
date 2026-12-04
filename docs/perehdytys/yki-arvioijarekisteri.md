@@ -1,6 +1,6 @@
 # YKI-arvioijarekisteri
 
-_Päivitetty viimeksi 3.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 4.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                          |
 | ----------------------------------------------- |
@@ -195,6 +195,24 @@ viimeksi päättynyt (`Kausiprojektio`). Projektio kirjoitetaan uudelleen jokais
 yhteydessä.
 
 Henkilötunnusta ei tallenneta hakemuksista eikä käsin lisätyistä arvioijista.
+
+### Miksi projektio on taulu eikä näkymä
+
+Lista, CSV-lataus ja tilan laskenta lukevat projektiota, eivät kausitauluja. Projektio päivittyy
+kahdella tavalla: jokainen kausimuutos kirjoittaa arvioijan rivit heti, ja yöllinen eräajo
+päivittää ne arvioijat, joiden kielellä kausi on vaihtunut seuraavaan ilman, että kukaan muutti
+mitään. Tietokannan näkymä tai materialisoitu näkymä ei sovi tähän kolmesta syystä:
+
+- **Taulussa on rivejä, joita ei voi johtaa kausista.** Solkin lähettämä arvioija tallentuu vain
+  tähän tauluun, ja käytöstä poistuneiden kielten oikeudet ovat vain siinä.
+- **Kausi valitaan sovelluksen päivällä.** `Kausiprojektio` saa päivän parametrina, ja palvelin
+  laskee sen Suomen ajassa. Näkymälle päivää ei voi antaa.
+- **Materialisoitu näkymä pitäisi sekin päivittää öisin.** Sen päivitys kirjoittaisi koko taulun
+  uudelleen, kun eräajo kirjoittaa vain ne arvioijat, joiden rivit muuttuivat.
+
+Hinta on, että projektio voi olla jäljessä: kun kielen kausi vaihtuu seuraavaan, lista näyttää
+edellisen kauden päivät yölliseen ajoon asti. Siksi säilytysajan laskenta lukee projektion lisäksi
+kausitauluja.
 
 ### Rajapinnat
 
