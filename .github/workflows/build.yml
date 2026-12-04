@@ -210,8 +210,7 @@ jobs:
         run: npm ci
         working-directory: e2e
       - name: Verify npm registry signatures
-        run: npm audit signatures
-        working-directory: e2e
+        run: ./scripts/verify-npm-signatures.sh e2e
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps
         working-directory: e2e
@@ -243,6 +242,11 @@ jobs:
       - name: Verify infra/package-lock.json is in sync with package.json
         run: npm ci
         working-directory: infra
+      # Ainoa paikka, jossa infran pakettien allekirjoitukset tarkistetaan:
+      # deploy- ja diff-työt asentavat samasta lockista, ja npm ci vertaa
+      # jokaisen paketin lockin tiivisteeseen.
+      - name: Verify npm registry signatures
+        run: ./scripts/verify-npm-signatures.sh infra
 
   lint:
     name: Check code formatting
@@ -324,9 +328,16 @@ jobs:
       - list_changes
       - update_tools_cache
       - determine_action
+      - infra_lockfile
     # Merge queue -haara on kertakäyttöinen eikä deployn OIDC-rooli luota
     # siihen, joten jonossa ajetaan vain varmistukset, ei diffiä.
-    if: github.event_name != 'merge_group' && (needs.determine_action.outputs.action == 'deploy' || needs.list_changes.outputs.infra == 'true')
+    #
+    # infra_lockfile tarkistaa npm-pakettien allekirjoitukset ennen
+    # ensimmäistäkään deployta. Se on ohitettu, kun jono on jo varmistanut
+    # SHA:n, joten ehto ei saa nojata implisiittiseen success()-tarkistukseen.
+    if: >-
+      !failure() && !cancelled() && github.event_name != 'merge_group' &&
+      (needs.determine_action.outputs.action == 'deploy' || needs.list_changes.outputs.infra == 'true')
     with:
       environment: Util
       action: ${{ needs.determine_action.outputs.action }}

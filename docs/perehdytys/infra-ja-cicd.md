@@ -203,19 +203,19 @@ pääkäyttäjän oikeuksia. Käyttöjärjestelmän päivitykset haetaan imagea 
 
 ### Putken työt
 
-| Työ                             | Tehtävä                                                 | Ajetaan                                                     |
-| ------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
-| `List changes`                  | Päättelee, mitä polkuja muutos koskee                   | aina                                                        |
-| `Verified in merge queue`       | Tarkistaa, onko jono jo testannut tämän commitin        | aina                                                        |
-| `Update tools cache if changed` | Asentaa työkalut välimuistiin, kun `.mise.toml` muuttuu | aina                                                        |
-| `Server tests`                  | `mvn package`: käännös ja palvelintestit                | kun muutos koskee palvelinta                                |
-| `Frontend tests`                | Playwright-testit                                       | kun muutos koskee palvelinta tai `e2e/`-hakemistoa          |
-| `Check code formatting`         | `check-formatting.sh` ja `check-workflows.sh`           | PR:ssä ja jonossa                                           |
-| `Infra lockfile in sync`        | `npm ci` hakemistossa `infra/`                          | PR:ssä ja jonossa                                           |
-| `Build image`                   | Rakentaa imagen. Vie sen ECR:ään vain mainissa.         | jonossa ja mainissa, PR:ssä kun `Dockerfile` muuttuu        |
-| `Util`, `Dev`, `Test`, `Prod`   | Deploy mainissa, diff PR:ssä                            | mainissa aina, PR:ssä kun muutos koskee `infra/`-hakemistoa |
-| `Build documentation page`      | Julkaisee dokumentaatiosivuston                         | mainissa tuotannon deployn jälkeen                          |
-| `Submit dependencies`           | Lähettää Maven-riippuvuudet GitHubin riippuvuuskaavioon | mainissa                                                    |
+| Työ                             | Tehtävä                                                  | Ajetaan                                                     |
+| ------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------- |
+| `List changes`                  | Päättelee, mitä polkuja muutos koskee                    | aina                                                        |
+| `Verified in merge queue`       | Tarkistaa, onko jono jo testannut tämän commitin         | aina                                                        |
+| `Update tools cache if changed` | Asentaa työkalut välimuistiin, kun `.mise.toml` muuttuu  | aina                                                        |
+| `Server tests`                  | `mvn package`: käännös ja palvelintestit                 | kun muutos koskee palvelinta                                |
+| `Frontend tests`                | Playwright-testit                                        | kun muutos koskee palvelinta tai `e2e/`-hakemistoa          |
+| `Check code formatting`         | `check-formatting.sh` ja `check-workflows.sh`            | PR:ssä ja jonossa                                           |
+| `Infra lockfile in sync`        | `npm ci` ja `npm audit signatures` hakemistossa `infra/` | PR:ssä ja jonossa                                           |
+| `Build image`                   | Rakentaa imagen. Vie sen ECR:ään vain mainissa.          | jonossa ja mainissa, PR:ssä kun `Dockerfile` muuttuu        |
+| `Util`, `Dev`, `Test`, `Prod`   | Deploy mainissa, diff PR:ssä                             | mainissa aina, PR:ssä kun muutos koskee `infra/`-hakemistoa |
+| `Build documentation page`      | Julkaisee dokumentaatiosivuston                          | mainissa tuotannon deployn jälkeen                          |
+| `Submit dependencies`           | Lähettää Maven-riippuvuudet GitHubin riippuvuuskaavioon  | mainissa                                                    |
 
 Pakolliset tarkistukset ovat `Server tests`, `Frontend tests`, `Check code formatting`,
 `Infra lockfile in sync`, `Build image` ja `Update tools cache if changed`.
