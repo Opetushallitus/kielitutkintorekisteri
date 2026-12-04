@@ -183,7 +183,6 @@ Koodi on näissä paketeissa:
 | `yki_arvioija`                       | Arvioija: oppijanumero, nimet, yhteystiedot, passivointihetki ja Solki-lähetyksen tila |
 | `yki_arvioija_arviointikausi`        | Kausi: alku- ja päättymispäivä ja ASHA-numero                                          |
 | `yki_arvioija_arviointikausi_oikeus` | Kauden arviointioikeudet: kieli ja tasot                                               |
-| `yki_arviointioikeus`                | Käytöstä poistettu. Sitä ei lueta eikä siihen kirjoiteta, ja se poistetaan.            |
 | `yki_arvioija_kausi`                 | Muutosloki                                                                             |
 | `yki_arvioija_poisto`                | Solkille lähtevät poistoilmoitukset, kunnes ne on toimitettu                           |
 | `yki_arvioijahakemus_tarkistettava`  | Tarkistusta odottavat hakemukset                                                       |
