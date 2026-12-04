@@ -96,6 +96,22 @@ class CustomKielitestiSuoritusRepository(
         return jdbcNamedParameterTemplate.queryForObject(sql, haku.params(), Int::class.java) ?: 0
     }
 
+    fun findSuorituskerrat(ids: Collection<Int>): Map<Int, Suorituskerta> {
+        if (ids.isEmpty()) return emptyMap()
+
+        val sql =
+            """
+            SELECT id, suorituskerta FROM (
+            ${KielitestiSuorituskertaSql.SUORITUSKERRAT}
+            ) suorituskerrat
+            WHERE id = ANY(string_to_array(:ids, ',')::int[])
+            """.trimIndent()
+        return jdbcNamedParameterTemplate
+            .query(sql, mapOf("ids" to ids.joinToString(","))) { rs, _ ->
+                rs.getInt("id") to Suorituskerta(rs.getInt("suorituskerta"))
+            }.toMap()
+    }
+
     // Keskeneräiset poistetaan ja tallennetaan uudelleen jokaisella tuonnilla, joten niiden
     // last_modified kertoo ajon hetken eikä suorituksen saapumista.
     fun findLatestLastModified(): java.time.Instant? =
