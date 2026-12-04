@@ -108,7 +108,6 @@ const withEmptyDatabase = (pool: pg.Pool) => async () => {
         yki_suoritus,
         yki_suoritus_lisatieto,
         yki_arvioija,
-        yki_arviointioikeus,
         yki_arvioija_arviointikausi,
         yki_arvioija_arviointikausi_oikeus,
         yki_arvioijahakemus,
