@@ -1,6 +1,7 @@
 package fi.oph.kitu.kotoutumiskoulutus.koealusta
 
 import com.github.kagkarlsson.scheduler.task.Task
+import fi.oph.kitu.kotoutumiskoulutus.suoritukset.KotoOppijanumeroLinkitystenPaivitys
 import fi.oph.kitu.util.scheduling.recurringStatefulTask
 import fi.oph.kitu.util.scheduling.recurringTask
 import io.opentelemetry.api.trace.Tracer
@@ -17,6 +18,9 @@ class KoealustaScheduledTasks(
 ) {
     @Value($$"${kitu.kotoutumiskoulutus.koealusta.scheduling.import.schedule}")
     lateinit var koealustaImportSchedule: String
+
+    @Value($$"${kitu.kotoutumiskoulutus.scheduling.paivitaOppijanumeroLinkitykset.schedule}")
+    lateinit var oppijanumeroLinkitystenSchedule: String
 
     @Bean
     fun dailyImportKotoSuoritukset(koealustaService: KoealustaService): Task<Instant> =
@@ -35,5 +39,14 @@ class KoealustaScheduledTasks(
             koealustaImportSchedule,
         ) {
             koealustaService.importKeskeneraisetSuoritukset()
+        }
+
+    @Bean
+    fun paivitaKotoOppijanumeroLinkitykset(paivitys: KotoOppijanumeroLinkitystenPaivitys): Task<Void> =
+        tracer.recurringTask(
+            "Päivitä kotoutumiskoulutuksen oppijanumeroiden linkitykset",
+            oppijanumeroLinkitystenSchedule,
+        ) {
+            paivitys.paivita()
         }
 }
