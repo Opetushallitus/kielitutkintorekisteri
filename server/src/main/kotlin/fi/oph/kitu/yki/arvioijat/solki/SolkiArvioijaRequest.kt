@@ -5,8 +5,10 @@ import com.fasterxml.jackson.annotation.JsonInclude
 import fi.oph.kitu.tietosisalto.Kuvaus
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
+import fi.oph.kitu.yki.arvioijat.ArvioijanEsitaytto
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaEntity
 import fi.oph.kitu.yki.arvioijat.YkiArviointikausiEntity
+import fi.oph.kitu.yki.arvioijat.hakemus.Arvioijahakemus
 import java.time.LocalDate
 import java.time.OffsetDateTime
 
@@ -128,6 +130,43 @@ data class SolkiArvioijaRequest(
                 postitoimipaikka = arvioija.postitoimipaikka,
                 ensimmainenRekisterointipaiva = ensimmainenRekisterointipaiva(arvioija, kaudet),
                 arviointikaudet = arviointikaudet(arvioija, kaudet),
+            )
+
+        /**
+         * Hakija, jolla ei viela ole arviointioikeutta: yksi paivaton ja tunnisteeton kausi, jonka
+         * arviointioikeudet ovat hakemuksen kielet ja tasot. Yhteystiedoissa hakemus voittaa ONR:n.
+         */
+        fun koulutettava(
+            henkilo: ArvioijanEsitaytto,
+            hakemus: Arvioijahakemus,
+            versio: OffsetDateTime?,
+        ): SolkiArvioijaRequest =
+            SolkiArvioijaRequest(
+                arvioijaOid = henkilo.arvioijaOid.toString(),
+                versio = versio,
+                tila = Tila.KOULUTETTAVA,
+                sukunimi = henkilo.sukunimi,
+                etunimet = henkilo.etunimet,
+                syntymapaiva = henkilo.syntymaaika,
+                sahkopostiosoite = hakemus.sahkopostiosoite ?: henkilo.sahkopostiosoite,
+                katuosoite = (hakemus.katuosoite ?: henkilo.katuosoite).orEmpty(),
+                postinumero = (hakemus.postinumero ?: henkilo.postinumero).orEmpty(),
+                postitoimipaikka = (hakemus.postitoimipaikka ?: henkilo.postitoimipaikka).orEmpty(),
+                ensimmainenRekisterointipaiva = null,
+                arviointikaudet =
+                    listOf(
+                        Arviointikausi(
+                            id = null,
+                            alkupaiva = null,
+                            paattymispaiva = null,
+                            jatkorekisterointi = false,
+                            arviointioikeudet =
+                                hakemus.arviointioikeudet
+                                    .filterNot { it.kieli.isLegacy() }
+                                    .sortedBy { it.kieli }
+                                    .map { Arviointioikeus(id = null, kieli = it.kieli, tasot = it.tasot.sorted()) },
+                        ),
+                    ),
             )
 
         private fun ensimmainenRekisterointipaiva(

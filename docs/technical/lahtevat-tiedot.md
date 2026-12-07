@@ -276,11 +276,12 @@ Tietoryhmän tekninen nimi sanomassa on `opiskeluoikeudet[].suoritukset[].osasuo
 ## YKI-arvioijat Solki-järjestelmään
 
 - **Vastaanottaja:** Jyväskylän yliopiston Solki-järjestelmä
-- **Milloin:** Aina kun arvioijan tietoja tallennetaan Kielitutkintorekisterissä. Epäonnistunut lähetys yritetään ajastetusti uudelleen.
+- **Milloin:** Aina kun arvioijan tietoja tallennetaan Kielitutkintorekisterissä. Epäonnistunut lähetys yritetään ajastetusti uudelleen. Koulutettava lähetetään, kun arvioijahakemuksia haetaan Hakemuspalvelusta, ja uudelleen vain, jos tiedot muuttuvat.
 - **Miksi:** Solki tarvitsee ajantasaiset tiedot arvioijista ja heidän arviointioikeuksistaan.
 - **Huomio:** Lähetyksessä ovat joka kerta arvioijan kaikki arviointikaudet. Kausi tai arviointioikeus, jota lähetyksessä ei enää ole, on poistettu Kielitutkintorekisteristä.
 - **Huomio:** Arvioijalla voi olla samaan aikaan voimassa useampi arviointikausi eri kielille. Samalla kielellä kaudet eivät ole päällekkäin.
-- **Huomio:** Koulutettavan arviointikaudessa ei ole päiviä, ja sen arviointioikeudet ovat kielet ja tasot, joihin henkilö koulutetaan. Kielitutkintorekisteri ei vielä lähetä koulutettavia.
+- **Huomio:** Koulutettavan arviointikaudessa ei ole päiviä, ja sen arviointioikeudet ovat kielet ja tasot, joihin henkilö koulutetaan. Koulutettava on hakija, jonka hakemus on Hakemuspalvelussa käsittelyssä ja jonka kielitaitovaatimus on merkitty täyttyväksi. Rekisterissä jo olevaa arvioijaa ei lähetetä koulutettavana.
+- **Huomio:** Koulutettavat voidaan lähettää eri osoitteeseen kuin arvioijat, esimerkiksi Solkin koulutusympäristöön.
 - **Huomio:** Henkilötunnusta ei lähetetä.
 - **Huomio:** Puhelinnumeroa ei lähetetä.
 - **Huomio:** Arviointikauden tilaa (aktiivinen, passivoitu) ei lähetetä, koska se vanhenisi kauden päättyessä. Vastaanottaja päättelee tilan arviointikauden päivistä; kauden päättymispäivä on kauden viimeinen voimassaolopäivä.

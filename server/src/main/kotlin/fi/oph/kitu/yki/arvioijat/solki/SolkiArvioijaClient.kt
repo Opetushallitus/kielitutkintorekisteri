@@ -37,79 +37,80 @@ class SolkiArvioijaClientImpl(
 ) : SolkiArvioijaClient {
     @WithSpan
     override fun laheta(request: SolkiArvioijaRequest): Either<SolkiArvioijaException, String?> =
-        laheta(request.arvioijaOid, "${request.arvioijaOid}:${request.versio}", request).map(::tunnus)
+        lahetaSolkiin(restClient, request.arvioijaOid, "${request.arvioijaOid}:${request.versio}", request)
+            .map(::solkiTunnus)
 
     @WithSpan
     override fun lahetaPoisto(request: SolkiArvioijaPoistoRequest): Either<SolkiArvioijaException, Unit> =
-        laheta(request.arvioijaOid, "${request.arvioijaOid}:${request.versio}", request).map { }
+        lahetaSolkiin(restClient, request.arvioijaOid, "${request.arvioijaOid}:${request.versio}", request).map { }
+}
 
-    private fun laheta(
-        arvioijaOid: String,
-        idempotenssiavain: String,
-        runko: Any,
-    ): Either<SolkiArvioijaException, ResponseEntity<String>> {
-        val response =
-            try {
-                kutsu(idempotenssiavain, runko)
-            } catch (e: ResourceAccessException) {
-                // retrieveEntitySafely heittaa yhteysvirheen lapi. Ilman tata tallennuksen
-                // synkroninen lahetysyritys kaataisi virkailijan pyynnon jo tallennetulle riville.
-                return SolkiArvioijaException.ConnectionFailure(arvioijaOid, e).left()
-            }
+internal fun lahetaSolkiin(
+    restClient: RestClient,
+    arvioijaOid: String,
+    idempotenssiavain: String,
+    runko: Any,
+): Either<SolkiArvioijaException, ResponseEntity<String>> {
+    val response =
+        try {
+            kutsu(restClient, idempotenssiavain, runko)
+        } catch (e: ResourceAccessException) {
+            // retrieveEntitySafely heittaa yhteysvirheen lapi. Ilman tata tallennuksen
+            // synkroninen lahetysyritys kaataisi virkailijan pyynnon jo tallennetulle riville.
+            return SolkiArvioijaException.ConnectionFailure(arvioijaOid, e).left()
+        }
 
-        return when {
-            response == null -> {
-                SolkiArvioijaException.NullResponse(arvioijaOid).left()
-            }
+    return when {
+        response == null -> {
+            SolkiArvioijaException.NullResponse(arvioijaOid).left()
+        }
 
-            response.statusCode.is2xxSuccessful -> {
-                response.right()
-            }
+        response.statusCode.is2xxSuccessful -> {
+            response.right()
+        }
 
-            response.statusCode.value() == UNAUTHORIZED || response.statusCode.value() == FORBIDDEN -> {
-                SolkiArvioijaException.Unauthorized(arvioijaOid, response).left()
-            }
+        response.statusCode.value() == UNAUTHORIZED || response.statusCode.value() == FORBIDDEN -> {
+            SolkiArvioijaException.Unauthorized(arvioijaOid, response).left()
+        }
 
-            response.statusCode.value() == CONFLICT -> {
-                SolkiArvioijaException.Conflict(arvioijaOid, response).left()
-            }
+        response.statusCode.value() == CONFLICT -> {
+            SolkiArvioijaException.Conflict(arvioijaOid, response).left()
+        }
 
-            response.statusCode.is4xxClientError -> {
-                SolkiArvioijaException.BadRequest(arvioijaOid, response).left()
-            }
+        response.statusCode.is4xxClientError -> {
+            SolkiArvioijaException.BadRequest(arvioijaOid, response).left()
+        }
 
-            else -> {
-                SolkiArvioijaException.UnexpectedError(arvioijaOid, response).left()
-            }
+        else -> {
+            SolkiArvioijaException.UnexpectedError(arvioijaOid, response).left()
         }
     }
-
-    /**
-     * Vastausrunko on `{"tunnus":"A00001"}`. Puuttuva tai jasentymaton runko ei ole lahetysvirhe:
-     * Solki on ottanut rivin vastaan, ja tunnus saadaan viimeistaan seuraavassa lahetyksessa.
-     */
-    private fun tunnus(response: ResponseEntity<String>): String? =
-        response.body
-            ?.let { runCatching { defaultObjectMapper.readTree(it) }.getOrNull() }
-            ?.get("tunnus")
-            ?.asString()
-            ?.takeIf { it.isNotBlank() }
-
-    private fun kutsu(
-        idempotenssiavain: String,
-        runko: Any,
-    ): ResponseEntity<String>? =
-        restClient
-            .post()
-            .uri("arvioija")
-            .contentType(MediaType.APPLICATION_JSON)
-            .header("Idempotency-Key", idempotenssiavain)
-            .body(runko)
-            .retrieveEntitySafely(String::class.java)
-
-    companion object {
-        private const val CONFLICT = 409
-        private const val UNAUTHORIZED = 401
-        private const val FORBIDDEN = 403
-    }
 }
+
+/**
+ * Vastausrunko on `{"tunnus":"A00001"}`. Puuttuva tai jasentymaton runko ei ole lahetysvirhe:
+ * Solki on ottanut rivin vastaan, ja tunnus saadaan viimeistaan seuraavassa lahetyksessa.
+ */
+internal fun solkiTunnus(response: ResponseEntity<String>): String? =
+    response.body
+        ?.let { runCatching { defaultObjectMapper.readTree(it) }.getOrNull() }
+        ?.get("tunnus")
+        ?.asString()
+        ?.takeIf { it.isNotBlank() }
+
+private fun kutsu(
+    restClient: RestClient,
+    idempotenssiavain: String,
+    runko: Any,
+): ResponseEntity<String>? =
+    restClient
+        .post()
+        .uri("arvioija")
+        .contentType(MediaType.APPLICATION_JSON)
+        .header("Idempotency-Key", idempotenssiavain)
+        .body(runko)
+        .retrieveEntitySafely(String::class.java)
+
+private const val CONFLICT = 409
+private const val UNAUTHORIZED = 401
+private const val FORBIDDEN = 403

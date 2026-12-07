@@ -275,4 +275,15 @@ class ArvioijahakemusLomakeTest {
         assertEquals(null, tilat["filters"]["eligibility-state"])
         assertEquals(true, tilat["filters"]["only-ssn"]["without-ssn"].asBoolean(), "perussuodattimet sailyvat")
     }
+
+    @Test
+    fun `koulutettaviksi haetaan kasittelyssa olevat kielitaitovaatimuksen tayttavat hakemukset`() {
+        val tilat = defaultObjectMapper.valueToTree<JsonNode>(ArvioijahakemusKriteeri.koulutettavienTilat)
+
+        assertEquals(listOf("processing"), tilat["processing-states-to-include"].values().map { it.asString() })
+        assertEquals(
+            defaultObjectMapper.valueToTree<JsonNode>(ArvioijahakemusKriteeri.atarunTilat)["filters"],
+            tilat["filters"],
+        )
+    }
 }

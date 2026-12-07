@@ -142,7 +142,8 @@ object Tietovirrat {
             vastaanottaja = "Jyväskylän yliopiston Solki-järjestelmä",
             milloin =
                 "Aina kun arvioijan tietoja tallennetaan Kielitutkintorekisterissä. " +
-                    "Epäonnistunut lähetys yritetään ajastetusti uudelleen.",
+                    "Epäonnistunut lähetys yritetään ajastetusti uudelleen. Koulutettava lähetetään, kun " +
+                    "arvioijahakemuksia haetaan Hakemuspalvelusta, ja uudelleen vain, jos tiedot muuttuvat.",
             miksi = "Solki tarvitsee ajantasaiset tiedot arvioijista ja heidän arviointioikeuksistaan.",
             juuri = SolkiArvioijaRequest::class,
             tarkennukset =
@@ -160,7 +161,11 @@ object Tietovirrat {
                     "Arvioijalla voi olla samaan aikaan voimassa useampi arviointikausi eri kielille. Samalla " +
                         "kielellä kaudet eivät ole päällekkäin.",
                     "Koulutettavan arviointikaudessa ei ole päiviä, ja sen arviointioikeudet ovat kielet ja " +
-                        "tasot, joihin henkilö koulutetaan. Kielitutkintorekisteri ei vielä lähetä koulutettavia.",
+                        "tasot, joihin henkilö koulutetaan. Koulutettava on hakija, jonka hakemus on " +
+                        "Hakemuspalvelussa käsittelyssä ja jonka kielitaitovaatimus on merkitty täyttyväksi. " +
+                        "Rekisterissä jo olevaa arvioijaa ei lähetetä koulutettavana.",
+                    "Koulutettavat voidaan lähettää eri osoitteeseen kuin arvioijat, esimerkiksi Solkin " +
+                        "koulutusympäristöön.",
                     "Henkilötunnusta ei lähetetä.",
                     "Puhelinnumeroa ei lähetetä.",
                     "Arviointikauden tilaa (aktiivinen, passivoitu) ei lähetetä, koska se vanhenisi kauden " +

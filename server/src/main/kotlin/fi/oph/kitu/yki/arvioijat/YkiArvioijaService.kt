@@ -276,6 +276,7 @@ class YkiArvioijaService(
                             ?.id
                             ?.let { kausiRepository.findAjankohtaisetOikeudet(it.toInt(), timeService.today()) }
                             .orEmpty(),
+                    syntymaaika = henkilo.syntymaaika,
                 )
             }
 

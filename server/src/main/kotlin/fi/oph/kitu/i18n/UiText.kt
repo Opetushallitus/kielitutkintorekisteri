@@ -650,6 +650,8 @@ object UiText {
             val tarkista: LocalizedString get() = tr("yki.arvioijahakemus.tarkista")
             val haeUudet: LocalizedString get() = tr("yki.arvioijahakemus.haeUudet")
             val hakuEpaonnistui: LocalizedString get() = tr("yki.arvioijahakemus.hakuEpaonnistui")
+            val koulutettavienLahetysEpaonnistui: LocalizedString
+                get() = tr("yki.arvioijahakemus.koulutettavienLahetysEpaonnistui")
             val tila: LocalizedString get() = tr("yki.arvioijahakemus.tila")
             val syy: LocalizedString get() = tr("yki.arvioijahakemus.syy")
             val kasitelty: LocalizedString get() = tr("yki.arvioijahakemus.kasitelty")

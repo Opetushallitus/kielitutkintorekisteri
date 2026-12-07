@@ -416,6 +416,7 @@
   "yki.arvioijahakemus.haeUudet": "Hae uudet hakemukset",
   "yki.arvioijahakemus.hakuValmis": "Hakemukset haettu. Tarkistettavia: {tarkistettavia}. Virheellisiä: {virheellisia}.",
   "yki.arvioijahakemus.hakuEpaonnistui": "Hakemusten haku hakemuspalvelusta epäonnistui. Yritä myöhemmin uudelleen.",
+  "yki.arvioijahakemus.koulutettavienLahetysEpaonnistui": "Koulutettavien hakijoiden lähetys Solkiin epäonnistui. Lähetystä yritetään uudelleen seuraavalla haulla.",
   "yki.arvioijahakemus.maksu.otsikko": "Päätösmaksu",
   "yki.arvioijahakemus.maksu.maksettu": "Maksettu",
   "yki.arvioijahakemus.maksu.avoinna": "Avoinna",

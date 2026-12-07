@@ -16,23 +16,28 @@ import fi.oph.kitu.ataru.StatesAndFilters
  * `decision-fee-outstanding` tilaan `processed` vasta maksun jalkeen, joten `processed` odottaa maksua.
  * Virkailija voi kuitenkin asettaa `processed`-tilan myos kasin, joten kitu nayttaa maksun tilan
  * tarkistuksessa ([Maksutieto]) eika pida tilaa todisteena maksusta.
+ *
+ * [koulutettavienTilat]: sama kielitaitovaatimus, mutta hakemus on viela atarussa kasittelyssa. Naiden
+ * hakijat lahetetaan Solkiin koulutettavina ([KoulutettavienLahetysService]) eika heita tuoda tarkistettaviksi.
  */
 object ArvioijahakemusKriteeri {
     val atarunSuodatus: List<OptionAnswer> = emptyList()
 
-    val atarunTilat: StatesAndFilters =
-        StatesAndFilters(
-            filters =
-                StatesAndFilters.PERUSSUODATTIMET +
+    private val kielitaitovaatimusTayttyy: Map<String, Map<String, Boolean>> =
+        StatesAndFilters.PERUSSUODATTIMET +
+            mapOf(
+                "active-status" to mapOf("active" to true, "passive" to false),
+                "language-requirement" to
                     mapOf(
-                        "active-status" to mapOf("active" to true, "passive" to false),
-                        "language-requirement" to
-                            mapOf(
-                                "unreviewed" to false,
-                                "fulfilled" to true,
-                                "unfulfilled" to false,
-                            ),
+                        "unreviewed" to false,
+                        "fulfilled" to true,
+                        "unfulfilled" to false,
                     ),
-            processingStatesToInclude = listOf("processed"),
-        )
+            )
+
+    val atarunTilat: StatesAndFilters =
+        StatesAndFilters(filters = kielitaitovaatimusTayttyy, processingStatesToInclude = listOf("processed"))
+
+    val koulutettavienTilat: StatesAndFilters =
+        StatesAndFilters(filters = kielitaitovaatimusTayttyy, processingStatesToInclude = listOf("processing"))
 }

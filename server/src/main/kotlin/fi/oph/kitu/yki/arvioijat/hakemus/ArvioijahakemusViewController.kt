@@ -35,6 +35,7 @@ class ArvioijahakemusViewController(
     private val virheRepository: ArvioijahakemusVirheRepository,
     private val tarkistusService: ArvioijahakemusTarkistusService,
     private val hakuService: ObjectProvider<ArvioijahakemusHakuService>,
+    private val koulutettavat: ObjectProvider<KoulutettavienLahetysService>,
     private val auditLogger: AuditLogger,
     private val asetukset: ArvioijarekisteriAsetukset,
 ) {
@@ -66,19 +67,30 @@ class ArvioijahakemusViewController(
     fun haeUudet(viewMessage: ViewMessage? = null): ResponseEntity<String> {
         tarkistaKaytossa()
         val haku = hakuService.ifAvailable ?: throw ArvioijahakemusNotFoundError()
-        runCatching { haku.hae() }
-            .onSuccess {
-                viewMessage?.showSuccess(
-                    UiText.Yki.Arvioijahakemus
-                        .hakuValmis(it.tarkistettavia.toLong(), it.virheellisia.toLong())
-                        .toString(),
-                )
-            }.onFailure {
-                logger.error("Arvioijahakemusten haku epäonnistui", it)
-                viewMessage?.showError(
-                    UiText.Yki.Arvioijahakemus.hakuEpaonnistui
-                        .toString(),
-                )
+        val hakuOnnistui =
+            runCatching { haku.hae() }
+                .onSuccess {
+                    viewMessage?.showSuccess(
+                        UiText.Yki.Arvioijahakemus
+                            .hakuValmis(it.tarkistettavia.toLong(), it.virheellisia.toLong())
+                            .toString(),
+                    )
+                }.onFailure {
+                    logger.error("Arvioijahakemusten haku epäonnistui", it)
+                    viewMessage?.showError(
+                        UiText.Yki.Arvioijahakemus.hakuEpaonnistui
+                            .toString(),
+                    )
+                }.isSuccess
+        runCatching { koulutettavat.ifAvailable?.laheta() }
+            .onFailure {
+                logger.error("Koulutettavien lähetys Solkiin epäonnistui", it)
+                if (hakuOnnistui) {
+                    viewMessage?.showError(
+                        UiText.Yki.Arvioijahakemus.koulutettavienLahetysEpaonnistui
+                            .toString(),
+                    )
+                }
             }
         return listaan()
     }

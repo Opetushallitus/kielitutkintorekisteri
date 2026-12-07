@@ -59,7 +59,7 @@ Kolme asiaa, jotka kannattaa panna merkille:
 
 ### Käyttöönoton vaihe
 
-Tilanne 3.12.2026:
+Tilanne 7.12.2026:
 
 | Ympäristö | Virkailija voi muokata | Automaattinen lähetys Solkiin | Hakemusten haku Hakemuspalvelusta |
 | --------- | ---------------------- | ----------------------------- | --------------------------------- |
@@ -111,6 +111,13 @@ Henkilöllä on oltava oppijanumero: yksilöimätöntä henkilöä ei voi lisät
 Hakemukset haetaan öisin ja hakemussivun painikkeesta. Haku pyytää Hakemuspalvelulta ne
 arvioijahakemuslomakkeen hakemukset, jotka virkailija on siellä merkinnyt käsitellyiksi ja
 joiden kielitaitovaatimuksen hän on merkinnyt täyttyväksi.
+
+Samassa ajossa Kielitutkintorekisteri voi lähettää Solkiin arvioijakoulutusta varten hakijat, joiden
+hakemus on Hakemuspalvelussa vielä käsittelyssä ja joiden kielitaitovaatimus täyttyy. Hakija
+lähetetään samalla sanomalla kuin arvioija, mutta tilassa `KOULUTETTAVA` ja ilman kauden päiviä.
+Koulutettavasta ei synny arvioijaa eikä tarkistettavaa hakemusta. Lähetyksen osoite on oma asetuksensa
+(`kitu.yki.arvioijarekisteri.koulutettavat.baseUrl`), eikä sitä ole asetettu missään ympäristössä,
+joten koulutettavia ei vielä lähetetä.
 
 | Tilanne                                                     | Mitä tapahtuu                                                                                                 |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -274,13 +281,14 @@ tulee voimaan deployssa.
 - Hakemusten haku: `kitu.ataru.service.url` ja ympäristön osio tiedostossa
   `arvioijahakemuslomake.yml`
 - Automaattinen lähetys Solkiin: `kitu.yki.arvioijarekisteri.integraatio.enabled=true`
+- Koulutettavien lähetys Solkiin: `kitu.yki.arvioijarekisteri.koulutettavat.baseUrl`
 
 ## 6. Kokeile itse
 
 Harjoitus ajetaan paikallisesti ilman AWS-tunnuksia ja ulkoisia palveluita. Offline-profiilissa
 muokkaus on käytössä ja automaattinen Solki-lähetys ei, eli tilanne vastaa käyttöönoton
-välivaihetta. Hakemuspalvelun korvaa `MockAtaruClient`, joka tarjoaa kolme hakemusta, ja Solkin
-korvaa `SolkiStubController`.
+välivaihetta. Hakemuspalvelun korvaa `MockAtaruClient`, joka tarjoaa kolme käsiteltyä hakemusta ja
+yhden käsittelyssä olevan, ja Solkin korvaa `SolkiStubController`.
 
 ### Käynnistys
 

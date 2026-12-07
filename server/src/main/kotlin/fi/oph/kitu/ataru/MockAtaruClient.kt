@@ -8,6 +8,7 @@ import org.springframework.core.io.ClassPathResource
 import org.springframework.stereotype.Component
 import tools.jackson.databind.JsonNode
 
+/** Fixtuurin `processingState` on hakemuksen kasittelytila atarussa; puuttuva = `processed`. */
 @Component
 @Profile("e2e | local-opintopolku")
 class MockAtaruClient : AtaruClient {
@@ -23,7 +24,13 @@ class MockAtaruClient : AtaruClient {
         tilat: StatesAndFilters,
     ): Either<AtaruException, List<HakemusOtsake>> =
         hakemukset
-            .mapNotNull { hakemus ->
+            .filter {
+                it
+                    .path(
+                        "processingState",
+                    ).stringValueOpt()
+                    .orElse("processed") in tilat.processingStatesToInclude
+            }.mapNotNull { hakemus ->
                 hakemus.path("hakemusOid").stringValueOpt().orElse(null)?.let {
                     HakemusOtsake(it, hakemus.path("state").stringValueOpt().orElse(null))
                 }
