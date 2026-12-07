@@ -71,14 +71,18 @@ class CustomKielitestiSuoritusRepository(
         val sql =
             """
             SELECT * from (
-                SELECT DISTINCT ON (kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA) * FROM koto_suoritus
+                SELECT DISTINCT ON (kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA) *
+                FROM koto_suoritus
+                LEFT JOIN (
+                ${KielitestiSuorituskertaSql.SUORITUSKERRAT}
+                ) suorituskerrat USING (id)
                 ORDER BY kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA, last_modified DESC
                 )
             ${haku.whereSql().orEmpty()}
             ORDER BY $order
             ${order.pageSql().orEmpty()}
             """.trimIndent()
-        return jdbcNamedParameterTemplate.query(sql, haku.params(), KielitestiSuoritus.fromRow)
+        return jdbcNamedParameterTemplate.query(sql, haku.params(), KielitestiSuoritus.fromRowSuorituskerralla)
     }
 
     fun countSuoritukset(filter: KielitestiSuoritusFilter = KielitestiSuoritusFilter()): Int {

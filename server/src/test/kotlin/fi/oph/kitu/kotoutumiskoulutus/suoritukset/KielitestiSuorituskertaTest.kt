@@ -1,6 +1,7 @@
 package fi.oph.kitu.kotoutumiskoulutus.suoritukset
 
 import fi.oph.kitu.DBContainerConfiguration
+import fi.oph.kitu.jdbc.SortDirection
 import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.util.result.getOrThrow
 import org.junit.jupiter.api.AfterEach
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -180,6 +182,76 @@ class KielitestiSuorituskertaTest(
             setOf(ensimmainen, uusinta),
             service.getSuorituskerrat(customRepository.findAll()).keys,
         )
+    }
+
+    @Test
+    fun `listahaku palauttaa suorituskerran ja sarake nayttaa vain uusinnan numeron`() {
+        val ensimmainen = tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        val uusinta = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu))
+        val kesken = tallenna(keskenerainen(kurssiId = 3, oppijanumero = toinenOppija))
+
+        val suoritukset =
+            customRepository
+                .findSuoritukset(KielitestiSuoritusFilter(naytettavatSuoritukset = NaytettavatSuoritukset.KAIKKI))
+                .associateBy { it.id }
+        val sarake = KielitestiSuoritusColumn.Uusintasuoritus.getValue
+
+        assertEquals(Suorituskerta(1), suoritukset.getValue(ensimmainen).suorituskerta)
+        assertEquals("", sarake(suoritukset.getValue(ensimmainen)))
+        assertEquals(Suorituskerta(2), suoritukset.getValue(uusinta).suorituskerta)
+        assertEquals("1", sarake(suoritukset.getValue(uusinta)))
+        assertNull(suoritukset.getValue(kesken).suorituskerta)
+        assertEquals("", sarake(suoritukset.getValue(kesken)))
+    }
+
+    @Test
+    fun `rajaus joka piilottaa ensisuorituksen ei tee uusinnasta ensisuoritusta`() {
+        tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        val uusinta = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu))
+
+        val rajatut =
+            customRepository.findSuoritukset(KielitestiSuoritusFilter(suoritusalku = LocalDate.of(2025, 2, 1)))
+
+        assertEquals(listOf(uusinta), rajatut.map { it.id })
+        assertEquals(Suorituskerta(2), rajatut.single().suorituskerta)
+    }
+
+    @Test
+    fun `listan voi jarjestaa uusintasuorituksen mukaan`() {
+        val ensimmainen = tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        val toinenUusinta = tallenna(valmis(kurssiId = 3, suoritusaika = toukokuu))
+        val ensimmainenUusinta = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu))
+
+        val jarjestetyt =
+            customRepository.findSuoritukset(
+                order =
+                    KielitestiSuoritusOrder(
+                        sortColumn = KielitestiSuoritusColumn.Uusintasuoritus,
+                        sortDirection = SortDirection.DESC,
+                    ),
+            )
+
+        assertEquals(listOf(toinenUusinta, ensimmainenUusinta, ensimmainen), jarjestetyt.map { it.id })
+    }
+
+    @Test
+    fun `uusi versio nakyy listalla yhtena rivina suorituskertoineen`() {
+        tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        tallenna(
+            valmis(kurssiId = 2, suoritusaika = maaliskuu)
+                .copy(lastModified = Instant.parse("2025-03-20T00:00:00Z")),
+        )
+        val uusiVersio =
+            tallenna(
+                valmis(kurssiId = 2, suoritusaika = maaliskuu)
+                    .copy(puhe = Arvosana.A2, lastModified = Instant.parse("2025-04-01T00:00:00Z")),
+            )
+
+        val suoritukset = customRepository.findSuoritukset()
+
+        assertEquals(2, suoritukset.size)
+        assertEquals(2, customRepository.countSuoritukset())
+        assertEquals(Suorituskerta(2), suoritukset.single { it.id == uusiVersio }.suorituskerta)
     }
 
     private fun suorituskerrat(): Map<Int, Suorituskerta> =
