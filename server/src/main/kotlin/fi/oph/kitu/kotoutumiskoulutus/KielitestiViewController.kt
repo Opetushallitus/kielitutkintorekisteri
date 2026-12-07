@@ -96,13 +96,10 @@ class KielitestiViewController(
         val oid = Oid.parse(oppijanumero).getOrNull() ?: throw KielitestiSuoritusNotFoundError()
         val suoritukset = suoritusService.getOppijanSuoritukset(oid)
         val valittu =
-            (
-                if (suoritus != null) {
-                    suoritukset.find { it.id == suoritus } ?: suoritukset.viimeisinVersio(suoritus)
-                } else {
-                    suoritukset.lastOrNull { it.completed } ?: suoritukset.firstOrNull()
-                }
-            ) ?: throw KielitestiSuoritusNotFoundError()
+            suoritus?.let { id -> suoritukset.find { it.id == id } ?: suoritukset.viimeisinVersio(id) }
+                ?: suoritukset.lastOrNull { it.completed }
+                ?: suoritukset.firstOrNull()
+                ?: throw KielitestiSuoritusNotFoundError()
         suoritusService.kirjaaKatselu(valittu)
 
         return ResponseEntity.ok(
@@ -112,12 +109,7 @@ class KielitestiViewController(
 
     private fun List<KielitestiSuoritus>.viimeisinVersio(vanhanVersionId: Int): KielitestiSuoritus? =
         suoritusService.findSuoritusById(vanhanVersionId)?.takeIf { it.completed }?.let { vanha ->
-            find {
-                it.completed &&
-                    it.kurssiId == vanha.kurssiId &&
-                    it.oppijanumero == vanha.oppijanumero &&
-                    it.suoritusaika == vanha.suoritusaika
-            }
+            find { it.completed && it.kurssiId == vanha.kurssiId && it.suoritusaika == vanha.suoritusaika }
         }
 
     @GetMapping("/suoritukset/virheet")

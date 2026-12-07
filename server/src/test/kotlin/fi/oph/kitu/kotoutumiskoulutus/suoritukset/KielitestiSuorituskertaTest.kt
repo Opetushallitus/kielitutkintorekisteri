@@ -23,7 +23,6 @@ class KielitestiSuorituskertaTest(
     @param:Autowired private val suoritusRepository: KielitestiSuoritusRepository,
     @param:Autowired private val customRepository: CustomKielitestiSuoritusRepository,
     @param:Autowired private val linkitysRepository: KotoOppijanumeroLinkitysRepository,
-    @param:Autowired private val service: KielitestiSuoritusService,
 ) {
     private val oppija = Oid.parse("1.2.246.562.24.20281155246").getOrThrow()
     private val toinenOppija = Oid.parse("1.2.246.562.24.59267607404").getOrThrow()
@@ -98,7 +97,11 @@ class KielitestiSuorituskertaTest(
 
     @Test
     fun `suorituksen uusi versio ei ole uusi suorituskerta`() {
-        val vanhaVersio = tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        val vanhaVersio =
+            tallenna(
+                valmis(kurssiId = 1, suoritusaika = tammikuu)
+                    .copy(lastModified = Instant.parse("2025-01-20T00:00:00Z")),
+            )
         val uusiVersio =
             tallenna(
                 valmis(kurssiId = 1, suoritusaika = tammikuu)
@@ -107,7 +110,7 @@ class KielitestiSuorituskertaTest(
         val uusinta = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu))
 
         val kerrat = suorituskerrat()
-        assertEquals(1, kerrat.getValue(vanhaVersio).jarjestysnumero)
+        assertNull(kerrat[vanhaVersio])
         assertEquals(1, kerrat.getValue(uusiVersio).jarjestysnumero)
         assertEquals(2, kerrat.getValue(uusinta).jarjestysnumero)
     }
@@ -169,19 +172,6 @@ class KielitestiSuorituskertaTest(
         val kerrat = suorituskerrat()
         assertEquals(1, kerrat.getValue(vanhallaOidilla).jarjestysnumero)
         assertEquals(2, kerrat.getValue(masterilla).jarjestysnumero)
-    }
-
-    @Test
-    fun `haku palauttaa vain pyydetyt suoritukset`() {
-        val ensimmainen = tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
-        val uusinta = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu))
-
-        assertEquals(mapOf(uusinta to Suorituskerta(2)), customRepository.findSuorituskerrat(listOf(uusinta)))
-        assertEquals(emptyMap(), customRepository.findSuorituskerrat(emptyList()))
-        assertEquals(
-            setOf(ensimmainen, uusinta),
-            service.getSuorituskerrat(customRepository.findAll()).keys,
-        )
     }
 
     @Test
@@ -357,10 +347,34 @@ class KielitestiSuorituskertaTest(
         assertEquals(1, customRepository.countSuoritukset(rajaus))
     }
 
+    @Test
+    fun `linkitetyilla oppijanumeroilla tallennettu sama suoritus on yksi rivi`() {
+        tallenna(
+            valmis(kurssiId = 1, suoritusaika = tammikuu, oppijanumero = toinenOppija)
+                .copy(lastModified = Instant.parse("2025-01-20T00:00:00Z")),
+        )
+        val masterilla =
+            tallenna(
+                valmis(kurssiId = 1, suoritusaika = tammikuu)
+                    .copy(lastModified = Instant.parse("2025-02-01T00:00:00Z")),
+            )
+        linkitysRepository.korvaa(mapOf(toinenOppija to oppija))
+
+        assertEquals(listOf(masterilla), customRepository.findSuoritukset().map { it.id })
+        assertEquals(1, customRepository.countSuoritukset())
+        assertEquals(listOf(masterilla), viimeisimmat())
+        assertEquals(listOf(masterilla), customRepository.findOppijanSuoritukset(toinenOppija).map { it.id })
+    }
+
     private fun viimeisimmat(): List<Int> = customRepository.findSuoritukset(VIIMEISIMMAT).mapNotNull { it.id }
 
     private fun suorituskerrat(): Map<Int, Suorituskerta> =
-        customRepository.findSuorituskerrat(customRepository.findAll().mapNotNull { it.id })
+        customRepository
+            .findSuoritukset(
+                KielitestiSuoritusFilter(naytettavatSuoritukset = NaytettavatSuoritukset.KAIKKI),
+                KielitestiSuoritusOrder(pageSize = Int.MAX_VALUE),
+            ).mapNotNull { suoritus -> suoritus.suorituskerta?.let { suoritus.id!! to it } }
+            .toMap()
 
     private fun tallenna(suoritus: KielitestiSuoritus): Int = suoritusRepository.save(suoritus).id!!
 

@@ -42,10 +42,6 @@ class KielitestiSuoritusService(
             .countSuoritukset(filter)
 
     @WithSpan
-    fun getSuorituskerrat(suoritukset: Collection<KielitestiSuoritus>): Map<Int, Suorituskerta> =
-        customKielitestiSuoritusRepository.findSuorituskerrat(suoritukset.mapNotNull { it.id })
-
-    @WithSpan
     fun findVarhaisinSuorituspaiva(): LocalDate? =
         customKielitestiSuoritusRepository
             .findVarhaisinSuoritusaika()

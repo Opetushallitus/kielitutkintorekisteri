@@ -27,7 +27,7 @@ val tehtavapaketit =
         null,
     )
 
-fun generateRandomKielitestiSuoritus(): KielitestiSuoritus {
+fun generateRandomKielitestiSuoritus(random: Random = Random): KielitestiSuoritus {
     val oppilas = generateRandomPerson()
     val teacher = generateRandomPerson()
 
@@ -36,11 +36,11 @@ fun generateRandomKielitestiSuoritus(): KielitestiSuoritus {
         etunimet = oppilas.etunimet,
         sukunimi = oppilas.sukunimi,
         kutsumanimi = oppilas.kutsumanimi,
-        oppijanumero = oppilas.oppijanumero,
+        oppijanumero = generateRandomUserOid(random),
         email = oppilas.email,
-        suoritusaika = getRandomInstant(LocalDate.of(2000, 1, 1).toInstant()),
+        suoritusaika = getRandomInstant(LocalDate.of(2000, 1, 1).toInstant(), random = random),
         oppilaitosOid = generateRandomOrganizationOid(),
-        kurssiId = (0..999999999).random(),
+        kurssiId = (0..999999999).random(random),
         kurssi = kotoCourses.random(),
         luetunYmmartaminen = Arvosana.fromString(cefrLanguageLevels.random()),
         kuullunYmmartaminen = Arvosana.fromString(cefrLanguageLevels.random()),
@@ -59,9 +59,9 @@ fun generateRandomKielitestiSuorituksetUusinnoilla(
     count: Int,
     random: Random = Random,
 ): List<KielitestiSuoritus> =
-    List(count) { generateRandomKielitestiSuoritus() }.flatMap { ensisuoritus ->
+    List(count) { generateRandomKielitestiSuoritus(random) }.flatMap { ensisuoritus ->
         if (random.nextDouble() < UUSINTOJEN_OSUUS) {
-            generateSequence(ensisuoritus, ::generateRandomUusintasuoritus)
+            generateSequence(ensisuoritus) { generateRandomUusintasuoritus(it, random) }
                 .take(1 + random.nextInt(1, UUSINTOJA_ENINTAAN + 1))
                 .toList()
         } else {
@@ -69,12 +69,15 @@ fun generateRandomKielitestiSuorituksetUusinnoilla(
         }
     }
 
-fun generateRandomUusintasuoritus(edellinen: KielitestiSuoritus): KielitestiSuoritus =
-    generateRandomKielitestiSuoritus().copy(
+fun generateRandomUusintasuoritus(
+    edellinen: KielitestiSuoritus,
+    random: Random = Random,
+): KielitestiSuoritus =
+    generateRandomKielitestiSuoritus(random).copy(
         etunimet = edellinen.etunimet,
         sukunimi = edellinen.sukunimi,
         kutsumanimi = edellinen.kutsumanimi,
         oppijanumero = edellinen.oppijanumero,
         email = edellinen.email,
-        suoritusaika = getRandomInstant(edellinen.suoritusaika!!),
+        suoritusaika = getRandomInstant(edellinen.suoritusaika!!, random = random),
     )

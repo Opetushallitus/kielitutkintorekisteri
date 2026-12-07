@@ -92,27 +92,40 @@ class CustomKielitestiSuoritusRepository(
         return jdbcNamedParameterTemplate.queryForObject(sql, haku.params(), Int::class.java) ?: 0
     }
 
-    private fun rajatutSuorituksetSql(
-        haku: KielitestiSuoritusFilter,
+    private fun viimeisimmatVersiotSql(
         suorituskerroilla: Boolean,
+        ehto: String = "",
     ): String {
+        val suorituskerta = if (suorituskerroilla) ", suorituskerrat.suorituskerta" else ""
         val suorituskertaliitos =
             if (suorituskerroilla) {
                 """
                 LEFT JOIN (
                 ${KielitestiSuorituskertaSql.SUORITUSKERRAT}
-                ) suorituskerrat USING (id)
+                ) suorituskerrat ON suorituskerrat.id = s.id
                 """.trimIndent()
             } else {
                 ""
             }
+        return """
+            SELECT DISTINCT ON (s.kurssi_id, $HENKILO, s.suoritusaika, $KESKENERAINEN_OMANA_RIVINA)
+                   s.*, $HENKILO AS henkilo$suorituskerta
+            FROM koto_suoritus s
+            LEFT JOIN koto_oppijanumero_linkitys l ON l.oppijanumero = s.oppijanumero
+            $suorituskertaliitos
+            $ehto
+            ORDER BY s.kurssi_id, $HENKILO, s.suoritusaika, $KESKENERAINEN_OMANA_RIVINA, s.last_modified DESC
+            """.trimIndent()
+    }
+
+    private fun rajatutSuorituksetSql(
+        haku: KielitestiSuoritusFilter,
+        suorituskerroilla: Boolean,
+    ): String {
         val rajatut =
             """
             SELECT * FROM (
-                SELECT DISTINCT ON (kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA) *
-                FROM koto_suoritus
-                $suorituskertaliitos
-                ORDER BY kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA, last_modified DESC
+            ${viimeisimmatVersiotSql(suorituskerroilla)}
             ) viimeisimmat_versiot
             ${haku.whereSql().orEmpty()}
             """.trimIndent()
@@ -133,26 +146,21 @@ class CustomKielitestiSuoritusRepository(
     }
 
     fun findOppijanSuoritukset(oppijanumero: Oid): List<KielitestiSuoritus> {
+        val oppijanSuoritukset =
+            viimeisimmatVersiotSql(
+                suorituskerroilla = true,
+                ehto =
+                    """
+                    WHERE $HENKILO = COALESCE(
+                        (SELECT master_oid FROM koto_oppijanumero_linkitys WHERE oppijanumero = :oppijanumero),
+                        :oppijanumero
+                    )
+                    """.trimIndent(),
+            )
         val sql =
             """
-            WITH oppija AS (
-                SELECT COALESCE(
-                    (SELECT master_oid FROM koto_oppijanumero_linkitys WHERE oppijanumero = :oppijanumero),
-                    :oppijanumero
-                ) AS master
-            )
             SELECT * FROM (
-                SELECT DISTINCT ON (kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA) *
-                FROM koto_suoritus
-                LEFT JOIN (
-                ${KielitestiSuorituskertaSql.SUORITUSKERRAT}
-                ) suorituskerrat USING (id)
-                WHERE oppijanumero IN (
-                    SELECT master FROM oppija
-                    UNION
-                    SELECT l.oppijanumero FROM koto_oppijanumero_linkitys l JOIN oppija ON l.master_oid = oppija.master
-                )
-                ORDER BY kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA, last_modified DESC
+            $oppijanSuoritukset
             ) oppijan_suoritukset
             ORDER BY completed DESC, suoritusaika, id
             """.trimIndent()
@@ -161,22 +169,6 @@ class CustomKielitestiSuoritusRepository(
             mapOf("oppijanumero" to oppijanumero.toString()),
             KielitestiSuoritus.fromRowSuorituskerralla,
         )
-    }
-
-    fun findSuorituskerrat(ids: Collection<Int>): Map<Int, Suorituskerta> {
-        if (ids.isEmpty()) return emptyMap()
-
-        val sql =
-            """
-            SELECT id, suorituskerta FROM (
-            ${KielitestiSuorituskertaSql.SUORITUSKERRAT}
-            ) suorituskerrat
-            WHERE id = ANY(string_to_array(:ids, ',')::int[])
-            """.trimIndent()
-        return jdbcNamedParameterTemplate
-            .query(sql, mapOf("ids" to ids.joinToString(","))) { rs, _ ->
-                rs.getInt("id") to Suorituskerta(rs.getInt("suorituskerta"))
-            }.toMap()
     }
 
     // Keskeneräiset poistetaan ja tallennetaan uudelleen jokaisella tuonnilla, joten niiden
@@ -307,7 +299,9 @@ data class KielitestiSuoritusFilter(
     }
 }
 
-private const val KESKENERAINEN_OMANA_RIVINA = "CASE WHEN completed THEN NULL ELSE id END"
+private const val KESKENERAINEN_OMANA_RIVINA = "CASE WHEN s.completed THEN NULL ELSE s.id END"
+
+private const val HENKILO = "COALESCE(l.master_oid, s.oppijanumero)"
 
 data class KielitestiSuoritusOrder(
     override val sortColumn: KielitestiSuoritusColumn = KielitestiSuoritusColumn.Suoritusaika,
