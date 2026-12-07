@@ -38,4 +38,26 @@ class KielitestiSuorituksetParamsTest {
             rajaustenPoistoHref(params.onRajattu(), params.ilmanRajauksia().toMap()),
         )
     }
+
+    @Test
+    fun `viimeisimpien suorituskertojen rajaus on rajaus ja kulkee linkeissa`() {
+        val params = KielitestiSuorituksetParams(suorituskerrat = NaytettavatSuorituskerrat.VIIMEISIMMAT)
+
+        assertTrue(params.onRajattu())
+        assertEquals("VIIMEISIMMAT", params.toMap()["suorituskerrat"])
+        assertEquals(NaytettavatSuorituskerrat.VIIMEISIMMAT, params.toFilter().suorituskerrat)
+        assertEquals(null, KielitestiSuorituksetParams().toMap()["suorituskerrat"])
+        assertEquals(listOf("Suorituskerrat: Vain viimeisin oppijaa kohden"), params.filterDescriptions())
+    }
+
+    @Test
+    fun `uusintasuoritusten rajaus on rajaus ja kulkee linkeissa`() {
+        val params = KielitestiSuorituksetParams(vainUusintasuoritukset = true)
+
+        assertTrue(params.onRajattu())
+        assertEquals("true", params.toMap()["vainUusintasuoritukset"])
+        assertTrue(params.toFilter().vainUusintasuoritukset)
+        assertEquals(null, KielitestiSuorituksetParams().toMap()["vainUusintasuoritukset"])
+        assertEquals(listOf("Näytä vain uusintasuoritukset"), params.filterDescriptions())
+    }
 }

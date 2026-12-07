@@ -952,6 +952,11 @@ object UiText {
             get() = tr("filter.naytettavatSuoritukset")
         val valmiit: LocalizedString get() = tr("filter.valmiit")
         val keskeneraiset: LocalizedString get() = tr("filter.keskeneraiset")
+        val suorituskerrat: LocalizedString get() = tr("filter.suorituskerrat")
+        val vainUusintasuoritukset: LocalizedString
+            get() = tr("filter.vainUusintasuoritukset")
+        val viimeisinSuorituskerta: LocalizedString
+            get() = tr("filter.viimeisinSuorituskerta")
     }
 
     object Form {

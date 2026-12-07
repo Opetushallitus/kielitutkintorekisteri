@@ -25,6 +25,8 @@ data class KielitestiSuorituksetParams(
     override val piilotaHenkilotiedot: Boolean = false,
     val testikieli: List<Testikieli> = emptyList(),
     val naytettavatSuoritukset: NaytettavatSuoritukset = NaytettavatSuoritukset.VALMIIT,
+    val suorituskerrat: NaytettavatSuorituskerrat = NaytettavatSuorituskerrat.KAIKKI,
+    val vainUusintasuoritukset: Boolean = false,
 ) : PaginatedListViewParams {
     fun toFilter(): KielitestiSuoritusFilter =
         KielitestiSuoritusFilter(
@@ -33,6 +35,8 @@ data class KielitestiSuorituksetParams(
             suoritusloppu = suoritusloppu,
             testikieli = testikieli,
             naytettavatSuoritukset = naytettavatSuoritukset,
+            suorituskerrat = suorituskerrat,
+            vainUusintasuoritukset = vainUusintasuoritukset,
         )
 
     fun toOrder(): KielitestiSuoritusOrder =
@@ -53,6 +57,8 @@ data class KielitestiSuorituksetParams(
             "testikieli" to testikieli.toUrlParam(),
             "piilotaHenkilotiedot" to piilotaHenkilotiedot.toTrueOrNull(),
             "naytettavatSuoritukset" to naytettavatSuoritukset.name,
+            "suorituskerrat" to suorituskerrat.takeIf { it != NaytettavatSuorituskerrat.KAIKKI }?.name,
+            "vainUusintasuoritukset" to vainUusintasuoritukset.toTrueOrNull(),
         )
 
     fun csvFileName() =
@@ -77,5 +83,9 @@ data class KielitestiSuorituksetParams(
             naytettavatSuoritukset
                 .takeIf { it != NaytettavatSuoritukset.VALMIIT }
                 ?.let { "${UiText.Filter.naytettavatSuoritukset}: ${it.nimi}" },
+            suorituskerrat
+                .takeIf { it != NaytettavatSuorituskerrat.KAIKKI }
+                ?.let { "${UiText.Filter.suorituskerrat}: ${it.nimi}" },
+            if (vainUusintasuoritukset) UiText.Filter.vainUusintasuoritukset.toString() else null,
         )
 }
