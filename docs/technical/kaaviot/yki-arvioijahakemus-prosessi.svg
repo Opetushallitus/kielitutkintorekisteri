@@ -59,7 +59,7 @@
   <rect class="tausta" x="0" y="0" width="1600" height="1220"/>
   <g id="otsikko">
     <text class="otsikko" x="24" y="34">YKI – uuden arvioijan hakuprosessi</text>
-    <text class="alaotsikko" x="24" y="54">Tavoitetila, sovittu Solkin kanssa 11/2026 · tilanne 17.11.2026</text>
+    <text class="alaotsikko" x="24" y="54">Tavoitetila, sovittu Solkin kanssa 11/2026 · tilanne 7.12.2026</text>
   </g>
   <g id="selite">
     <g class="laatikko ulkoinen">
@@ -161,8 +161,8 @@
     <rect x="698" y="328" width="150" height="72" rx="28"/>
     <text class="vaihe-nimi" x="773" y="345" text-anchor="middle">Tarkistaa</text>
     <text class="vaihe-nimi" x="773" y="360" text-anchor="middle">koulutustaustan</text>
-    <text class="lisatieto" x="773" y="375" text-anchor="middle">merkitsee hakukelpoiseksi</text>
-    <text class="lisatieto" x="773" y="390" text-anchor="middle">Hakemuspalvelussa</text>
+    <text class="lisatieto" x="773" y="375" text-anchor="middle">merkitsee kielitaito-</text>
+    <text class="lisatieto" x="773" y="390" text-anchor="middle">vaatimuksen täyttyväksi</text>
     <g class="numero">
       <circle cx="707" cy="329" r="10"/>
       <text x="707" y="333" text-anchor="middle">5</text>

@@ -7,8 +7,8 @@ import fi.oph.kitu.ataru.StatesAndFilters
  * Ehdot, joilla hakemus haetaan kituun virkailijan tarkistettavaksi.
  *
  * [atarunTilat] ja [atarunSuodatus] ajetaan jo atarussa, joten ehdot tayttamattomia hakemuksia ei
- * siirry kituun lainkaan: vain virkailijan atarussa kasitellyksi ja hakukelpoiseksi merkitsemat,
- * passivoimattomat hakemukset. Muuttuvat ehdot kuuluvat atarun puolelle, koska vahvistettua hakemusta ei
+ * siirry kituun lainkaan: vain passivoimattomat hakemukset, jotka virkailija on atarussa merkinnyt
+ * kasitellyiksi ja joiden kielitaitovaatimuksen han on merkinnyt tayttyvaksi. Muuttuvat ehdot kuuluvat atarun puolelle, koska vahvistettua hakemusta ei
  * haeta uudelleen ja atarun listaukselta poistunut tarkistettava hakemus poistuu kitusta seuraavalla haulla.
  * Siirto jattaa lisaksi itse pois passivoidut ja henkilottomat hakemukset.
  *
@@ -26,12 +26,11 @@ object ArvioijahakemusKriteeri {
                 StatesAndFilters.PERUSSUODATTIMET +
                     mapOf(
                         "active-status" to mapOf("active" to true, "passive" to false),
-                        "eligibility-state" to
+                        "language-requirement" to
                             mapOf(
                                 "unreviewed" to false,
-                                "eligible" to true,
-                                "uneligible" to false,
-                                "conditionally-eligible" to false,
+                                "fulfilled" to true,
+                                "unfulfilled" to false,
                             ),
                     ),
             processingStatesToInclude = listOf("processed"),

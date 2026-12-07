@@ -263,13 +263,16 @@ class ArvioijahakemusLomakeTest {
     }
 
     @Test
-    fun `atarusta haetaan vain kasitellyt hakukelpoiset passivoimattomat hakemukset`() {
+    fun `atarusta haetaan vain kasitellyt kielitaitovaatimuksen tayttavat passivoimattomat hakemukset`() {
         val tilat = defaultObjectMapper.valueToTree<JsonNode>(ArvioijahakemusKriteeri.atarunTilat)
 
         assertEquals(listOf("processed"), tilat["processing-states-to-include"].values().map { it.asString() })
         assertEquals(false, tilat["filters"]["active-status"]["passive"].asBoolean())
-        assertEquals(true, tilat["filters"]["eligibility-state"]["eligible"].asBoolean())
-        assertEquals(false, tilat["filters"]["eligibility-state"]["conditionally-eligible"].asBoolean())
+        assertEquals(
+            mapOf("unreviewed" to false, "fulfilled" to true, "unfulfilled" to false),
+            tilat["filters"]["language-requirement"].properties().associate { it.key to it.value.asBoolean() },
+        )
+        assertEquals(null, tilat["filters"]["eligibility-state"])
         assertEquals(true, tilat["filters"]["only-ssn"]["without-ssn"].asBoolean(), "perussuodattimet sailyvat")
     }
 }

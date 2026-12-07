@@ -127,7 +127,7 @@ voimassa oleva tai tuleva kausi.
 ### Hae YKI-arvioijahakemukset atarusta
 
 Hakee atarun (hakemuspalvelu) arvioijahakemukset, jotka virkailija on atarussa merkinnyt
-käsitellyiksi ja hakukelpoisiksi, **virkailijan tarkistettaviksi** (taulu
+käsitellyiksi ja joiden kielitaitovaatimuksen hän on merkinnyt täyttyväksi, **virkailijan tarkistettaviksi** (taulu
 `yki_arvioijahakemus_tarkistettava`, näkymä `/yki/arvioijat/hakemukset`). Tehtävä ei luo
 arvioijamerkintöjä: virkailija tarkistaa hakemuksen, korjaa kauden alkupäivän hallintopäätöksen
 mukaiseksi ja syöttää ASHA-numeron, ja vasta vahvistus tallentaa arvioijan. Sama haku ajetaan myös
