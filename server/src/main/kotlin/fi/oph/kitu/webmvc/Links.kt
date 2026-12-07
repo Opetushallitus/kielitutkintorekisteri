@@ -225,6 +225,14 @@ object Links {
         fun suoritus(id: Int): String =
             linkTo(methodOn(KielitestiViewController::class.java).suoritusView(id)).toString()
 
+        fun oppija(
+            oppijanumero: Oid,
+            suoritusId: Int? = null,
+        ): String =
+            linkTo(
+                methodOn(KielitestiViewController::class.java).oppijaView(oppijanumero.toString(), suoritusId),
+            ).toString()
+
         fun virheet(): String = linkTo(methodOn(KielitestiViewController::class.java).virheetView()).toString()
 
         fun suorituksetCsv(): String =

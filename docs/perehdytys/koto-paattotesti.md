@@ -218,11 +218,12 @@ tilalla 200, jolloin runko on virheilmoitus (`MoodleErrorMessage`).
 
 Virkailijalle (`KielitestiViewController`, CAS-kirjautuminen):
 
-| Polku                                  | Sivu                                    |
-| -------------------------------------- | --------------------------------------- |
-| `/koto-kielitesti/suoritukset`         | Lista: haku, rajaus, järjestys, sivutus |
-| `/koto-kielitesti/suoritukset/{id}`    | Yhden suorituksen tietosivu             |
-| `/koto-kielitesti/suoritukset/virheet` | Tuonnin virheet ja ratkaisuehdotukset   |
+| Polku                                     | Sivu                                       |
+| ----------------------------------------- | ------------------------------------------ |
+| `/koto-kielitesti/suoritukset`            | Lista: haku, rajaus, järjestys, sivutus    |
+| `/koto-kielitesti/oppijat/{oppijanumero}` | Oppijan tietosivu, suoritukset välilehtinä |
+| `/koto-kielitesti/suoritukset/{id}`       | Ohjaa oppijan tietosivulle                 |
+| `/koto-kielitesti/suoritukset/virheet`    | Tuonnin virheet ja ratkaisuehdotukset      |
 
 Listalla ja virhenäkymällä on CSV-lataus (`KielitestiApiController`): `GET
 /koto-kielitesti/api/suoritukset` ja `GET /koto-kielitesti/api/suoritukset/virheet`. Etusivun

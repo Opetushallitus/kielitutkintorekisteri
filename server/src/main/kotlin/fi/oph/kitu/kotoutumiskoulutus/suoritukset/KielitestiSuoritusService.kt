@@ -4,6 +4,7 @@ import fi.oph.kitu.auditlogs.AuditLogOperation
 import fi.oph.kitu.auditlogs.AuditLogger
 import fi.oph.kitu.observability.setAttribute
 import fi.oph.kitu.observability.use
+import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.organisaatiot.OrganisaatioService
 import fi.oph.kitu.util.TimeService
 import io.opentelemetry.api.trace.Tracer
@@ -52,12 +53,15 @@ class KielitestiSuoritusService(
             ?.toLocalDate()
 
     @WithSpan
-    fun getSuoritusById(id: Int): KielitestiSuoritus? =
-        customKielitestiSuoritusRepository.findById(id).also { suoritus ->
-            suoritus?.oppijanumero?.let { oid ->
-                auditLogger.log(AuditLogOperation.KielitestiSuoritusViewed, oid)
-            }
-        }
+    fun findSuoritusById(id: Int): KielitestiSuoritus? = customKielitestiSuoritusRepository.findById(id)
+
+    @WithSpan
+    fun getOppijanSuoritukset(oppijanumero: Oid): List<KielitestiSuoritus> =
+        customKielitestiSuoritusRepository.findOppijanSuoritukset(oppijanumero)
+
+    fun kirjaaKatselu(suoritus: KielitestiSuoritus) {
+        suoritus.oppijanumero?.let { auditLogger.log(AuditLogOperation.KielitestiSuoritusViewed, it) }
+    }
 
     fun getSuorituksetForCsv(filter: KielitestiSuoritusFilter = KielitestiSuoritusFilter()): List<KielitestiSuoritus> =
         tracer

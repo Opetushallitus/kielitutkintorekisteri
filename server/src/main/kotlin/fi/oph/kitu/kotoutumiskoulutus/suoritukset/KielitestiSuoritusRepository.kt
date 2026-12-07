@@ -132,6 +132,37 @@ class CustomKielitestiSuoritusRepository(
             """.trimIndent()
     }
 
+    fun findOppijanSuoritukset(oppijanumero: Oid): List<KielitestiSuoritus> {
+        val sql =
+            """
+            WITH oppija AS (
+                SELECT COALESCE(
+                    (SELECT master_oid FROM koto_oppijanumero_linkitys WHERE oppijanumero = :oppijanumero),
+                    :oppijanumero
+                ) AS master
+            )
+            SELECT * FROM (
+                SELECT DISTINCT ON (kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA) *
+                FROM koto_suoritus
+                LEFT JOIN (
+                ${KielitestiSuorituskertaSql.SUORITUSKERRAT}
+                ) suorituskerrat USING (id)
+                WHERE oppijanumero IN (
+                    SELECT master FROM oppija
+                    UNION
+                    SELECT l.oppijanumero FROM koto_oppijanumero_linkitys l JOIN oppija ON l.master_oid = oppija.master
+                )
+                ORDER BY kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA, last_modified DESC
+            ) oppijan_suoritukset
+            ORDER BY completed DESC, suoritusaika, id
+            """.trimIndent()
+        return jdbcNamedParameterTemplate.query(
+            sql,
+            mapOf("oppijanumero" to oppijanumero.toString()),
+            KielitestiSuoritus.fromRowSuorituskerralla,
+        )
+    }
+
     fun findSuorituskerrat(ids: Collection<Int>): Map<Int, Suorituskerta> {
         if (ids.isEmpty()) return emptyMap()
 
