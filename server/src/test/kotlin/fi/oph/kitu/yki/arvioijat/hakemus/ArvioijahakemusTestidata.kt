@@ -111,6 +111,7 @@ class FakeAtaruClient : AtaruClient {
     var maksutEpaonnistuvat = false
     val siirtokutsut = mutableListOf<List<String>>()
     val listauskutsut = mutableListOf<String>()
+    val listaustilat = mutableListOf<StatesAndFilters>()
 
     fun tyhjenna() {
         hakemukset = emptyList()
@@ -119,6 +120,7 @@ class FakeAtaruClient : AtaruClient {
         maksutEpaonnistuvat = false
         siirtokutsut.clear()
         listauskutsut.clear()
+        listaustilat.clear()
     }
 
     override fun haeMaksut(hakemusOid: String): Either<AtaruException, List<AtaruLasku>> =
@@ -134,6 +136,7 @@ class FakeAtaruClient : AtaruClient {
         tilat: StatesAndFilters,
     ): Either<AtaruException, List<HakemusOtsake>> {
         listauskutsut += formKey
+        listaustilat += tilat
         return (hakemukset.map { it.hakemusOid } + jasentymattomat.mapNotNull { it.hakemusOid })
             .map { HakemusOtsake(it) }
             .right()

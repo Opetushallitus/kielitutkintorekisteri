@@ -30,5 +30,16 @@
       "yki-arvioija-kielet_9": "9",
       "email": ["virheellinen-1@oph.fi", "virheellinen-2@oph.fi"]
     }
+  },
+  {
+    "hakemusOid": "1.2.246.562.11.00000000000000000004",
+    "personOid": "1.2.246.562.24.20281155246",
+    "state": "active",
+    "processingState": "processing",
+    "keyValues": {
+      "yki-arvioija-kielet_0": "0",
+      "yki-arvioija-tasot-fin_0": "0",
+      "email": "koulutettava-testi@oph.fi"
+    }
   }
 ]

@@ -191,7 +191,7 @@
     <rect x="876" y="636" width="150" height="72" rx="8"/>
     <text class="vaihe-nimi" x="951" y="653" text-anchor="middle">Lähettää hakijan</text>
     <text class="vaihe-nimi" x="951" y="668" text-anchor="middle">tiedot Solkiin</text>
-    <text class="lisatieto" x="951" y="683" text-anchor="middle">Solkin testiympäristö,</text>
+    <text class="lisatieto" x="951" y="683" text-anchor="middle">koulutettavana,</text>
     <text class="lisatieto" x="951" y="698" text-anchor="middle">automaattisesti</text>
   </g>
   <g id="koulutukseen" class="loppu jatkuu">

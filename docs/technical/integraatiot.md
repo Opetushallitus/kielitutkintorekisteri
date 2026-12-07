@@ -35,9 +35,11 @@ kitu hakee hakemukset, jotka on Hakemuspalvelussa merkitty käsitellyiksi ja joi
 voi vielä laskuttaa YKI-lomakkeelta. Kaavion `?`-merkinnät viittaavat
 selvitettäviin asioihin:
 
-1. Kitu lähettäisi kielitaitovaatimuksen täyttävien hakijoiden tiedot (haetut kielet ja tasot)
-   automaattisesti Solkin testiympäristöön, jotta Solki voi kutsua hakijat arvioijakoulutukseen.
-   Siirtoa ei ole sovittu Solkin kanssa eikä toteutettu.
+1. Kitu lähettää Solkiin koulutettavina hakijat, joiden hakemus on Hakemuspalvelussa käsittelyssä ja
+   joiden kielitaitovaatimus on merkitty täyttyväksi (haetut kielet ja tasot), jotta Solki voi kutsua
+   hakijat arvioijakoulutukseen (ks. [Koulutettavat](#koulutettavat)). Lähetys on toteutettu, mutta
+   se ei ole päällä missään ympäristössä. Sopimatta on, kouluttaako Solki arvioijat tuotannossa vai
+   erillisessä koulutusympäristössä; osoite on siksi oma asetuksensa.
 2. Arvioijakoulutuksen harjoitusarvioinnit tehdään oikeista tutkintosuorituksista, ja
    harjoittelija näkee tutkinnon suorittajan nimen. Selvitettävänä ovat käyttöoikeudet
    koulutusympäristöön, harjoitusmateriaalit ja henkilötietojen käsittely.
@@ -61,8 +63,9 @@ Arvioijakoulutuksen korvaa Solkin todistus arviointiaktiivisuudesta, eikä OPH v
 arvioijan arviointiraporttiin. Jos arvioija ei ole ollut riittävän aktiivinen, Solki joko
 edellyttää koulutuksen uusimista tai ilmoittaa OPH:lle, ettei todistusta anneta:
 
-- Koulutuksen uusiminen: kitu lähettää hakijan tiedot Solkin testiympäristöön, ja prosessi jatkuu
-  kuten uudella arvioijalla.
+- Koulutuksen uusiminen: kitu lähettää hakijan tiedot Solkiin koulutettavana, ja prosessi jatkuu
+  kuten uudella arvioijalla. Tätä ei ole toteutettu: kitu ei lähetä rekisterissä jo olevaa arvioijaa
+  koulutettavana, koska sanoma korvaisi Solkissa arvioijan tiedot.
 - Ei todistusta: hakemus etenee laskutukseen ja päätökseen, joka on kielteinen. Päätösmaksu
   laskutetaan myös kielteisestä päätöksestä.
 
@@ -73,7 +76,7 @@ Selvitettävät asiat:
    OPH-virkailija pyytää todistuksen Solkilta.
 2. Milloin aiemmin arvioijana toimineen on käytävä arvioijakoulutus uudestaan? Solki ehdottaa
    aikarajan, ja se kirjataan hakemusten käsittelyohjeeseen. Lisäksi on sovittava, miten tieto
-   koulutuksen uusimisesta päätyy kituun, jotta siirto Solkin testiympäristöön käynnistyy.
+   koulutuksen uusimisesta päätyy kituun, jotta lähetys Solkiin koulutettavana käynnistyy.
 3. Kitu tallentaa jatkokauden uutena kautena. Mitä muutoksia tämä vaatii Solkin päässä, jonka
    nykyinen käyttöliittymä korvaa aiemman kauden?
 4. Jos arvioija saa kesken kauden oikeuden uuteen kieleen tai tasoon, saako se oman, eri aikaan
@@ -244,9 +247,32 @@ puhelinnumero, arviointikauden tila, käytöstä poistuneet kielet), on lueteltu
 
 Sanoman `tila` on `ARVIOIJA` tai `KOULUTETTAVA`. Koulutettava on henkilö, jolla ei vielä ole
 arviointioikeutta, mutta joka viedään Solkiin arvioijakoulutusta varten: hänen
-arviointikaudessaan ei ole päiviä, ja sen arviointioikeudet ovat kielet ja tasot, joihin hänet
-koulutetaan. Kitu ei vielä lähetä koulutettavia, koska hakuprosessin siirto on sopimatta (ks.
-hakuprosessin selvitettävät asiat).
+arviointikaudessaan ei ole päiviä eikä tunnisteita, ja sen arviointioikeudet ovat kielet ja tasot,
+joihin hänet koulutetaan.
+
+#### Koulutettavat
+
+Koulutettava on hakija, jonka hakemus on Hakemuspalvelussa tilassa **Käsittelyssä** ja jonka
+**kielitaitovaatimuksen** virkailija on merkinnyt täyttyväksi (`ArvioijahakemusKriteeri.koulutettavienTilat`).
+`KoulutettavienLahetysService` lähettää heidät samassa ajossa kuin arvioijahakemukset haetaan (öisin
+ja hakemussivun painikkeesta):
+
+- Osoite ja tunnukset ovat omia asetuksiaan: `kitu.yki.arvioijarekisteri.koulutettavat.baseUrl`,
+  `.username` ja `.password`. Tunnukset ovat oletuksena samat kuin arvioijien lähetyksessä. Tyhjä
+  osoite tarkoittaa, ettei koulutettavia lähetetä; näin on kaikissa oikeissa ympäristöissä. Lähetys
+  ei riipu arvioijarekisterin integraation feature flagista.
+- Nimet ja syntymäpäivä tulevat oppijanumerorekisteristä, kielet ja tasot hakemukselta. Yhteystiedoissa
+  hakemus voittaa oppijanumerorekisterin.
+- Hakija lähetetään uudelleen vain, kun sanoman sisältö muuttuu. Kirjanpito on taulussa
+  `yki_arvioijahakemus_koulutettava`, jossa on hakemuksen ja hakijan tunnisteet, sisällön tiiviste ja
+  viimeisin lähetysvirhe. Rivi poistuu, kun hakemus ei enää ole Hakemuspalvelussa käsittelyssä.
+- Rekisterissä jo olevaa arvioijaa ei lähetetä koulutettavana, eikä hakijaa, jota ei ole vielä
+  yksilöity oppijanumerorekisterissä.
+- Epäonnistunut lähetys ja hakemus, jota lomakekartoitus ei tunne, kaatavat ajon lopuksi ja
+  yritetään seuraavalla ajolla uudelleen.
+- Kun hakemus on käsitelty ja virkailija vahvistaa sen, hakijasta tulee arvioija, ja hänen tietonsa
+  lähetetään arvioijien osoitteeseen tilassa `ARVIOIJA`. Hylätystä tai perutusta koulutettavasta ei
+  lähetetä Solkiin erillistä ilmoitusta.
 
 Sanoman `arviointikaudet`-listassa ovat joka kerta arvioijan kaikki kaudet: päättyneet, voimassa
 olevat ja tulevat. Lista on täydellinen, eli siitä puuttuva kausi tai arviointioikeus on poistettu

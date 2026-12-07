@@ -71,6 +71,7 @@ data class ArvioijanEsitaytto(
     val turvakielto: Turvakieltotieto,
     val olemassaolevaMerkinta: YkiArvioijaEntity?,
     val ajankohtaisetOikeudet: List<AjankohtainenOikeus> = emptyList(),
+    val syntymaaika: LocalDate? = null,
 )
 
 /**

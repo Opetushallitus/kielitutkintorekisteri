@@ -137,7 +137,10 @@ joka ajolla uudelleen. Hakemus, jota ei voitu ottaa tarkistettavaksi (esim. loma
 vastausta tai ONR ei tunne henkilöä), kirjataan tauluun `yki_arvioijahakemus_virhe`; virheet näkyvät
 näkymässä `/yki/arvioijat/hakemukset/virheet` eivätkä kaada ajoa. Ajo selvittää myös yli 10 minuuttia
 sitten kesken jääneet vahvistukset: hakemus kirjataan käsitellyksi, jos arvioijan kausi löytyy
-rekisteristä, ja palaa muuten tarkistettavaksi. Yksittäisen hakemuksen odottamaton
+rekisteristä, ja palaa muuten tarkistettavaksi. Jos koulutettavien osoite
+(`kitu.yki.arvioijarekisteri.koulutettavat.baseUrl`) on asetettu, sama tehtävä lähettää Solkiin
+koulutettavina hakijat, joiden hakemus on atarussa käsittelyssä ja joiden kielitaitovaatimus täyttyy;
+epäonnistunut lähetys kaataa ajon ja yritetään seuraavalla ajolla uudelleen. Yksittäisen hakemuksen odottamaton
 poikkeus ei pysäytä muita, mutta ajo merkitään epäonnistuneeksi. Tehtävä on olemassa vain, kun
 `kitu.ataru.service.url` on asetettu; ajastus `kitu.ataru.arvioijahakemus.schedule`. Ajo kaatuu heti
 alkuun, jos ympäristön lomakekartoitus (`arvioijahakemuslomake.yml`) on puutteellinen. Tehtävän nimi

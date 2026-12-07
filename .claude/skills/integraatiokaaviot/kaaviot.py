@@ -1098,7 +1098,7 @@ def yki_arvioijahakemus_prosessi():
         5,
         6,
         ["Lähettää hakijan", "tiedot Solkiin"],
-        ["Solkin testiympäristö,", "automaattisesti"],
+        ["koulutettavana,", "automaattisesti"],
         [1],
     )
     p.step("kutsu", "ulkoinen", "solki", 5, 7, ["Kutsuu", "arvioijakoulutukseen"])
@@ -1168,7 +1168,7 @@ def yki_arvioijan_jatkohakemus_prosessi():
         4,
         None,
         ["Lähettää hakijan", "tiedot Solkiin"],
-        ["Solkin testiympäristö,", "automaattisesti"],
+        ["koulutettavana,", "automaattisesti"],
     )
     p.end(
         "koulutukseen",
