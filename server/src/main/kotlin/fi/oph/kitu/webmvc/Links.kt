@@ -206,6 +206,8 @@ object Links {
         fun suorituksetTilastotCsv(): String =
             linkTo(methodOn(YkiApiController::class.java).getSuoritustilastotAsCsv()).toString()
 
+        fun arvioijahakemuksetIlmanPyyntoa(): String = "${ApplicationProperties.kitu.appUrl}/yki/arvioijat/hakemukset"
+
         fun arvioijahakemukset(): String =
             linkTo(methodOn(ArvioijahakemusViewController::class.java).hakemuksetView()).toString()
 

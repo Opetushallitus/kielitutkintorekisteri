@@ -23,7 +23,7 @@ class ArvioijahakemusScheduledTasks(
         koulutettavat: ObjectProvider<KoulutettavienLahetysService>,
     ): Task<Void> =
         tracer.recurringTask("Hae YKI-arvioijahakemukset atarusta", schedule) {
-            val haku = runCatching { service.hae() }
+            val haku = runCatching { service.hae(ilmoitaUusista = true) }
             koulutettavat.ifAvailable?.laheta()
             haku.getOrThrow()
         }

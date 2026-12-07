@@ -27,7 +27,7 @@ class SnsIlmoituskanava(
         val virheet =
             listOfNotNull(
                 runCatching { julkaisija.julkaise(slackTopicArn, null, ilmoitus.slackViesti()) }.exceptionOrNull(),
-                emailTopicArn?.let { arn ->
+                emailTopicArn?.takeIf { ilmoitus.sahkopostiin }?.let { arn ->
                     runCatching {
                         julkaisija.julkaise(arn, ilmoitus.sahkopostinOtsikko(), ilmoitus.sahkopostinTeksti())
                     }.exceptionOrNull()

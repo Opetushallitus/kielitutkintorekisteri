@@ -131,7 +131,8 @@ käsitellyiksi ja joiden kielitaitovaatimuksen hän on merkinnyt täyttyväksi, 
 `yki_arvioijahakemus_tarkistettava`, näkymä `/yki/arvioijat/hakemukset`). Tehtävä ei luo
 arvioijamerkintöjä: virkailija tarkistaa hakemuksen, korjaa kauden alkupäivän hallintopäätöksen
 mukaiseksi ja syöttää ASHA-numeron, ja vasta vahvistus tallentaa arvioijan. Sama haku ajetaan myös
-näkymän "Hae uudet hakemukset" -napista. Vahvistettu hakemus kirjataan tauluun `yki_arvioijahakemus`,
+näkymän "Hae uudet hakemukset" -napista. Ajastettu ajo lähettää Slackiin ilmoituksen hakemuksista, jotka
+tulivat tarkistettaviksi ensimmäistä kertaa; napista käynnistetty haku ei ilmoita. Vahvistettu hakemus kirjataan tauluun `yki_arvioijahakemus`,
 eikä sitä haeta uudelleen; tarkistettavat, virheelliset ja henkilön yksilöintiä odottavat haetaan
 joka ajolla uudelleen. Hakemus, jota ei voitu ottaa tarkistettavaksi (esim. lomakekartoitus ei tunne
 vastausta tai ONR ei tunne henkilöä), kirjataan tauluun `yki_arvioijahakemus_virhe`; virheet näkyvät

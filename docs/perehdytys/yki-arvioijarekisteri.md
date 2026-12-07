@@ -110,7 +110,8 @@ Henkilöllä on oltava oppijanumero: yksilöimätöntä henkilöä ei voi lisät
 
 Hakemukset haetaan öisin ja hakemussivun painikkeesta. Haku pyytää Hakemuspalvelulta ne
 arvioijahakemuslomakkeen hakemukset, jotka virkailija on siellä merkinnyt käsitellyiksi ja
-joiden kielitaitovaatimuksen hän on merkinnyt täyttyväksi.
+joiden kielitaitovaatimuksen hän on merkinnyt täyttyväksi. Kun yöajo tuo uusia hakemuksia
+tarkistettaviksi, Kielitutkintorekisteri lähettää niistä ilmoituksen Slackiin.
 
 Samassa ajossa Kielitutkintorekisteri voi lähettää Solkiin arvioijakoulutusta varten hakijat, joiden
 hakemus on Hakemuspalvelussa vielä käsittelyssä ja joiden kielitaitovaatimus täyttyy. Hakija
