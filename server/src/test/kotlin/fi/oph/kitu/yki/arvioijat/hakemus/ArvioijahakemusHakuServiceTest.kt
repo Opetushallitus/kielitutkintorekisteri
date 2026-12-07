@@ -8,6 +8,8 @@ import fi.oph.kitu.TestTimeService
 import fi.oph.kitu.ataru.AtaruLasku
 import fi.oph.kitu.ataru.SiirtoJasennysvirhe
 import fi.oph.kitu.auditlogs.AuditLogger
+import fi.oph.kitu.ilmoitukset.Ilmoitus
+import fi.oph.kitu.ilmoitukset.Ilmoituskanava
 import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.oppijanumero.EmptyRequest
 import fi.oph.kitu.oppijanumero.OppijanumeroException
@@ -71,12 +73,23 @@ class ArvioijahakemusHakuServiceTest(
     @param:Autowired private val auditLogger: AuditLogger,
 ) {
     private val ataru = FakeAtaruClient()
+    private val ilmoitukset = mutableListOf<Ilmoitus>()
+    private var ilmoitusEpaonnistuu = false
+    private val ilmoituskanava =
+        object : Ilmoituskanava {
+            override fun laheta(ilmoitus: Ilmoitus) {
+                if (ilmoitusEpaonnistuu) error("SNS ei vastaa")
+                ilmoitukset += ilmoitus
+            }
+        }
 
     @BeforeEach
     fun setup() {
         jdbcTemplate.tyhjennaArvioijahakemukset()
         arvioijaRepository.deleteAll()
         ataru.tyhjenna()
+        ilmoitukset.clear()
+        ilmoitusEpaonnistuu = false
     }
 
     private fun hae(
@@ -84,6 +97,7 @@ class ArvioijahakemusHakuServiceTest(
         asetukset: ArvioijahakemusLomake = lomake,
         arvioijat: YkiArvioijaService = arvioijaService,
         kello: Instant = HETKI,
+        ilmoitaUusista: Boolean = false,
     ): Hakuyhteenveto =
         timeService.runWithFixedClock(kello) {
             ArvioijahakemusHakuService(
@@ -97,7 +111,8 @@ class ArvioijahakemusHakuServiceTest(
                 kausiRepository,
                 timeService,
                 auditLogger,
-            ).hae()
+                ilmoituskanava,
+            ).hae(ilmoitaUusista)
         }
 
     private fun virheet() = virheRepository.haeKaikki().associateBy { it.hakemusOid }
@@ -106,6 +121,55 @@ class ArvioijahakemusHakuServiceTest(
 
     private fun tarkistettaviaKannassa() =
         jdbcTemplate.queryForObject("SELECT count(*) FROM yki_arvioijahakemus_tarkistettava", Long::class.java)
+
+    @Test
+    fun `ajastettu haku ilmoittaa vain ensimmaista kertaa tarkistettaviksi tulleista hakemuksista`(
+        @Autowired timeService: TestTimeService,
+    ) {
+        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID))
+
+        hae(timeService, ilmoitaUusista = true)
+
+        val ilmoitus = ilmoitukset.single()
+        assertEquals("1 uusi YKI-arvioijahakemus odottaa tarkistusta", ilmoitus.otsikko)
+        assertFalse(ilmoitus.sahkopostiin)
+        assertEquals(1, ilmoitus.rivit.count { it.endsWith("/yki/arvioijat/hakemukset") })
+        assertFalse(
+            (listOf(ilmoitus.otsikko) + ilmoitus.rivit).any { PETRO_OID in it || "Kivinen" in it || "h1" in it },
+        )
+
+        hae(timeService, kello = MYOHEMMIN, ilmoitaUusista = true)
+        assertEquals(1, ilmoitukset.size, "uudelleen haettu tarkistettava ei ole uusi")
+
+        ataru.hakemukset = ataru.hakemukset + siirtoHakemus("h2", OSOITTEETON_OID) + siirtoHakemus("h3", TUNTEMATON_OID)
+        hae(timeService, kello = MYOHEMMIN, ilmoitaUusista = true)
+        assertEquals("1 uusi YKI-arvioijahakemus odottaa tarkistusta", ilmoitukset.last().otsikko)
+        assertEquals(2, ilmoitukset.size)
+    }
+
+    @Test
+    fun `painikkeesta kaynnistetty haku ei ilmoita eika sen hakemasta hakemuksesta ilmoiteta myohemmin`(
+        @Autowired timeService: TestTimeService,
+    ) {
+        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID))
+
+        hae(timeService)
+        hae(timeService, kello = MYOHEMMIN, ilmoitaUusista = true)
+
+        assertEquals(emptyList(), ilmoitukset)
+    }
+
+    @Test
+    fun `ilmoituksen epaonnistuminen kaataa ajon vasta kun hakemukset on tallennettu`(
+        @Autowired timeService: TestTimeService,
+    ) {
+        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID))
+        ilmoitusEpaonnistuu = true
+
+        assertFailsWith<IllegalStateException> { hae(timeService, ilmoitaUusista = true) }
+
+        assertEquals(setOf("h1"), tarkistettavat().keys)
+    }
 
     @Test
     fun `uusi hakemus tulee tarkistettavaksi eika arvioijaa luoda`(

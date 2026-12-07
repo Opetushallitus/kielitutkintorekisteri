@@ -8,10 +8,13 @@ import fi.oph.kitu.ataru.SiirtoHakemus
 import fi.oph.kitu.ataru.SiirtoJasennysvirhe
 import fi.oph.kitu.auditlogs.AuditLogger
 import fi.oph.kitu.config.ConditionalOnNonEmptyProperty
+import fi.oph.kitu.ilmoitukset.Ilmoitus
+import fi.oph.kitu.ilmoitukset.Ilmoituskanava
 import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.oppijanumero.OppijanumeroException
 import fi.oph.kitu.util.TimeService
 import fi.oph.kitu.util.validation.Validation
+import fi.oph.kitu.webmvc.Links
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaError
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaKausiRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
@@ -38,6 +41,9 @@ data class Hakuyhteenveto(
  * Hakemus on aina vain yhdessa tilassa: tarkistettavana, virheissa tai kirjanpidossa
  * ([ArvioijahakemuksenTila]). Haku kirjoittaa kirjanpitoon tilan ODOTTAA_YKSILOINTIA ja selvittaa
  * kesken jaaneet vahvistukset ([selvitaKeskenJaaneetVahvistukset]).
+ *
+ * Ajastettu haku ilmoittaa Slackiin hakemuksista, jotka tulivat tarkistettaviksi ensimmaista kertaa;
+ * virkailijan painikkeesta kaynnistama haku ei ilmoita, koska virkailija nakee tuloksen itse.
  */
 @Service
 @ConditionalOnNonEmptyProperty("kitu.ataru.service.url")
@@ -52,11 +58,12 @@ class ArvioijahakemusHakuService(
     private val kausiRepository: YkiArvioijaKausiRepository,
     private val timeService: TimeService,
     private val auditLogger: AuditLogger,
+    private val ilmoituskanava: Ilmoituskanava,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
     @WithSpan("ataru.arvioijahakemus.haku")
-    fun hae(): Hakuyhteenveto {
+    fun hae(ilmoitaUusista: Boolean = false): Hakuyhteenveto {
         val puutteet = lomake.puutteet()
         check(puutteet.isEmpty()) {
             "Arvioijahakemuslomakkeen asetukset (kitu.ataru.arvioijahakemus) ovat puutteelliset: ${puutteet.joinToString()}"
@@ -76,6 +83,7 @@ class ArvioijahakemusHakuService(
         tarkistettavaRepository.poistaVanhentuneet(avaimet)
         repository.poistaVanhentuneetYksiloimattomat(avaimet)
         val kasitellyt = repository.kasitellyt(avaimet)
+        val ennestaanTarkistettavat = tarkistettavaRepository.haeKaikki().map { it.hakemusOid }.toSet()
         val uudet = avaimet.filterNot(kasitellyt::contains).toSet()
         if (uudet.isEmpty()) return Hakuyhteenveto()
 
@@ -117,9 +125,14 @@ class ArvioijahakemusHakuService(
             setAttribute("arvioijahakemus.yritetaanUudelleen", yhteenveto.yritetaanUudelleen.toLong())
             setAttribute("arvioijahakemus.epaonnistui", yhteenveto.epaonnistui.toLong())
         }
+        val uusia = tarkistettavat.count { it.hakemusOid !in ennestaanTarkistettavat }
+        Span.current().setAttribute("arvioijahakemus.uusiaTarkistettavia", uusia.toLong())
+        val ilmoitus =
+            runCatching { if (ilmoitaUusista && uusia > 0) ilmoituskanava.laheta(uusienIlmoitus(uusia)) }
         check(yhteenveto.epaonnistui == 0) {
             "${yhteenveto.epaonnistui} arvioijahakemuksen käsittely epäonnistui, ks. lokit"
         }
+        ilmoitus.getOrThrow()
         return yhteenveto
     }
 
@@ -311,6 +324,23 @@ class ArvioijahakemusHakuService(
 
     companion object {
         val KESKEN_JAANEEN_VAHVISTUKSEN_ODOTUS: Duration = Duration.ofMinutes(10)
+
+        fun uusienIlmoitus(uusia: Int): Ilmoitus =
+            Ilmoitus(
+                otsikko =
+                    if (uusia == 1) {
+                        "1 uusi YKI-arvioijahakemus odottaa tarkistusta"
+                    } else {
+                        "$uusia uutta YKI-arvioijahakemusta odottaa tarkistusta"
+                    },
+                rivit =
+                    listOf(
+                        "Tarkista ja vahvista hakemukset Kielitutkintorekisterissä:",
+                        Links.Yki.arvioijahakemuksetIlmanPyyntoa(),
+                    ),
+                kuvake = "📥",
+                sahkopostiin = false,
+            )
     }
 
     private sealed interface Kasittelytulos {

@@ -50,6 +50,18 @@ class IlmoituskanavaTest {
     }
 
     @Test
+    fun `vain Slackiin tarkoitettu ilmoitus ei mene sahkopostitopiciin ja saa oman kuvakkeensa`() {
+        val topicit = mutableListOf<String>()
+        val kanava = SnsIlmoituskanava({ arn, _, _ -> topicit += arn }, "slack", "email")
+        val tiedote = ilmoitus.copy(kuvake = "📥", sahkopostiin = false)
+
+        kanava.laheta(tiedote)
+
+        assertEquals(listOf("slack"), topicit)
+        assertEquals("📥 Otsikko", defaultObjectMapper.readTree(tiedote.slackViesti())["content"]["title"].asString())
+    }
+
+    @Test
     fun `ilman sahkopostitopicia julkaistaan vain Slackiin`() {
         val topicit = mutableListOf<String>()
         val kanava = SnsIlmoituskanava({ arn, _, _ -> topicit += arn }, "slack", null)

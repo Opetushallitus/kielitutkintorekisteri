@@ -5,6 +5,8 @@ import fi.oph.kitu.util.defaultObjectMapper
 data class Ilmoitus(
     val otsikko: String,
     val rivit: List<String>,
+    val kuvake: String = "⚠️",
+    val sahkopostiin: Boolean = true,
 ) {
     fun slackViesti(): String =
         defaultObjectMapper.writeValueAsString(
@@ -14,7 +16,7 @@ data class Ilmoitus(
                 "content" to
                     mapOf(
                         "textType" to "client-markdown",
-                        "title" to "⚠️ $otsikko",
+                        "title" to "$kuvake $otsikko",
                         "description" to rivit.joinToString("\n"),
                     ),
             ),
