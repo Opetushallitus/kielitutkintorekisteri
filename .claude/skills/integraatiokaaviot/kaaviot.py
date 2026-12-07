@@ -917,7 +917,7 @@ def koto_tehtavapankki():
     return s
 
 
-PROSESSIN_PAIVAYS = "17.11.2026"
+PROSESSIN_PAIVAYS = "7.12.2026"
 PROSESSIN_SUB = f"Tavoitetila, sovittu Solkin kanssa 11/2026 · tilanne {PROSESSIN_PAIVAYS}"
 PROSESSIN_SELITE = [
     ("ulkoinen", "Solki"),
@@ -1089,7 +1089,7 @@ def yki_arvioijahakemus_prosessi():
     p.step("linkki", "ulkoinen", "solki", 1, 2, ["Lähettää suljetun", "hakemuslinkin"], ["henkilöille, joilla on", "sopiva kielitausta"])
     p.step("hakemus", "toimija", "hakija", 2, 3, ["Täyttää hakemuksen"], ["kielet ja tasot,", "tutkintotodistukset"])
     p.step("vastaanotto", "oph", "hakemuspalvelu", 2, 4, ["Vastaanottaa", "hakemuksen"], ["arvioijahakemuslomake"])
-    p.step("tausta", "toimija", "oph", 3, 5, ["Tarkistaa", "koulutustaustan"], ["merkitsee hakukelpoiseksi", "Hakemuspalvelussa"])
+    p.step("tausta", "toimija", "oph", 3, 5, ["Tarkistaa", "koulutustaustan"], ["merkitsee kielitaito-", "vaatimuksen täyttyväksi"])
     p.decision("riittaako", "oph", 4, ["Koulutustausta", "riittää?"])
     p.step(
         "testisiirto",

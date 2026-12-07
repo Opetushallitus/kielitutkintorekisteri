@@ -31,11 +31,11 @@ hakemuksesta ennen hallintopäätöstä, myös silloin kun päätös on kieltein
 riitä, hakemus siirtyy suoraan laskutukseen ilman arvioijakoulutusta. OPH-virkailija ilmoittaa
 päätöksestä hakijalle. Myönteisen päätöksen jälkeen hakemus etenee kitussa nykyisen toteutuksen
 mukaisesti (ks. [Hakemuspalvelu (ataru) — YKI-arvioijahakemukset](#hakemuspalvelu-ataru--yki-arvioijahakemukset)):
-kitu hakee Hakemuspalvelussa käsitellyksi ja hakukelpoiseksi merkityt hakemukset. Päätösmaksua ei
+kitu hakee hakemukset, jotka on Hakemuspalvelussa merkitty käsitellyiksi ja joiden kielitaitovaatimus on merkitty täyttyväksi. Päätösmaksua ei
 voi vielä laskuttaa YKI-lomakkeelta. Kaavion `?`-merkinnät viittaavat
 selvitettäviin asioihin:
 
-1. Kitu lähettäisi hakukelpoiseksi merkittyjen hakijoiden tiedot (haetut kielet ja tasot)
+1. Kitu lähettäisi kielitaitovaatimuksen täyttävien hakijoiden tiedot (haetut kielet ja tasot)
    automaattisesti Solkin testiympäristöön, jotta Solki voi kutsua hakijat arvioijakoulutukseen.
    Siirtoa ei ole sovittu Solkin kanssa eikä toteutettu.
 2. Arvioijakoulutuksen harjoitusarvioinnit tehdään oikeista tutkintosuorituksista, ja
@@ -403,8 +403,8 @@ vielä kytkeä ASTU-maksua. Siihen asti jokainen hakemus näyttää "Ei laskua".
   ei sovittu ulkoinen rajapinta. Pyynnössä on oltava myös `states-and-filters`
   (`StatesAndFilters`), vaikka Hakemuspalvelun skeema sallii sen puuttumisen: ilman sitä listaus kaatuu
   500:aan (`IllegalArgumentException`), ja puuttuva käsittely- tai liitetilalista pudottaa hiljaa
-  kaikki hakemukset. Kitu hakee vain virkailijan Hakemuspalvelussa **käsitellyksi ja hakukelpoiseksi**
-  merkitsemät, passivoimattomat hakemukset (`ArvioijahakemusKriteeri.atarunTilat`). Muuttuvat ehdot
+  kaikki hakemukset. Kitu hakee vain passivoimattomat hakemukset, jotka virkailija on Hakemuspalvelussa merkinnyt
+  **käsitellyiksi** ja joiden **kielitaitovaatimuksen** hän on merkinnyt täyttyväksi (hakukelpoisuuden tilaa ei katsota) (`ArvioijahakemusKriteeri.atarunTilat`). Muuttuvat ehdot
   rajataan Hakemuspalvelussa, koska vahvistettua hakemusta ei haeta uudelleen: myöhemmin hyväksytty tai
   uudelleen aktivoitu hakemus tulee näin tarkistettavaksi seuraavalla haulla, ja Hakemuspalvelussa peruttu
   tarkistettava hakemus poistuu.

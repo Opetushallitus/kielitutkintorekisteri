@@ -1,6 +1,6 @@
 # YKI-arvioijarekisteri
 
-_Päivitetty viimeksi 4.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 7.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                          |
 | ----------------------------------------------- |
@@ -110,7 +110,7 @@ Henkilöllä on oltava oppijanumero: yksilöimätöntä henkilöä ei voi lisät
 
 Hakemukset haetaan öisin ja hakemussivun painikkeesta. Haku pyytää Hakemuspalvelulta ne
 arvioijahakemuslomakkeen hakemukset, jotka virkailija on siellä merkinnyt käsitellyiksi ja
-hakukelpoisiksi.
+joiden kielitaitovaatimuksen hän on merkinnyt täyttyväksi.
 
 | Tilanne                                                     | Mitä tapahtuu                                                                                                 |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
