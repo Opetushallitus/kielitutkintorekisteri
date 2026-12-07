@@ -18,6 +18,7 @@ import fi.oph.kitu.html.table.httpParams
 import fi.oph.kitu.html.table.piilotaHenkilotiedotFilter
 import fi.oph.kitu.html.table.rajaustenPoistoHref
 import fi.oph.kitu.html.table.tableFilterDialog
+import fi.oph.kitu.html.table.toggleFilter
 import fi.oph.kitu.html.varhaisinPaiva
 import fi.oph.kitu.i18n.UiText
 import fi.oph.kitu.i18n.unaryPlus
@@ -122,6 +123,20 @@ fun FlowContent.kielitestiSuoritusFilterButton(params: KielitestiSuorituksetPara
                 "naytettavatSuoritukset",
                 UiText.Filter.naytettavatSuoritukset.toString(),
                 params.naytettavatSuoritukset,
+            )
+        }
+        fieldSet {
+            enumRadioFilter(
+                "suorituskerrat",
+                UiText.Filter.suorituskerrat.toString(),
+                params.suorituskerrat,
+            )
+        }
+        fieldSet {
+            toggleFilter(
+                "vainUusintasuoritukset",
+                UiText.Filter.vainUusintasuoritukset.toString(),
+                params.vainUusintasuoritukset,
             )
         }
     }

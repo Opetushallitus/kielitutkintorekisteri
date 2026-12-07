@@ -70,15 +70,9 @@ class CustomKielitestiSuoritusRepository(
 
         val sql =
             """
-            SELECT * from (
-                SELECT DISTINCT ON (kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA) *
-                FROM koto_suoritus
-                LEFT JOIN (
-                ${KielitestiSuorituskertaSql.SUORITUSKERRAT}
-                ) suorituskerrat USING (id)
-                ORDER BY kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA, last_modified DESC
-                )
-            ${haku.whereSql().orEmpty()}
+            SELECT * FROM (
+            ${rajatutSuorituksetSql(haku, suorituskerroilla = true)}
+            ) suoritukset
             ORDER BY $order
             ${order.pageSql().orEmpty()}
             """.trimIndent()
@@ -90,14 +84,52 @@ class CustomKielitestiSuoritusRepository(
 
         val sql =
             """
-            SELECT count(*) from (
-                SELECT DISTINCT ON (kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA) * FROM koto_suoritus
-                ORDER BY kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA, last_modified DESC
-                )
-            ${haku.whereSql().orEmpty()}
+            SELECT count(*) FROM (
+            ${rajatutSuorituksetSql(haku, suorituskerroilla = haku.tarvitseeSuorituskerrat)}
+            ) suoritukset
             """.trimIndent()
 
         return jdbcNamedParameterTemplate.queryForObject(sql, haku.params(), Int::class.java) ?: 0
+    }
+
+    private fun rajatutSuorituksetSql(
+        haku: KielitestiSuoritusFilter,
+        suorituskerroilla: Boolean,
+    ): String {
+        val suorituskertaliitos =
+            if (suorituskerroilla) {
+                """
+                LEFT JOIN (
+                ${KielitestiSuorituskertaSql.SUORITUSKERRAT}
+                ) suorituskerrat USING (id)
+                """.trimIndent()
+            } else {
+                ""
+            }
+        val rajatut =
+            """
+            SELECT * FROM (
+                SELECT DISTINCT ON (kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA) *
+                FROM koto_suoritus
+                $suorituskertaliitos
+                ORDER BY kurssi_id, oppijanumero, suoritusaika, $KESKENERAINEN_OMANA_RIVINA, last_modified DESC
+            ) viimeisimmat_versiot
+            ${haku.whereSql().orEmpty()}
+            """.trimIndent()
+        if (!haku.vainViimeisimmatSuorituskerrat) return rajatut
+
+        return """
+            -- Vain viimeisimmät suorituskerrat: oppijalta näytetään haun ja rajausten jälkeen
+            -- jäljelle jääneistä riveistä suurimman suorituskerran rivit. Rivi, jolla ei ole
+            -- suorituskertaa, näytetään aina.
+            SELECT * FROM (
+                SELECT *, MAX(suorituskerta) OVER (PARTITION BY henkilo) AS viimeisin_suorituskerta
+                FROM (
+                $rajatut
+                ) rajatut
+            ) suorituskerroittain
+            WHERE suorituskerta IS NULL OR suorituskerta = viimeisin_suorituskerta
+            """.trimIndent()
     }
 
     fun findSuorituskerrat(ids: Collection<Int>): Map<Int, Suorituskerta> {
@@ -187,7 +219,15 @@ data class KielitestiSuoritusFilter(
     val testikieli: List<Testikieli> = emptyList(),
     val orgOids: List<Oid> = emptyList(),
     val naytettavatSuoritukset: NaytettavatSuoritukset = NaytettavatSuoritukset.VALMIIT,
+    val suorituskerrat: NaytettavatSuorituskerrat = NaytettavatSuorituskerrat.KAIKKI,
+    val vainUusintasuoritukset: Boolean = false,
 ) : SqlFilter() {
+    val vainViimeisimmatSuorituskerrat: Boolean
+        get() = suorituskerrat == NaytettavatSuorituskerrat.VIIMEISIMMAT
+
+    val tarvitseeSuorituskerrat: Boolean
+        get() = vainViimeisimmatSuorituskerrat || vainUusintasuoritukset
+
     fun withOrgOids(oids: List<Oid>): KielitestiSuoritusFilter = copy(orgOids = oids)
 
     override fun SqlFilterBuilder.build() {
@@ -212,6 +252,7 @@ data class KielitestiSuoritusFilter(
             "filter_loppupaiva" to suoritusloppu?.plusDays(1),
         )
         add(naytettavatSuoritukset.whereSql)
+        add("suorituskerta > 1".takeIf { vainUusintasuoritukset })
     }
 
     private fun orgOidsCondition(): SqlCondition? =

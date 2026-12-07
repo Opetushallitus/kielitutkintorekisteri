@@ -38,6 +38,7 @@ object KielitestiSuorituskertaSql {
         --         valmis suoritus. Muuten se on oppijan seuraava uusinta, jos oppijalla on valmis
         --         suoritus toisella kurssilla. Muuten sillä ei ole suorituskertaa.
         SELECT s.id,
+               s.henkilo,
                COALESCE(k.suorituskerta, v.kertoja + 1)::int AS suorituskerta
         FROM henkilon_suoritukset s
         LEFT JOIN suorituskerrat k ON k.henkilo = s.henkilo AND k.kurssi_id = s.kurssi_id

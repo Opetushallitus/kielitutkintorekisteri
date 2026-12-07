@@ -254,6 +254,111 @@ class KielitestiSuorituskertaTest(
         assertEquals(Suorituskerta(2), suoritukset.single { it.id == uusiVersio }.suorituskerta)
     }
 
+    @Test
+    fun `viimeisimpien rajaus nayttaa oppijalta vain viimeisimman suorituskerran`() {
+        tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        val uusinta = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu))
+        val toisenAinoa = tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu, oppijanumero = toinenOppija))
+
+        assertEquals(setOf(uusinta, toisenAinoa), viimeisimmat().toSet())
+        assertEquals(2, customRepository.countSuoritukset(VIIMEISIMMAT))
+        assertEquals(3, customRepository.countSuoritukset())
+    }
+
+    @Test
+    fun `viimeisin suorituskerta valitaan muiden rajausten jalkeen`() {
+        val ensimmainen = tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        tallenna(valmis(kurssiId = 2, suoritusaika = toukokuu))
+        val rajaus = VIIMEISIMMAT.copy(suoritusloppu = LocalDate.of(2025, 2, 1))
+
+        assertEquals(listOf(ensimmainen), customRepository.findSuoritukset(rajaus).map { it.id })
+        assertEquals(1, customRepository.countSuoritukset(rajaus))
+    }
+
+    @Test
+    fun `viimeisimpien rajaus nayttaa saman kurssin kaikki suoritukset`() {
+        tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        val uusinta = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu))
+        val samaKurssiUudelleen = tallenna(valmis(kurssiId = 2, suoritusaika = toukokuu))
+
+        assertEquals(setOf(uusinta, samaKurssiUudelleen), viimeisimmat().toSet())
+    }
+
+    @Test
+    fun `viimeisimpien rajaus nayttaa suorituskerrattoman keskeneraisen aina`() {
+        val kesken = tallenna(keskenerainen(kurssiId = 1))
+        val toinenKesken = tallenna(keskenerainen(kurssiId = 2))
+        val oppijanumeroton = tallenna(keskenerainen(kurssiId = 3, oppijanumero = null))
+        val rajaus = VIIMEISIMMAT.copy(naytettavatSuoritukset = NaytettavatSuoritukset.KAIKKI)
+
+        assertEquals(
+            setOf(kesken, toinenKesken, oppijanumeroton),
+            customRepository.findSuoritukset(rajaus).mapNotNull { it.id }.toSet(),
+        )
+        assertEquals(3, customRepository.countSuoritukset(rajaus))
+    }
+
+    @Test
+    fun `keskenerainen uusinta on viimeisin kun keskeneraiset naytetaan`() {
+        val valmis = tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        val kesken = tallenna(keskenerainen(kurssiId = 2))
+
+        assertEquals(listOf(valmis), viimeisimmat())
+        assertEquals(
+            listOf(kesken),
+            customRepository
+                .findSuoritukset(VIIMEISIMMAT.copy(naytettavatSuoritukset = NaytettavatSuoritukset.KAIKKI))
+                .map { it.id },
+        )
+    }
+
+    @Test
+    fun `viimeisimpien rajaus pitaa linkitetyt oppijanumerot samana oppijana`() {
+        tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu, oppijanumero = toinenOppija))
+        val masterilla = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu))
+        linkitysRepository.korvaa(mapOf(toinenOppija to oppija))
+
+        assertEquals(listOf(masterilla), viimeisimmat())
+    }
+
+    @Test
+    fun `uusintojen rajaus nayttaa vain uusintasuoritukset`() {
+        tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        val uusinta = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu))
+        val toinenUusinta = tallenna(valmis(kurssiId = 3, suoritusaika = toukokuu))
+        tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu, oppijanumero = toinenOppija))
+        val uusinnat = KielitestiSuoritusFilter(vainUusintasuoritukset = true)
+
+        assertEquals(
+            setOf(uusinta, toinenUusinta),
+            customRepository.findSuoritukset(uusinnat).mapNotNull { it.id }.toSet(),
+        )
+        assertEquals(2, customRepository.countSuoritukset(uusinnat))
+        assertEquals(
+            listOf(toinenUusinta),
+            customRepository
+                .findSuoritukset(uusinnat.copy(suorituskerrat = NaytettavatSuorituskerrat.VIIMEISIMMAT))
+                .map { it.id },
+        )
+    }
+
+    @Test
+    fun `uusintojen rajaus piilottaa suorituskerrattoman ja nayttaa keskeneraisen uusinnan`() {
+        tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        val keskenerainenUusinta = tallenna(keskenerainen(kurssiId = 2))
+        tallenna(keskenerainen(kurssiId = 3, oppijanumero = toinenOppija))
+        val rajaus =
+            KielitestiSuoritusFilter(
+                vainUusintasuoritukset = true,
+                naytettavatSuoritukset = NaytettavatSuoritukset.KAIKKI,
+            )
+
+        assertEquals(listOf(keskenerainenUusinta), customRepository.findSuoritukset(rajaus).map { it.id })
+        assertEquals(1, customRepository.countSuoritukset(rajaus))
+    }
+
+    private fun viimeisimmat(): List<Int> = customRepository.findSuoritukset(VIIMEISIMMAT).mapNotNull { it.id }
+
     private fun suorituskerrat(): Map<Int, Suorituskerta> =
         customRepository.findSuorituskerrat(customRepository.findAll().mapNotNull { it.id })
 
@@ -305,4 +410,8 @@ class KielitestiSuorituskertaTest(
         tehtavapaketti = null,
         completed = false,
     )
+
+    companion object {
+        private val VIIMEISIMMAT = KielitestiSuoritusFilter(suorituskerrat = NaytettavatSuorituskerrat.VIIMEISIMMAT)
+    }
 }
