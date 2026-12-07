@@ -1,6 +1,6 @@
 # Kotoutumiskoulutuksen päättötesti ja virheidenkäsittely
 
-_Päivitetty viimeksi 1.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 7.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                    |
 | ----------------------------------------- |
@@ -467,7 +467,8 @@ Poista Kaisa tiedostosta ja aja uudelleen: keskeneräinen rivi ja sen virhe kato
 - Aseta katkaisukohta metodiin `KielitestiErrorService.syncErrors` ja seuraa, miten vanha ja uusi
   virhe yhdistetään.
 - Satunnaisia suorituksia listan, haun ja CSV:n kokeiluun saa osoitteesta
-  `http://localhost:8080/kielitutkinnot/dev/mockdata/koto-kielitesti/suoritus/50`.
+  `http://localhost:8080/kielitutkinnot/dev/mockdata/koto-kielitesti/suoritus/50`. Parametrilla
+  `?uusintoja=true` noin joka kymmenes oppija saa lisäksi yhdestä kolmeen uusintasuoritusta.
 
 Offline-ajossa Oppijanumerorekisterin korvaa `MockOppijanumeroService`, joka tuntee vain
 esimerkkitiedoston kaksi henkilöä. Muilla nimillä ja henkilötunnuksilla haku päättyy virheeseen
