@@ -41,11 +41,11 @@ class VktApiController(
         summary = "Valtionhallinnon kielitutkinnon suorituksen (kaikki taitotasot) siirto Kielitutkintorekisteriin",
         requestBody =
             SwaggerRequestBody(
-                "Valtionhallinnon kielitutkinnon ilmoittautuminen tai suoritus",
+                description = "Valtionhallinnon kielitutkinnon ilmoittautuminen tai suoritus",
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(Henkilosuoritus::class),
+                        schema = Schema(implementation = Henkilosuoritus::class),
                         examples = [
                             ExampleObject(
                                 name = "Erinomaisen taitotason ilmoittautuminen",
@@ -68,7 +68,7 @@ class VktApiController(
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(TiedonsiirtoSuccess::class),
+                        schema = Schema(implementation = TiedonsiirtoSuccess::class),
                         examples = [
                             ExampleObject(
                                 name = "Onnistunut siirto",
@@ -84,7 +84,7 @@ class VktApiController(
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(TiedonsiirtoFailure::class),
+                        schema = Schema(implementation = TiedonsiirtoFailure::class),
                         examples = [
                             ExampleObject(
                                 name = "virheellinen henkilö-oid",
@@ -100,7 +100,7 @@ class VktApiController(
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(TiedonsiirtoFailure::class),
+                        schema = Schema(implementation = TiedonsiirtoFailure::class),
                         examples = [
                             ExampleObject(
                                 name = "Ei oikeutta siirtää kyseistä suoritusta",
