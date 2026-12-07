@@ -156,4 +156,17 @@ enum class KielitestiSuoritusColumn(
         urlParam = "kirjoittaminen",
         getValue = { it.kirjoittaminen?.arvosana ?: "-" },
     ),
+
+    @ColumnTags(ColumnTag.LIST_VIEW, ColumnTag.CSV_EXPORT)
+    Uusintasuoritus(
+        entityName = "suorituskerta",
+        uiHeaderValue = UiText.Koto.Sarake.uusintasuoritus,
+        urlParam = "uusintasuoritus",
+        getValue = {
+            it.suorituskerta
+                ?.uusinnanNumero
+                ?.toString()
+                .orEmpty()
+        },
+    ),
 }

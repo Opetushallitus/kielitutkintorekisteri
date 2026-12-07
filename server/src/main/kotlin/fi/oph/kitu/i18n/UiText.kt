@@ -785,6 +785,7 @@ object UiText {
                 get() = tr("koto.sarake.kuullunYmmartaminen")
             val puhe: LocalizedString get() = tr("koto.sarake.puhe")
             val kirjoittaminen: LocalizedString get() = tr("koto.sarake.kirjoittaminen")
+            val uusintasuoritus: LocalizedString get() = tr("koto.sarake.uusintasuoritus")
             val henkilotunnus: LocalizedString get() = tr("koto.sarake.henkilotunnus")
             val nimi: LocalizedString get() = tr("koto.sarake.nimi")
             val organisaatio: LocalizedString get() = tr("koto.sarake.organisaatio")

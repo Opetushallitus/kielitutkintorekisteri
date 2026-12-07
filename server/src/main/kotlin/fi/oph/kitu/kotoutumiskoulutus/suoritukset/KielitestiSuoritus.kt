@@ -41,6 +41,9 @@ data class KielitestiSuoritus(
     val lastModified: Instant = Instant.now(),
     val tehtavapaketti: String?,
     val completed: Boolean = true,
+    @Transient
+    @IgnoreForEquality("KOTO")
+    val suorituskerta: Suorituskerta? = null,
 ) {
     companion object {
         val fromRow: RowMapper<KielitestiSuoritus> =
@@ -65,6 +68,13 @@ data class KielitestiSuoritus(
                     lastModified = rs.getInstant("last_modified"),
                     tehtavapaketti = rs.getString("tehtavapaketti"),
                     completed = rs.getBoolean("completed"),
+                )
+            }
+
+        val fromRowSuorituskerralla: RowMapper<KielitestiSuoritus> =
+            RowMapper { rs, rowNum ->
+                fromRow.mapRow(rs, rowNum).copy(
+                    suorituskerta = rs.getInt("suorituskerta").takeUnless { rs.wasNull() }?.let(::Suorituskerta),
                 )
             }
     }
