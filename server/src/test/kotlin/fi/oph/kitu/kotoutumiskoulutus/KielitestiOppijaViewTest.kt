@@ -161,12 +161,35 @@ class KielitestiOppijaViewTest(
     }
 
     @Test
-    fun `toisen oppijan suorituksen id ei avaa sivua`() {
+    fun `tuntematon tai toisen oppijan suorituksen id nayttaa oletusvalilehden`() {
         tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
-        val toisen = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu, oppijanumero = toinenOppija))
+        val uusinta = tallenna(valmis(kurssiId = 2, suoritusaika = maaliskuu))
+        val toisen = tallenna(valmis(kurssiId = 3, suoritusaika = maaliskuu, oppijanumero = toinenOppija))
 
-        assertEquals(404, hae("/koto-kielitesti/oppijat/$oppija?suoritus=$toisen").status)
-        assertEquals(404, hae("/koto-kielitesti/oppijat/$oppija?suoritus=999999").status)
+        for (id in listOf(toisen, 999999)) {
+            val valilehdet = valilehdet(getHtml("/koto-kielitesti/oppijat/$oppija?suoritus=$id"))
+
+            assertEquals(2, valilehdet.size)
+            assertEquals(listOf(uusinta), valilehdet.filter { it.valittu }.map { it.id })
+        }
+    }
+
+    @Test
+    fun `tuonnissa vaihtunut keskeneraisen id ei riko oppijan sivua`() {
+        val valmis = tallenna(valmis(kurssiId = 1, suoritusaika = tammikuu))
+        val vanhaId = tallenna(keskenerainen(kurssiId = 2))
+        suoritusRepository.deleteById(vanhaId)
+        tallenna(keskenerainen(kurssiId = 2))
+
+        val valilehdet = valilehdet(getHtml("/koto-kielitesti/oppijat/$oppija?suoritus=$vanhaId"))
+
+        assertEquals(listOf(valmis), valilehdet.filter { it.valittu }.map { it.id })
+    }
+
+    @Test
+    fun `oppijan sivu on 404 kun oppijalla ei ole suorituksia`() {
+        assertEquals(404, hae("/koto-kielitesti/oppijat/$oppija").status)
+        assertEquals(404, hae("/koto-kielitesti/oppijat/$oppija?suoritus=1").status)
     }
 
     @Test
