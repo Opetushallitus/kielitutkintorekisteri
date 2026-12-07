@@ -45,6 +45,8 @@ class EiLoydyVirhesivuTest(
                 "/yki/arvioijat/999999/muokkaa",
                 "/yki/arvioijat/999999/kaudet/uusi",
                 "/koto-kielitesti/suoritukset/999999",
+                "/koto-kielitesti/oppijat/$tuntematonOid",
+                "/koto-kielitesti/oppijat/ei-oid",
                 "/vkt/suoritukset/$tuntematonOid/FIN/Erinomainen",
             )
 

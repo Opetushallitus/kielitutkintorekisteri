@@ -897,3 +897,37 @@ nav li a[role="button"] {
     padding: 0 0 0 0.75rem;
   }
 }
+
+nav.tabs {
+  border-bottom: 1px solid var(--oph-grey300);
+  margin-bottom: var(--pico-spacing);
+}
+
+nav.tabs ul {
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+nav.tabs li {
+  padding: 0;
+}
+
+nav.tabs a {
+  display: block;
+  margin: 0 0 -1px 0;
+  padding: calc(var(--pico-spacing) * 0.5) var(--pico-spacing);
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  color: var(--oph-grey800);
+  text-decoration: none;
+}
+
+nav.tabs a:hover {
+  border-bottom-color: var(--oph-grey400);
+}
+
+nav.tabs a[aria-current="page"] {
+  border-bottom-color: var(--pico-primary);
+  color: var(--pico-primary);
+  font-weight: bold;
+}

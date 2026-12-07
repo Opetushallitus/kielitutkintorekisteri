@@ -714,6 +714,13 @@ object UiText {
     }
 
     object Koto {
+        object Suorituskerta {
+            val ensisuoritus: LocalizedString get() = tr("koto.suorituskerta.ensisuoritus")
+            val keskenerainen: LocalizedString get() = tr("koto.suorituskerta.keskenerainen")
+
+            fun uusinta(count: Long) = tr("koto.suorituskerta.uusinta").interpolate("count" to count)
+        }
+
         val henkilotiedot: LocalizedString get() = tr("koto.henkilotiedot")
         val tutkinnonTiedot: LocalizedString get() = tr("koto.tutkinnonTiedot")
         val arviointi: LocalizedString get() = tr("koto.arviointi")

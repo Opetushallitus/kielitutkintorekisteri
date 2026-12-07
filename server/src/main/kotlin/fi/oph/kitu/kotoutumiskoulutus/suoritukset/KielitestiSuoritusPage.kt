@@ -1,14 +1,19 @@
 package fi.oph.kitu.kotoutumiskoulutus.suoritukset
 import fi.oph.kitu.html.Page
+import fi.oph.kitu.html.Tab
 import fi.oph.kitu.html.card
 import fi.oph.kitu.html.copyable
 import fi.oph.kitu.html.copyableOrDash
 import fi.oph.kitu.html.infoTable
 import fi.oph.kitu.html.orDash
+import fi.oph.kitu.html.tabs
 import fi.oph.kitu.i18n.UiText
+import fi.oph.kitu.i18n.finnishDate
 import fi.oph.kitu.i18n.finnishDateTime
 import fi.oph.kitu.i18n.unaryPlus
 import fi.oph.kitu.organisaatiot.Organisaatiot
+import fi.oph.kitu.util.TimeService
+import fi.oph.kitu.webmvc.Links
 import kotlinx.html.FlowContent
 import kotlinx.html.h1
 import kotlinx.html.h2
@@ -16,15 +21,53 @@ import kotlinx.html.h3
 
 object KielitestiSuoritusPage {
     fun render(
+        suoritukset: List<KielitestiSuoritus>,
         suoritus: KielitestiSuoritus,
         orgs: Organisaatiot,
     ) = Page.renderHtml(ohje = UiText.Ohje.Koto.suoritus) {
         h1 { +"${suoritus.sukunimi} ${suoritus.etunimet}" }
         h2 { +UiText.Nav.kotoutumiskoulutuksenPaattotesti }
+        tabs(
+            suoritukset.map { Tab(valilehdenTeksti(it), valilehdenOsoite(it), it.id == suoritus.id) },
+            testId = "suoritukset",
+        )
         henkilonTiedot(suoritus)
         tutkintotiedot(suoritus, orgs)
         arviointi(suoritus)
         integraatiot(suoritus)
+    }
+
+    fun valilehdenTeksti(suoritus: KielitestiSuoritus): String =
+        listOfNotNull(
+            suoritus.suoritusaika
+                ?.atZone(TimeService.zoneId)
+                ?.toLocalDate()
+                ?.finnishDate(),
+            when {
+                !suoritus.completed -> {
+                    UiText.Koto.Suorituskerta.keskenerainen
+                        .toString()
+                }
+
+                else -> {
+                    suoritus.suorituskerta?.let(::suorituskerranNimi)
+                }
+            },
+        ).joinToString(" · ")
+
+    private fun suorituskerranNimi(suorituskerta: Suorituskerta): String =
+        suorituskerta.uusinnanNumero
+            ?.let {
+                UiText.Koto.Suorituskerta
+                    .uusinta(it.toLong())
+                    .toString()
+            }
+            ?: UiText.Koto.Suorituskerta.ensisuoritus
+                .toString()
+
+    private fun valilehdenOsoite(suoritus: KielitestiSuoritus): String {
+        val id = suoritus.id ?: return ""
+        return suoritus.oppijanumero?.let { Links.Kielitesti.oppija(it, id) } ?: Links.Kielitesti.suoritus(id)
     }
 
     fun FlowContent.henkilonTiedot(suoritus: KielitestiSuoritus) {

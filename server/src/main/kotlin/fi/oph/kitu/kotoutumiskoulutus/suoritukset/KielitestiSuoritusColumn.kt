@@ -24,7 +24,9 @@ enum class KielitestiSuoritusColumn(
         getValue = { it.id?.toString().orEmpty() },
         renderHtml = {
             it.id?.let { id ->
-                a(href = Links.Kielitesti.suoritus(id)) { +UiText.Toiminto.nayta }
+                val href =
+                    it.oppijanumero?.let { oid -> Links.Kielitesti.oppija(oid, id) } ?: Links.Kielitesti.suoritus(id)
+                a(href = href) { +UiText.Toiminto.nayta }
             }
         },
     ),
