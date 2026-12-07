@@ -1,6 +1,7 @@
 package fi.oph.kitu.dev
 
 import fi.oph.kitu.dev.mockdata.VktSuoritusMockGenerator
+import fi.oph.kitu.dev.mockdata.generateRandomKielitestiSuorituksetUusinnoilla
 import fi.oph.kitu.dev.mockdata.generateRandomKielitestiSuoritus
 import fi.oph.kitu.dev.mockdata.generateRandomYkiArvioija
 import fi.oph.kitu.dev.mockdata.generateRandomYkiSuoritusEntity
@@ -21,6 +22,7 @@ import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.context.WebApplicationContext
 
@@ -74,10 +76,13 @@ class CreateMockDataController(
     )
     fun createKotoSuoritusMockData(
         @PathVariable count: Int?,
+        @RequestParam(defaultValue = "false") uusintoja: Boolean,
     ): Iterable<KielitestiSuoritus> =
         kielitestiSuoritusRepository.saveAll(
-            List(count ?: 1000) {
-                generateRandomKielitestiSuoritus()
+            if (uusintoja) {
+                generateRandomKielitestiSuorituksetUusinnoilla(count ?: 1000)
+            } else {
+                List(count ?: 1000) { generateRandomKielitestiSuoritus() }
             },
         )
 
