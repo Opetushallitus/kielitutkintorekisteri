@@ -82,7 +82,7 @@ for region in $regions; do
     --query 'StackSummaries[].[StackName,StackStatus]' --output text)"
   while IFS=$'\t' read -r stack status; do
     [ -z "$stack" ] && continue
-    echo "$stack" | grep -Eq "$IGNORED_STACKS" && continue
+    grep -Eq "$IGNORED_STACKS" <<< "$stack" && continue
     echo "VIRHETILA   $region  $stack — $status" >> "$FINDINGS"
   done <<< "$failed"
 
