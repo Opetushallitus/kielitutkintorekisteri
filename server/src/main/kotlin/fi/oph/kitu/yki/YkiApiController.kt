@@ -170,11 +170,11 @@ class YkiApiController(
         summary = "Yleisen kielitutkinnon suoritusten siirto Kielitutkintorekisteriin",
         requestBody =
             SwaggerRequestBody(
-                "Yleisen kielitutkinnon suoritus",
+                description = "Yleisen kielitutkinnon suoritus",
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(YkiSuoritus::class),
+                        schema = Schema(implementation = YkiSuoritus::class),
                         examples = [
                             ExampleObject(
                                 name = "Ilmoittautunut",
@@ -213,7 +213,7 @@ class YkiApiController(
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(TiedonsiirtoSuccess::class),
+                        schema = Schema(implementation = TiedonsiirtoSuccess::class),
                         examples = [
                             ExampleObject(
                                 name = "Onnistunut siirto",
@@ -229,7 +229,7 @@ class YkiApiController(
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(TiedonsiirtoFailure::class),
+                        schema = Schema(implementation = TiedonsiirtoFailure::class),
                         examples = [
                             ExampleObject(
                                 name = "virheellinen henkilö-oid",
@@ -245,7 +245,7 @@ class YkiApiController(
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(TiedonsiirtoFailure::class),
+                        schema = Schema(implementation = TiedonsiirtoFailure::class),
                         examples = [
                             ExampleObject(
                                 name = "Ei oikeutta siirtää kyseistä suoritusta",
@@ -314,11 +314,11 @@ class YkiApiController(
         """,
         requestBody =
             SwaggerRequestBody(
-                """Suorituksen lähdejärjestelmän tunniste, esim. {"id": "183424", "lahde": "Solki"}""",
+                description = """Suorituksen lähdejärjestelmän tunniste, esim. {"id": "183424", "lahde": "Solki"}""",
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(LahdejarjestelmanTunniste::class),
+                        schema = Schema(implementation = LahdejarjestelmanTunniste::class),
                     ),
                 ],
             ),
@@ -331,7 +331,7 @@ class YkiApiController(
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(TiedonsiirtoSuccess::class),
+                        schema = Schema(implementation = TiedonsiirtoSuccess::class),
                         examples = [
                             ExampleObject(
                                 name = "Onnistunut poisto",
@@ -345,7 +345,10 @@ class YkiApiController(
                 responseCode = "400",
                 description = "Virheellinen lähdejärjestelmän tunniste",
                 content = [
-                    Content(mediaType = "application/json", schema = Schema(TiedonsiirtoFailure::class)),
+                    Content(
+                        mediaType = "application/json",
+                        schema = Schema(implementation = TiedonsiirtoFailure::class),
+                    ),
                 ],
             ),
             ApiResponse(responseCode = "403", description = "Ei käyttöoikeuksia"),
@@ -353,14 +356,20 @@ class YkiApiController(
                 responseCode = "404",
                 description = "Tunnisteella ei löydy suoritusta",
                 content = [
-                    Content(mediaType = "application/json", schema = Schema(TiedonsiirtoFailure::class)),
+                    Content(
+                        mediaType = "application/json",
+                        schema = Schema(implementation = TiedonsiirtoFailure::class),
+                    ),
                 ],
             ),
             ApiResponse(
                 responseCode = "409",
                 description = "Suorituksen arviointitila ei ole ILMOITTAUTUNUT",
                 content = [
-                    Content(mediaType = "application/json", schema = Schema(TiedonsiirtoFailure::class)),
+                    Content(
+                        mediaType = "application/json",
+                        schema = Schema(implementation = TiedonsiirtoFailure::class),
+                    ),
                 ],
             ),
         ],
@@ -384,11 +393,11 @@ class YkiApiController(
         summary = "Yleisen kielitutkinnon arvioijan siirto Kielitutkintorekisteriin",
         requestBody =
             SwaggerRequestBody(
-                "Yleisen kielitutkinnon arvioija",
+                description = "Yleisen kielitutkinnon arvioija",
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(YkiArvioija::class),
+                        schema = Schema(implementation = YkiArvioija::class),
                         examples = [
                             ExampleObject(
                                 name = "Yleisen kielitutkinnon arvioija",
@@ -407,7 +416,7 @@ class YkiApiController(
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(TiedonsiirtoSuccess::class),
+                        schema = Schema(implementation = TiedonsiirtoSuccess::class),
                         examples = [
                             ExampleObject(
                                 name = "Onnistunut siirto",
@@ -423,7 +432,7 @@ class YkiApiController(
                 content = [
                     Content(
                         mediaType = "application/json",
-                        schema = Schema(TiedonsiirtoFailure::class),
+                        schema = Schema(implementation = TiedonsiirtoFailure::class),
                         examples = [
                             ExampleObject(
                                 name = "Puuttuva kenttä",
