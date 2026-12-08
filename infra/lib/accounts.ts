@@ -112,8 +112,8 @@ export const deploymentAccounts: {
       id: "C07QPSYBY7L",
     },
     slackInfoChannel: {
-      name: "kielitutkintorekisteri",
-      id: "C07KFEA4DEH",
+      name: "kielitutkintorekisteri-yki-ilmoitukset",
+      id: "C0CQ9MVSJLB",
     },
     ykiSuoritusEmailRecipients: ["kielitutkinnot@oph.fi"],
     koski: {

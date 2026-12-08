@@ -396,7 +396,7 @@ export class LogGroupsStack extends Stack {
     )
 
     // The alarm has no actions of its own: Chatbot's stock alarm card is too
-    // technical for the #kielitutkintorekisteri audience. Instead its state
+    // technical for the #kielitutkintorekisteri-yki-ilmoitukset audience. Instead its state
     // changes drive a Lambda that posts a short "arriving" notice on ALARM and,
     // on the return to OK, a summary of the batch grouped by tutkintopäivä,
     // kieli, taso and arviointitila (read from the spans with Logs Insights).
