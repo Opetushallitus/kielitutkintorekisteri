@@ -32,20 +32,19 @@ haku Hakemuspalvelusta ei toimi.
 
 ### Kuka tekee mitä
 
-| Osapuoli               | Rooli                                                                                                                        |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Hakija, arvioija       | Hakee arviointioikeutta tai sen jatkoa Hakemuspalvelun lomakkeella. Arvioi suorituksia Solkissa.                             |
-| OPH-virkailija         | Käsittelee hakemuksen Hakemuspalvelussa, tarkistaa ja vahvistaa sen Kielitutkintorekisterissä ja ylläpitää kausia.           |
-| Hakemuspalvelu         | OPH:n hakemusjärjestelmä (koodissa `ataru`), jossa arvioijahakemuslomake on. Kielitutkintorekisteri hakee hakemukset sieltä. |
-| Solki                  | Jyväskylän yliopiston järjestelmä, jossa arvioijat arvioivat. Saa arvioijat ja kaudet Kielitutkintorekisteristä.             |
-| Kielitutkintorekisteri | Rekisteri: arvioijat, arviointikaudet ja arviointioikeudet.                                                                  |
-| Oppijanumerorekisteri  | Henkilön nimet ja oppijanumero. Sieltä haetaan myös syntymäaika Solkiin lähetettäväksi ja tieto siitä, onko henkilö kuollut. |
+| Osapuoli               | Rooli                                                                                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hakija, arvioija       | Hakee arviointioikeutta tai sen jatkoa Hakemuspalvelun lomakkeella. Arvioi suorituksia Solkissa.                                                           |
+| OPH-virkailija         | Käsittelee hakemuksen Hakemuspalvelussa, tarkistaa ja vahvistaa sen Kielitutkintorekisterissä ja ylläpitää kausia.                                         |
+| Hakemuspalvelu         | OPH:n hakemusjärjestelmä (koodissa `ataru`), jossa arvioijahakemuslomake on. Kielitutkintorekisteri hakee hakemukset sieltä.                               |
+| Solki                  | Jyväskylän yliopiston järjestelmä, jossa arvioijat arvioivat. Saa arvioijat ja kaudet Kielitutkintorekisteristä sekä arvioijakoulutukseen tulevat hakijat. |
+| Kielitutkintorekisteri | Rekisteri: arvioijat, arviointikaudet ja arviointioikeudet.                                                                                                |
+| Oppijanumerorekisteri  | Henkilön nimet ja oppijanumero. Sieltä haetaan myös syntymäaika Solkiin lähetettäväksi ja tieto siitä, onko henkilö kuollut.                               |
 
 [![YKI-arvioijarekisteri — tietovirrat](../technical/kaaviot/yki-arvioijat.svg)](https://raw.githubusercontent.com/Opetushallitus/kielitutkintorekisteri/refs/heads/main/docs/technical/kaaviot/yki-arvioijat.svg)
 
-Hakemuksen kulku toimijalta toiselle on kuvattu kahdessa prosessikaaviossa sivulla
-[Integraatiot](../technical/integraatiot.md#yki--uuden-arvioijan-hakuprosessi): uuden arvioijan
-hakuprosessi ja jatkohakemus. Ne kuvaavat tavoitetilan.
+Kaavio näyttää, mitä tietoa järjestelmien välillä liikkuu. Hakemuksen kulku toimijalta toiselle
+on kuvattu prosessikaavioina osion 3 kohdassa [Hakuprosessi](#hakuprosessi).
 
 Kolme asiaa, jotka kannattaa panna merkille:
 
@@ -59,13 +58,13 @@ Kolme asiaa, jotka kannattaa panna merkille:
 
 ### Käyttöönoton vaihe
 
-Tilanne 7.12.2026:
+Tilanne 8.12.2026:
 
-| Ympäristö | Virkailija voi muokata | Automaattinen lähetys Solkiin | Hakemusten haku Hakemuspalvelusta |
-| --------- | ---------------------- | ----------------------------- | --------------------------------- |
-| untuva    | kyllä                  | ei                            | ei                                |
-| QA        | kyllä                  | ei                            | kyllä                             |
-| tuotanto  | ei                     | ei                            | ei                                |
+| Ympäristö | Virkailija voi muokata | Automaattinen lähetys Solkiin | Hakemusten haku Hakemuspalvelusta | Koulutettavien lähetys Solkiin |
+| --------- | ---------------------- | ----------------------------- | --------------------------------- | ------------------------------ |
+| untuva    | kyllä                  | ei                            | ei                                | ei                             |
+| QA        | kyllä                  | ei                            | kyllä                             | ei                             |
+| tuotanto  | ei                     | ei                            | ei                                | ei                             |
 
 Kun muokkaus ei ole käytössä, arvioijat näkyvät listalla ja CSV-latauksessa, mutta lisäys- ja
 muokkaustoimintoja ei ole. Kun automaattinen lähetys ei ole käytössä, rajapinta ottaa Solkilta
@@ -86,6 +85,7 @@ arvioijarekisterin master on Kielitutkintorekisterissä, Solki ei enää lähet�
 | Muutosloki                | Tietosivun "Muutoshistoria": kausiin tehdyt toimenpiteet, tekijä ja aika.                                                 | taulu `yki_arvioija_kausi`                                                       |
 | Solki-tunnus              | Solkin arvioijalle antama tunnus, jonka Solki palauttaa lähetyksen vastauksessa.                                          | `yki_arvioija.solki_tunnus`                                                      |
 | Säilytysaika              | Aika, jonka päättyneen tai passivoidun arvioijan merkintä säilytetään ennen poistoa. Säännöstä ei ole vielä päätetty.     | `Sailytysaika`                                                                   |
+| Koulutettava              | Hakija, jonka hakemus on vielä käsittelyssä ja joka lähetetään Solkiin arvioijakoulutusta varten. Ei ole arvioija.        | `KoulutettavienLahetysService`, `SolkiArvioijaRequest.koulutettava`              |
 | Hakemusten kirjanpito     | Tieto siitä, mitkä hakemukset on jo käsitelty, jottei niitä haeta uudelleen.                                              | `ArvioijahakemuksenTila`, taulu `yki_arvioijahakemus`                            |
 | Lomakkeen kartoitus       | Asetus, joka kertoo, mikä hakemuslomakkeen kysymys ja vastausvaihtoehto vastaa mitäkin kieltä ja tasoa.                   | `ArvioijahakemusLomake`, `arvioijahakemuslomake.yml`                             |
 | Muokkauksen feature flag  | Asetus, joka avaa virkailijan lisäys- ja muokkaustoiminnot.                                                               | `kitu.yki.arvioijarekisteri.muokkaus.enabled`                                    |
@@ -105,6 +105,33 @@ Tavallisesti hakemuksen kautta.
 
 Henkilön nimet tulevat oppijanumerorekisteristä, ja lomake esitäyttää sieltä myös yhteystiedot.
 Henkilöllä on oltava oppijanumero: yksilöimätöntä henkilöä ei voi lisätä.
+
+### Hakuprosessi
+
+Kolme prosessikaaviota näyttävät, kuka tekee mitä ja missä järjestyksessä, kun arviointioikeutta
+haetaan. Nuoli on prosessin järjestys, ei tiedonsiirto.
+
+Uuden arvioijan hakuprosessi:
+
+[![YKI — uuden arvioijan hakuprosessi](../technical/kaaviot/yki-arvioijahakemus-prosessi.svg)](https://raw.githubusercontent.com/Opetushallitus/kielitutkintorekisteri/refs/heads/main/docs/technical/kaaviot/yki-arvioijahakemus-prosessi.svg)
+
+Jatkohakemus, jolla arvioija hakee uutta kautta. Lomake on sama, mutta arvioijakoulutuksen korvaa
+Solkin todistus arviointiaktiivisuudesta:
+
+[![YKI — arvioijan jatkohakemuksen prosessi](../technical/kaaviot/yki-arvioijan-jatkohakemus-prosessi.svg)](https://raw.githubusercontent.com/Opetushallitus/kielitutkintorekisteri/refs/heads/main/docs/technical/kaaviot/yki-arvioijan-jatkohakemus-prosessi.svg)
+
+Nämä kaksi kaaviota kuvaavat tavoitetilan, josta OPH ja Solki ovat sopineet. Kielitutkintorekisterin
+osuus on toteutettu: koulutettavien lähetys Solkiin, hakemusten haku tarkistettaviksi ja
+virkailijan vahvistus. Toteuttamatta on jatkohakijan lähetys uudelleen koulutettavaksi, eikä
+päätösmaksua voi vielä laskuttaa arvioijahakemuslomakkeelta. Kaavioiden `?`-merkinnät ovat
+selvitettäviä asioita, jotka on lueteltu sivulla
+[Integraatiot](../technical/integraatiot.md#yki--uuden-arvioijan-hakuprosessi).
+
+Kolmas kaavio kuvaa nykyisen toteutuksen ja näyttää vain sen, missä prosessi poikkeaa, kun hakija
+on täyttänyt hakemuksen ilman vahvaa tunnistautumista. Hakemus odottaa, kunnes henkilö on yksilöity
+oppijanumerorekisterissä:
+
+[![YKI — arvioijahakemus ilman vahvaa tunnistautumista](../technical/kaaviot/yki-arvioijahakemus-yksilointi-prosessi.svg)](https://raw.githubusercontent.com/Opetushallitus/kielitutkintorekisteri/refs/heads/main/docs/technical/kaaviot/yki-arvioijahakemus-yksilointi-prosessi.svg)
 
 ### Hakemuksen käsittely
 
@@ -186,16 +213,17 @@ Koodi on näissä paketeissa:
 
 ### Taulut
 
-| Taulu                                | Sisältö                                                                                |
-| ------------------------------------ | -------------------------------------------------------------------------------------- |
-| `yki_arvioija`                       | Arvioija: oppijanumero, nimet, yhteystiedot, passivointihetki ja Solki-lähetyksen tila |
-| `yki_arvioija_arviointikausi`        | Kausi: alku- ja päättymispäivä ja ASHA-numero                                          |
-| `yki_arvioija_arviointikausi_oikeus` | Kauden arviointioikeudet: kieli ja tasot                                               |
-| `yki_arvioija_kausi`                 | Muutosloki                                                                             |
-| `yki_arvioija_poisto`                | Solkille lähtevät poistoilmoitukset, kunnes ne on toimitettu                           |
-| `yki_arvioijahakemus_tarkistettava`  | Tarkistusta odottavat hakemukset                                                       |
-| `yki_arvioijahakemus_virhe`          | Hakemukset, joita ei voitu ottaa tarkistettaviksi, ja virheen syy                      |
-| `yki_arvioijahakemus`                | Kirjanpito: yksilöintiä odottavat, vahvistettavana olevat ja vahvistetut hakemukset    |
+| Taulu                                | Sisältö                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `yki_arvioija`                       | Arvioija: oppijanumero, nimet, yhteystiedot, passivointihetki ja Solki-lähetyksen tila           |
+| `yki_arvioija_arviointikausi`        | Kausi: alku- ja päättymispäivä ja ASHA-numero                                                    |
+| `yki_arvioija_arviointikausi_oikeus` | Kauden arviointioikeudet: kieli ja tasot                                                         |
+| `yki_arvioija_kausi`                 | Muutosloki                                                                                       |
+| `yki_arvioija_poisto`                | Solkille lähtevät poistoilmoitukset, kunnes ne on toimitettu                                     |
+| `yki_arvioijahakemus_tarkistettava`  | Tarkistusta odottavat hakemukset                                                                 |
+| `yki_arvioijahakemus_virhe`          | Hakemukset, joita ei voitu ottaa tarkistettaviksi, ja virheen syy                                |
+| `yki_arvioijahakemus`                | Kirjanpito: yksilöintiä odottavat, vahvistettavana olevat ja vahvistetut hakemukset              |
+| `yki_arvioijahakemus_koulutettava`   | Kirjanpito Solkiin lähetetyistä koulutettavista, jottei muuttumatonta hakijaa lähetetä uudelleen |
 
 Henkilötunnusta ei tallenneta hakemuksista eikä käsin lisätyistä arvioijista.
 
@@ -212,13 +240,14 @@ seuraavaan, lista näyttää uuden kauden heti, eikä mitään tarvitse päivitt
 
 ### Rajapinnat
 
-| Suunta | Kutsu                                          | Tarkoitus                                                                                                                    |
-| ------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| sisään | `POST /yki/api/arvioija` (OAuth2)              | Solki lähettää arvioijan. Poistuu, kun master on Kielitutkintorekisterissä: Solki ei silloin enää lähetä arvioijien tietoja. |
-| ulos   | `POST {kitu.yki.baseUrl}arvioija` (Basic)      | Arvioija ja kaudet Solkiin (`SolkiArvioijaRequest`) sekä poistoilmoitus (`SolkiArvioijaPoistoRequest`)                       |
-| ulos   | Hakemuspalvelu, `…/lomake-editori/api/…` (CAS) | Hakemusten listaus, hakemusten sisältö ja päätösmaksun tila                                                                  |
-| ulos   | Oppijanumerorekisteri                          | Henkilön tiedot lomakkeelle, syntymäaika Solki-sanomaan ja viikoittainen tarkistus                                           |
-| sisään | `GET /yki/api/arvioijat` (virkailijan istunto) | Listan CSV-lataus                                                                                                            |
+| Suunta | Kutsu                                                                     | Tarkoitus                                                                                                                    |
+| ------ | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| sisään | `POST /yki/api/arvioija` (OAuth2)                                         | Solki lähettää arvioijan. Poistuu, kun master on Kielitutkintorekisterissä: Solki ei silloin enää lähetä arvioijien tietoja. |
+| ulos   | `POST {kitu.yki.baseUrl}arvioija` (Basic)                                 | Arvioija ja kaudet Solkiin (`SolkiArvioijaRequest`) sekä poistoilmoitus (`SolkiArvioijaPoistoRequest`)                       |
+| ulos   | `POST {kitu.yki.arvioijarekisteri.koulutettavat.baseUrl}arvioija` (Basic) | Koulutettava hakija Solkiin samalla sanomalla, tilassa `KOULUTETTAVA`                                                        |
+| ulos   | Hakemuspalvelu, `…/lomake-editori/api/…` (CAS)                            | Hakemusten listaus, hakemusten sisältö ja päätösmaksun tila                                                                  |
+| ulos   | Oppijanumerorekisteri                                                     | Henkilön tiedot lomakkeelle, syntymäaika Solki-sanomaan ja viikoittainen tarkistus                                           |
+| sisään | `GET /yki/api/arvioijat` (virkailijan istunto)                            | Listan CSV-lataus                                                                                                            |
 
 Solkiin lähtevät kentät on lueteltu sivulla
 [Rekisteristä lähtevät tiedot](../technical/lahtevat-tiedot.md#solki-arvioija).
@@ -241,13 +270,13 @@ Etusivun kortissa "Yleinen kielitutkinto: arvioijat" on arvioijien määrä sek�
 
 ### Eräajot
 
-| Eräajo                                                | Aikataulu             | Tehtävä                                                                                      |
-| ----------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------- |
-| Hae YKI-arvioijahakemukset atarusta                   | öisin klo 4.00        | Hakee hakemukset tarkistettaviksi. On olemassa vain, kun Hakemuspalvelun osoite on asetettu. |
-| Laheta YKI-arvioijat Solkiin                          | 15 minuutin välein    | Lähettää jonon. On olemassa vain, kun integraation feature flag on päällä.                   |
-| Laheta epaonnistuneet YKI-arvioijat Solkiin           | öisin klo 2.15        | Yrittää kaikkia lähettämättömiä. On olemassa vain, kun integraation feature flag on päällä.  |
-| Tarkista YKI-arvioijien tila oppijanumerorekisterista | maanantaisin klo 7.00 | Ilmoittaa arvioijista, jotka on merkitty kuolleiksi tai passivoitu.                          |
-| Poista sailytysajan ylittaneet YKI-arvioijamerkinnat  | vain käsin            | Poistaa arvioijat, joiden säilytysaika on täyttynyt.                                         |
+| Eräajo                                                | Aikataulu             | Tehtävä                                                                                                                                                                                   |
+| ----------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hae YKI-arvioijahakemukset atarusta                   | öisin klo 4.00        | Hakee hakemukset tarkistettaviksi ja ilmoittaa uusista Slackiin. Lähettää koulutettavat Solkiin, jos niiden osoite on asetettu. On olemassa vain, kun Hakemuspalvelun osoite on asetettu. |
+| Laheta YKI-arvioijat Solkiin                          | 15 minuutin välein    | Lähettää jonon. On olemassa vain, kun integraation feature flag on päällä.                                                                                                                |
+| Laheta epaonnistuneet YKI-arvioijat Solkiin           | öisin klo 2.15        | Yrittää kaikkia lähettämättömiä. On olemassa vain, kun integraation feature flag on päällä.                                                                                               |
+| Tarkista YKI-arvioijien tila oppijanumerorekisterista | maanantaisin klo 7.00 | Ilmoittaa arvioijista, jotka on merkitty kuolleiksi tai passivoitu.                                                                                                                       |
+| Poista sailytysajan ylittaneet YKI-arvioijamerkinnat  | vain käsin            | Poistaa arvioijat, joiden säilytysaika on täyttynyt.                                                                                                                                      |
 
 Käsin ajettavalla eräajolla on aikatauluna karkausvuoden 29.2., jotta se näkyy eräajojen
 hallinnassa ja sen voi käynnistää sieltä.
@@ -265,7 +294,7 @@ Arvioijarekisterin oikeus (`Authority.YKI_ARVIOIJAREKISTERI`) osoittaa toistaise
 käyttöoikeuteen kuin `YKI_TALLENNUS`, koska oma käyttöoikeus on vasta tilattu.
 
 Solki-lähetys käyttää samoja tunnuksia kuin YKI-suoritusten rajapinta (`yki-api-user`,
-`yki-api-password`). Hakemuspalveluun kirjaudutaan palvelukäyttäjällä (`palvelukayttaja-password`),
+`yki-api-password`), ja koulutettavien lähetys käyttää oletuksena niitä myös. Hakemuspalveluun kirjaudutaan palvelukäyttäjällä (`palvelukayttaja-password`),
 jolla on oltava lukuoikeus lomakkeen omistavaan organisaatioon.
 
 ## 5. Ylläpito
@@ -289,7 +318,8 @@ tulee voimaan deployssa.
 Harjoitus ajetaan paikallisesti ilman AWS-tunnuksia ja ulkoisia palveluita. Offline-profiilissa
 muokkaus on käytössä ja automaattinen Solki-lähetys ei, eli tilanne vastaa käyttöönoton
 välivaihetta. Hakemuspalvelun korvaa `MockAtaruClient`, joka tarjoaa kolme käsiteltyä hakemusta ja
-yhden käsittelyssä olevan, ja Solkin korvaa `SolkiStubController`.
+yhden käsittelyssä olevan, ja Solkin korvaa `SolkiStubController`. Koulutettavien lähetys on
+offline-profiilissa päällä, ja sekin menee Solkin korvikkeelle.
 
 ### Käynnistys
 
@@ -347,6 +377,11 @@ hakemusta päätyy kolmeen eri paikkaan:
   käsittelemättömät hakemukset".
 - **Virheellinen:** hakemus, jonka vastauksia kartoitus ei tunne. Avaa "Katso virheet": sivu
   luettelee jokaisen virheellisen vastauksen.
+
+Neljäs hakemus on Hakemuspalvelussa vielä käsittelyssä, joten se ei näy sivulla. Sama painallus
+lähetti sen hakijan Solkiin koulutettavana: palvelimen lokissa on rivi "Solki-stubi vastaanotti
+arvioijan 1.2.246.562.24.20281155246". Paina "Hae uudet hakemukset" uudelleen: riviä ei tule
+toista, koska hakijan tiedot eivät ole muuttuneet.
 
 Avaa tarkistettava hakemus ("Tarkista"). Lomake on esitäytetty hakemuksen ja
 oppijanumerorekisterin tiedoilla, ja kauden alkupäivänä on tämä päivä. Paina "Vahvista ja tallenna
@@ -408,24 +443,25 @@ passivoinnista eivätkä mainitse kuolemaa.
 Dokumentaatio:
 
 - [Integraatiot](../technical/integraatiot.md): arvioijarekisterin tietovirrat, hakuprosessien
-  kaaviot, Solki-lähetys ja Hakemuspalvelu
+  kaaviot ja niiden selvitettävät asiat, Solki-lähetys, koulutettavat ja Hakemuspalvelu
 - [Rekisteristä lähtevät tiedot](../technical/lahtevat-tiedot.md): mitä Solkiin lähetetään
 - [Eräajot](../db-scheduler): eräajojen kuvaukset ja käyttöliittymä
 - `CLAUDE.md`: toteutuksen yksityiskohdat ja tehdyt päätökset
 
 Testit, joista näkee toiminnan esimerkkeinä (`server/src/test/kotlin/fi/oph/kitu/yki/arvioijat/`):
 
-| Aihe                                    | Testi                                                                          |
-| --------------------------------------- | ------------------------------------------------------------------------------ |
-| Lisäys ja yhteystietojen muokkaus       | `YkiArvioijaLisaysTest`, `YkiArvioijaMuokkausTest`                             |
-| Kaudet ja niiden säännöt                | `YkiArvioijaKausiTest`, `ArviointikausiTest`                                   |
-| Listan rivi ja tila                     | `ArviointioikeusnakymaTest`, `RekisterointitilaTest`, `YkiArvioijaTilaSqlTest` |
-| Solkin lähettämä arvioija               | `YkiArvioijaSolkinLahetysTest`                                                 |
-| Feature flagit                          | `YkiArvioijaMuokkauskytkinTest`, `YkiArvioijaIntegraatiokytkinTest`            |
-| Lähetys Solkiin                         | `solki/YkiArvioijaSolkiTest`, `YkiArvioijaKausiLahetysTest`                    |
-| Säilytysaika ja poisto                  | `YkiArvioijaSailytysaikaTest`                                                  |
-| Kuolleeksi merkityn arvioijan tarkistus | `MenehtyneidenArvioijienTarkistusTest`                                         |
-| Hakemusten haku ja tilat                | `hakemus/ArvioijahakemusHakuServiceTest`                                       |
-| Hakemuksen tarkistus ja vahvistus       | `hakemus/ArvioijahakemusTarkistusServiceTest`                                  |
-| Lomakkeen kartoitus ympäristöittäin     | `hakemus/ArvioijahakemusLomakeTest`                                            |
-| Koko polku selaimessa                   | `e2e/tests/yki/yki-arvioijat.spec.ts`, `yki-arvioijahakemukset.spec.ts`        |
+| Aihe                                    | Testi                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------- |
+| Lisäys ja yhteystietojen muokkaus       | `YkiArvioijaLisaysTest`, `YkiArvioijaMuokkausTest`                              |
+| Kaudet ja niiden säännöt                | `YkiArvioijaKausiTest`, `ArviointikausiTest`                                    |
+| Listan rivi ja tila                     | `ArviointioikeusnakymaTest`, `RekisterointitilaTest`, `YkiArvioijaTilaSqlTest`  |
+| Solkin lähettämä arvioija               | `YkiArvioijaSolkinLahetysTest`                                                  |
+| Feature flagit                          | `YkiArvioijaMuokkauskytkinTest`, `YkiArvioijaIntegraatiokytkinTest`             |
+| Lähetys Solkiin                         | `solki/YkiArvioijaSolkiTest`, `YkiArvioijaKausiLahetysTest`                     |
+| Säilytysaika ja poisto                  | `YkiArvioijaSailytysaikaTest`                                                   |
+| Kuolleeksi merkityn arvioijan tarkistus | `MenehtyneidenArvioijienTarkistusTest`                                          |
+| Hakemusten haku ja tilat                | `hakemus/ArvioijahakemusHakuServiceTest`                                        |
+| Koulutettavien lähetys                  | `hakemus/KoulutettavienLahetysServiceTest`, `solki/SolkiKoulutettavaClientTest` |
+| Hakemuksen tarkistus ja vahvistus       | `hakemus/ArvioijahakemusTarkistusServiceTest`                                   |
+| Lomakkeen kartoitus ympäristöittäin     | `hakemus/ArvioijahakemusLomakeTest`                                             |
+| Koko polku selaimessa                   | `e2e/tests/yki/yki-arvioijat.spec.ts`, `yki-arvioijahakemukset.spec.ts`         |

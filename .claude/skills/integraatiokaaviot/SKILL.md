@@ -32,6 +32,10 @@ describes the **current implementation**, has its own lanes (with ONR), legend a
 update those references if that diagram is renumbered. Re-verify it against
 `yki/arvioijat/hakemus/ArvioijahakemusHakuService.kt` (`henkilotietovirhe`).
 
+All three process diagrams are also embedded in the onboarding tutorial
+`docs/perehdytys/yki-arvioijarekisteri.md` (section 3, "Hakuprosessi"), whose text says which parts
+of the target state are implemented — update it when a diagram's content changes.
+
 One more belongs to the onboarding tutorial `docs/perehdytys/yki-suoritukset.md`, which embeds
 it (and `yki-suoritukset.svg`) from the same directory (`../technical/kaaviot/`):
 
