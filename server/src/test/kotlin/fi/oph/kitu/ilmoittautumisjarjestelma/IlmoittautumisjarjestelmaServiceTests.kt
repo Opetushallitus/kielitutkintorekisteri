@@ -29,6 +29,8 @@ import fi.oph.kitu.yki.suoritukset.YkiSuoritusRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertNull
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -248,6 +250,27 @@ class IlmoittautumisjarjestelmaServiceTests(
         ykiApi.postHenkilosuoritus(vilppiSuoritus)
 
         assertNull(ilmoittautumisjarjestelmaClient.latestRequest())
+    }
+
+    @ParameterizedTest
+    @EnumSource(Arviointitila::class, names = ["ILMOITTAUTUNUT", "PERUTTU"])
+    fun `Pelkkää ilmoittautumista tai sen peruutusta ei lähetetä ilmoittautumisjärjestelmään`(tila: Arviointitila) {
+        val ilmoittautuminen =
+            suoritus.copy(
+                suoritus =
+                    suoritus.suoritus.copy(
+                        arviointitila = tila,
+                        arviointipaiva = null,
+                        tarkistusarviointi = null,
+                        osat = suoritus.suoritus.osat.map { it.copy(arvosana = null) },
+                    ),
+            )
+
+        ykiApi.postHenkilosuoritus(ilmoittautuminen)
+
+        assertEquals(tila, ykiSuoritusRepository.findLatestBySolkiIds(listOf(entity.solkiId)).first().arviointitila)
+        assertNull(ilmoittautumisjarjestelmaClient.latestRequest())
+        assertNull(YkiArvioinninTilaRequest.of(YkiSuoritusEntity.from(ilmoittautuminen)))
     }
 
     @Test

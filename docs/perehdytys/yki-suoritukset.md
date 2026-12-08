@@ -1,6 +1,6 @@
 # YKI-suoritukset
 
-_Päivitetty viimeksi 1.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 8.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                            |
 | --------------------------------- |
@@ -111,8 +111,8 @@ lähetyksessä, ja Kielitutkintorekisteri tarkistaa vain, että tila ja lähetyk
 
 | Tila                            | Mitä lähetykseltä vaaditaan                                           | KOSKI-siirto | Tila KIOSiin |
 | ------------------------------- | --------------------------------------------------------------------- | ------------ | ------------ |
-| `ILMOITTAUTUNUT`                | Ei arvosanoja, ei arviointipäivää                                     | ei           | kyllä        |
-| `PERUTTU`                       | Ei arvosanoja, ei arviointipäivää                                     | ei           | kyllä        |
+| `ILMOITTAUTUNUT`                | Ei arvosanoja, ei arviointipäivää                                     | ei           | ei           |
+| `PERUTTU`                       | Ei arvosanoja, ei arviointipäivää                                     | ei           | ei           |
 | `EI_SUORITUSTA`                 | Jokaisella osakokeella arvo 9–12                                      | ei           | kyllä        |
 | `ARVIOITAVA`                    | Vähintään yhdeltä osakokeelta puuttuu arvosana                        | ei           | kyllä        |
 | `ARVIOITU`                      | Arviointipäivä, jokaisella osakokeella arvosana, vähintään yksi oikea | kyllä        | kyllä        |
@@ -128,7 +128,7 @@ Säännöt ovat `YkiSuoritusValidation`issa, ja virheellinen lähetys hylätää
   uutena versiona. Samojen tietojen lähetys uudelleen ei tee mitään.
 - **Arvioinnin tila KIOSiin.** Kielitutkintorekisteri lähettää tilan ilmoittautumisjärjestelmään heti jokaisen
   vastaanotetun lähetyksen ja jokaisen hyväksynnän jälkeen. Epäonnistuneet lähetykset yritetään
-  uudelleen tunnin välein, paitsi jos tila on `ILMOITTAUTUNUT` tai `PERUTTU`.
+  uudelleen tunnin välein. Tiloja `ILMOITTAUTUNUT` ja `PERUTTU` ei lähetetä lainkaan.
 - **KOSKI-siirto.** Eräajo lähettää 15 minuutin välein jokaisen version, jota ei ole vielä
   käsitelty. KOSKI-järjestelmään menevät vain arvioidut suoritukset (kaavion katkoviivalla rajattu
   alue, `Arviointitila.arvioitu()`). Tarkistusarvioinnin jokainen vaihe on uusi versio, joten
