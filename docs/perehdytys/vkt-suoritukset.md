@@ -84,7 +84,7 @@ Rajapinnat ja ajoitukset on kuvattu tarkemmin sivulla [Integraatiot](../technica
 | Termi                     | Merkitys                                                                                                                                                                        | Koodissa                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | Ilmoittautuminen          | Yksi KIOSin lähettämä kokonaisuus: henkilö, kieli, taitotaso ja osakokeet. Rekisterissä myös valmis hyvän ja tyydyttävän taitotason suoritus on "ilmoittautuminen".             | `VktSuoritusEntity`, taulu `vkt_suoritus`                           |
-| Ilmoittautumisen tunniste | Lähdejärjestelmä ja sen antama tunniste, esimerkiksi `KIOS:12345`. Pysyy samana ja yhdistää versiot toisiinsa.                                                                  | `ilmoittautumisenId`, `LahdejarjestelmanTunniste`                   |
+| Ilmoittautumisen tunniste | Lähdejärjestelmä ja sen antama tunniste, esimerkiksi `KIOS:ET-12345`. Pysyy samana ja yhdistää versiot toisiinsa.                                                               | `ilmoittautumisenId`, `LahdejarjestelmanTunniste`                   |
 | Versio                    | Yksi rivi taulussa `vkt_suoritus`. KIOSin lähetys, joka muuttaa jotain, lisää uuden rivin. Ilmoittautumisen nykytila on sen viimeisin versio.                                   | `id`, `createdAt`                                                   |
 | Tutkintoryhmä             | Saman henkilön saman kielen ja taitotason kaikki ilmoittautumiset. Tietosivu, arviointi ja KOSKI-siirto käsittelevät aina koko ryhmää.                                          | `CustomVktSuoritusRepository.Tutkintoryhma`                         |
 | Osakoe                    | Tutkinnon osa, jolla on tutkintopäivä, arvosana ja arviointipäivä.                                                                                                              | `VktOsakoe`, taulu `vkt_osakoe`                                     |
@@ -174,9 +174,9 @@ Esimerkki yhden henkilön suomen kielen erinomaisen taitotason riveistä:
 
 | `id` | `ilmoittautumisen_id` | `created_at`   | Sisältö                  |
 | ---- | --------------------- | -------------- | ------------------------ |
-| 812  | `KIOS:4410`           | 3.9.2026 10:00 | neljä osakoetta          |
-| 840  | `KIOS:4410`           | 9.9.2026 14:00 | sama, sukunimi muuttunut |
-| 1203 | `KIOS:5120`           | 2.3.2027 09:00 | puhumisen uusinta        |
+| 812  | `KIOS:ET-4410`        | 3.9.2026 10:00 | neljä osakoetta          |
+| 840  | `KIOS:ET-4410`        | 9.9.2026 14:00 | sama, sukunimi muuttunut |
+| 1203 | `KIOS:ET-5120`        | 2.3.2027 09:00 | puhumisen uusinta        |
 
 Tästä seuraa kolme asiaa, jotka toistuvat kaikessa koodissa:
 
