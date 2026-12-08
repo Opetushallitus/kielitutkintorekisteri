@@ -26,7 +26,9 @@ object Links {
     fun home(): String = linkTo(methodOn(HomeController::class.java).home(null)).toString()
 
     object Dashboard {
-        fun yki(): String = linkTo(methodOn(HomeController::class.java).ykiCard()).toString()
+        fun ykiSuoritukset(): String = linkTo(methodOn(HomeController::class.java).ykiSuorituksetCard()).toString()
+
+        fun ykiArvioijat(): String = linkTo(methodOn(HomeController::class.java).ykiArvioijatCard()).toString()
 
         fun vkt(): String = linkTo(methodOn(HomeController::class.java).vktCard()).toString()
 

@@ -15,9 +15,13 @@ class HomeController(
     fun home(viewMessage: ViewMessage? = null): ResponseEntity<String> =
         ResponseEntity.ok(HomePage.render(message = viewMessage?.consume()))
 
-    @GetMapping("/dashboard/yki", produces = ["text/html"])
-    fun ykiCard(): ResponseEntity<String> =
-        cachedFragment(HomePage.renderYkiCardContent(dashboardService.getYkiStats()))
+    @GetMapping("/dashboard/yki-suoritukset", produces = ["text/html"])
+    fun ykiSuorituksetCard(): ResponseEntity<String> =
+        cachedFragment(HomePage.renderYkiSuorituksetCardContent(dashboardService.getYkiSuoritusStats()))
+
+    @GetMapping("/dashboard/yki-arvioijat", produces = ["text/html"])
+    fun ykiArvioijatCard(): ResponseEntity<String> =
+        cachedFragment(HomePage.renderYkiArvioijatCardContent(dashboardService.getYkiArvioijaStats()))
 
     @GetMapping("/dashboard/vkt", produces = ["text/html"])
     fun vktCard(): ResponseEntity<String> =

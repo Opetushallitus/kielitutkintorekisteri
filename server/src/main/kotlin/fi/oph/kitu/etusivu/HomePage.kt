@@ -40,7 +40,16 @@ object HomePage {
             tolgeeSyncWarning()
             div(classes = "grid dashboard-grid") {
                 testId("dashboard")
-                lazyCard(groupId = "yki", contentKey = "yki", title = UiText.Nav.yki)
+                lazyCard(
+                    groupId = "yki-suoritukset",
+                    contentKey = "yki-suoritukset",
+                    title = UiText.Etusivu.ykiSuoritukset,
+                )
+                lazyCard(
+                    groupId = "yki-arvioijat",
+                    contentKey = "yki-arvioijat",
+                    title = UiText.Etusivu.ykiArvioijat,
+                )
                 lazyCard(groupId = "vkt", contentKey = "vkt", title = UiText.Nav.vkt)
                 lazyCard(
                     groupId = "koto-kielitesti",
@@ -52,9 +61,14 @@ object HomePage {
             javascript(loaderScript())
         }
 
-    fun renderYkiCardContent(s: YkiStats): String =
+    fun renderYkiSuorituksetCardContent(s: YkiSuoritusStats): String =
         createHTML().ul(classes = "dashboard-stats") {
-            ykiRows(s)
+            ykiSuoritusRows(s)
+        }
+
+    fun renderYkiArvioijatCardContent(s: YkiArvioijaStats): String =
+        createHTML().ul(classes = "dashboard-stats") {
+            ykiArvioijaRows(s)
         }
 
     fun renderVktCardContent(s: VktStats): String =
@@ -72,14 +86,24 @@ object HomePage {
             adminRows(s)
         }
 
-    private fun UL.ykiRows(s: YkiStats) {
+    private fun UL.ykiSuoritusRows(s: YkiSuoritusStats) {
         statRow(UiText.Nav.suoritukset, s.suoritusCount, Links.Yki.suoritukset())
-        statRow(UiText.Nav.arvioijat, s.arvioijaCount, Links.Yki.arvioijat())
         statRow(
             UiText.Nav.tarkistusarvioinnit,
             s.tarkistusarvioinnitOdottamassaCount,
             Links.Yki.tarkistusArvioinnit(),
         )
+        statRow(
+            label = UiText.Etusivu.koskiSiirronVirheet,
+            value = s.koskiErrorCount,
+            href = Links.Yki.koskiVirheet(),
+            errorIfNonZero = true,
+        )
+        latestReceivedRow(s.latestReceivedAt, Links.Yki.suoritukset())
+    }
+
+    private fun UL.ykiArvioijaRows(s: YkiArvioijaStats) {
+        statRow(UiText.Nav.arvioijat, s.arvioijaCount, Links.Yki.arvioijat())
         statRow(
             label = UiText.Etusivu.arvioijienSolkiVirheet,
             value = s.arvioijaSolkiErrorCount,
@@ -102,13 +126,6 @@ object HomePage {
                 errorIfNonZero = true,
             )
         }
-        statRow(
-            label = UiText.Etusivu.koskiSiirronVirheet,
-            value = s.koskiErrorCount,
-            href = Links.Yki.koskiVirheet(),
-            errorIfNonZero = true,
-        )
-        latestReceivedRow(s.latestReceivedAt, Links.Yki.suoritukset())
     }
 
     private fun UL.vktRows(s: VktStats) {
@@ -239,15 +256,17 @@ object HomePage {
     }
 
     private fun loaderScript(): String {
-        val ykiUrl = Links.Dashboard.yki()
+        val ykiSuorituksetUrl = Links.Dashboard.ykiSuoritukset()
+        val ykiArvioijatUrl = Links.Dashboard.ykiArvioijat()
         val vktUrl = Links.Dashboard.vkt()
         val kotoUrl = Links.Dashboard.koto()
         val adminUrl = Links.Dashboard.admin()
         return """
             const cards = [
-                { id: "yki",   url: "$ykiUrl" },
-                { id: "vkt",   url: "$vktUrl" },
-                { id: "koto",  url: "$kotoUrl" },
+                { id: "yki-suoritukset", url: "$ykiSuorituksetUrl" },
+                { id: "yki-arvioijat", url: "$ykiArvioijatUrl" },
+                { id: "vkt", url: "$vktUrl" },
+                { id: "koto", url: "$kotoUrl" },
                 { id: "admin", url: "$adminUrl" },
             ];
             cards.forEach(({ id, url }) => {

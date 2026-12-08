@@ -449,7 +449,7 @@ vielä kytkeä ASTU-maksua. Siihen asti jokainen hakemus näyttää "Ei laskua".
   kirjautuu palvelukäyttäjänä (`/cas/v1/tickets` → ST palvelulle `/lomake-editori/auth/cas` →
   eväste `ring-session`) ja kirjautuu uudelleen 401:n jälkeen.
 - **Hakemuksen tilat.** Hakemus on aina vain yhdessä tilassa:
-  - **Tarkistettava** (`yki_arvioijahakemus_tarkistettava`, etusivun YKI-kortin rivi "Tarkistettavat
+  - **Tarkistettava** (`yki_arvioijahakemus_tarkistettava`, etusivun YKI-arvioijakortin rivi "Tarkistettavat
     arvioijahakemukset"). Haetaan joka haulla uudelleen, joten tiedot päivittyvät.
   - **Virheellinen** (`yki_arvioijahakemus_virhe`, ks. alla).
   - **Kirjanpidossa** (`yki_arvioijahakemus.tila`):
@@ -466,7 +466,7 @@ vielä kytkeä ASTU-maksua. Siihen asti jokainen hakemus näyttää "Ei laskua".
   ja vapauttaa varauksen.
 
 - **Käsittelyvirheet** (`yki_arvioijahakemus_virhe`, näkymä `/yki/arvioijat/hakemukset/virheet`,
-  etusivun YKI-kortin rivi "Virheelliset arvioijahakemukset"): hakemus, jota ei voitu ottaa
+  etusivun YKI-arvioijakortin rivi "Virheelliset arvioijahakemukset"): hakemus, jota ei voitu ottaa
   tarkistettavaksi muusta kuin ohimenevästä syystä, kirjataan tähän, ja se haetaan joka haulla
   uudelleen. Virheeksi kirjataan siirron rakennevirhe, kartoitusvirhe ja henkilö jota ONR ei tunne.
   Puuttuva osoite ei ole virhe, koska virkailija syöttää sen lomakkeelle. Rivi päivitetään joka

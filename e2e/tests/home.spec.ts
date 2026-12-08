@@ -6,17 +6,25 @@ describe("Etusivun kojelautanäkymä", () => {
     await basePage.login()
   })
 
-  test("näyttää neljä sektion korttia", async ({ indexPage, page }) => {
+  test("näyttää viisi sektion korttia", async ({ indexPage, page }) => {
     await indexPage.open()
 
     const dashboard = page.getByTestId("dashboard")
-    await expect(dashboard.getByTestId("yki-links")).toBeVisible()
+    await expect(dashboard.getByTestId("yki-suoritukset-links")).toBeVisible()
+    await expect(dashboard.getByTestId("yki-arvioijat-links")).toBeVisible()
     await expect(dashboard.getByTestId("vkt-links")).toBeVisible()
     await expect(dashboard.getByTestId("koto-kielitesti-links")).toBeVisible()
     await expect(dashboard.getByTestId("admin-links")).toBeVisible()
 
     await expect(
-      dashboard.getByRole("heading", { name: "Yleinen kielitutkinto" }),
+      dashboard.getByRole("heading", {
+        name: "Yleinen kielitutkinto: suoritukset",
+      }),
+    ).toBeVisible()
+    await expect(
+      dashboard.getByRole("heading", {
+        name: "Yleinen kielitutkinto: arvioijat",
+      }),
     ).toBeVisible()
     await expect(
       dashboard.getByRole("heading", {
@@ -104,12 +112,17 @@ describe("Etusivun kojelautanäkymä", () => {
     )
   })
 
-  test("yki/vkt/koto-korttien sisältö ladataan fragmenttina ja korvaa paikkamerkit", async ({
+  test("YKI-, VKT- ja koto-korttien sisältö ladataan fragmenttina ja korvaa paikkamerkit", async ({
     indexPage,
     page,
   }) => {
     const fragmentRequests = [
-      page.waitForResponse((r) => r.url().endsWith("/dashboard/yki") && r.ok()),
+      page.waitForResponse(
+        (r) => r.url().endsWith("/dashboard/yki-suoritukset") && r.ok(),
+      ),
+      page.waitForResponse(
+        (r) => r.url().endsWith("/dashboard/yki-arvioijat") && r.ok(),
+      ),
       page.waitForResponse((r) => r.url().endsWith("/dashboard/vkt") && r.ok()),
       page.waitForResponse(
         (r) => r.url().endsWith("/dashboard/koto") && r.ok(),
@@ -119,13 +132,23 @@ describe("Etusivun kojelautanäkymä", () => {
     await indexPage.open()
     await Promise.all(fragmentRequests)
 
-    await expect(page.locator('[data-card-content="yki"]')).toHaveCount(0)
+    await expect(
+      page.locator('[data-card-content="yki-suoritukset"]'),
+    ).toHaveCount(0)
+    await expect(
+      page.locator('[data-card-content="yki-arvioijat"]'),
+    ).toHaveCount(0)
     await expect(page.locator('[data-card-content="vkt"]')).toHaveCount(0)
     await expect(page.locator('[data-card-content="koto"]')).toHaveCount(0)
     await expect(
       page
-        .getByTestId("yki-links")
+        .getByTestId("yki-suoritukset-links")
         .getByRole("link", { name: "Tarkistusarvioinnit" }),
+    ).toBeVisible()
+    await expect(
+      page
+        .getByTestId("yki-arvioijat-links")
+        .getByRole("link", { name: "Arvioijat", exact: true }),
     ).toBeVisible()
   })
 })

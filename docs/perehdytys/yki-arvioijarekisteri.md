@@ -236,7 +236,7 @@ Solkiin lähtevät kentät on lueteltu sivulla
 | `/yki/arvioijat/hakemukset/{oid}/tarkista` | Hakemuksen tarkistus ja vahvistus                                                   |
 | `/yki/arvioijat/hakemukset/virheet`        | Virheelliset hakemukset                                                             |
 
-Etusivun YKI-kortissa on arvioijien määrä sekä rivit "Arvioijien Solki-lähetyksen virheet",
+Etusivun kortissa "Yleinen kielitutkinto: arvioijat" on arvioijien määrä sekä rivit "Arvioijien Solki-lähetyksen virheet",
 "Tarkistettavat arvioijahakemukset" ja "Virheelliset arvioijahakemukset".
 
 ### Eräajot

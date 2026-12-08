@@ -44,13 +44,21 @@ class DashboardService(
 ) {
     private val cacheTtl = Duration.parse(cacheTtlSetting)
 
-    private val ykiCache = InMemoryCache<Unit, YkiStats>(ttl = cacheTtl) { computeYki() }
+    private val ykiSuoritusCache = InMemoryCache<Unit, YkiSuoritusStats>(ttl = cacheTtl) { computeYkiSuoritukset() }
+    private val ykiArvioijaCache = InMemoryCache<Unit, YkiArvioijaStats>(ttl = cacheTtl) { computeYkiArvioijat() }
     private val vktCache = InMemoryCache<Unit, VktStats>(ttl = cacheTtl) { computeVkt() }
     private val kotoCache = InMemoryCache<Unit, KotoStats>(ttl = cacheTtl) { computeKoto() }
     private val adminCache = InMemoryCache<Unit, AdminStats>(ttl = cacheTtl) { computeAdmin() }
 
     @WithSpan
-    fun getYkiStats(): YkiStats = ykiCache.get(Unit) ?: error("ykiCache returned null; computeYki must yield non-null")
+    fun getYkiSuoritusStats(): YkiSuoritusStats =
+        ykiSuoritusCache.get(Unit)
+            ?: error("ykiSuoritusCache returned null; computeYkiSuoritukset must yield non-null")
+
+    @WithSpan
+    fun getYkiArvioijaStats(): YkiArvioijaStats =
+        ykiArvioijaCache.get(Unit)
+            ?: error("ykiArvioijaCache returned null; computeYkiArvioijat must yield non-null")
 
     @WithSpan
     fun getVktStats(): VktStats = vktCache.get(Unit) ?: error("vktCache returned null; computeVkt must yield non-null")
@@ -63,15 +71,19 @@ class DashboardService(
     fun getAdminStats(): AdminStats =
         adminCache.get(Unit) ?: error("adminCache returned null; computeAdmin must yield non-null")
 
-    private fun computeYki(): YkiStats =
-        YkiStats(
+    private fun computeYkiSuoritukset(): YkiSuoritusStats =
+        YkiSuoritusStats(
             suoritusCount = ykiSuoritusRepository.countSuoritukset(),
-            arvioijaCount = ykiArvioijaRepository.count(),
-            arvioijaSolkiErrorCount = ykiArvioijaRepository.countSolkiLahetysvirheet(),
             tarkistusarvioinnitOdottamassaCount =
                 ykiSuoritusRepository.countTarkistusarvioinnitOdottamassaHyvaksyntaa(),
             latestReceivedAt = ykiSuoritusRepository.findLatestReceivedAt(),
             koskiErrorCount = koskiErrorService.countByEntity(YkiMappingId.ENTITY, hidden = false).toLong(),
+        )
+
+    private fun computeYkiArvioijat(): YkiArvioijaStats =
+        YkiArvioijaStats(
+            arvioijaCount = ykiArvioijaRepository.count(),
+            arvioijaSolkiErrorCount = ykiArvioijaRepository.countSolkiLahetysvirheet(),
             arvioijahakemusVirheCount =
                 arvioijahakemusVirheRepository.takeIf { arvioijarekisteriAsetukset.hakemustenTuontiKaytossa }?.count(),
             arvioijahakemusTarkistettavaCount =
@@ -107,13 +119,16 @@ class DashboardService(
         )
 }
 
-data class YkiStats(
+data class YkiSuoritusStats(
     val suoritusCount: Long,
-    val arvioijaCount: Long,
-    val arvioijaSolkiErrorCount: Long,
     val tarkistusarvioinnitOdottamassaCount: Long,
     val latestReceivedAt: Instant?,
     val koskiErrorCount: Long,
+)
+
+data class YkiArvioijaStats(
+    val arvioijaCount: Long,
+    val arvioijaSolkiErrorCount: Long,
     val arvioijahakemusVirheCount: Long?,
     val arvioijahakemusTarkistettavaCount: Long?,
 )
