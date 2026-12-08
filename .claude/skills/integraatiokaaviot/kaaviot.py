@@ -1274,6 +1274,130 @@ def yki_arvioijahakemus_yksilointi_prosessi():
     return s
 
 
+VKT_PROSESSIN_PAIVAYS = "8.12.2026"
+VKT_PROSESSIN_SUB = f"Perehdytys: VKT-suoritukset, nykyinen toteutus · tilanne {VKT_PROSESSIN_PAIVAYS}"
+VKT_PROSESSIN_SELITE = [
+    ("toimija", "Henkilö"),
+    ("kios", "KIOS"),
+    ("kitu", "Kielitutkintorekisteri"),
+    ("oph", "KOSKI"),
+]
+
+
+def vkt_koski_siirto(p, c, n):
+    p.step("siirto", "kitu", "kitu", c, n, ["Lähettää suorituksen", "KOSKI-järjestelmään"], ["öisin"])
+    p.step("koski", "oph", "koski", c, n + 1, ["Tallentaa", "opiskeluoikeuden"], ["palauttaa sen OID:n"])
+    p.end("nakyy", "koski", c + 1, ["Suoritus näkyy", "Oma Opintopolussa"])
+    p.connect("siirto", "koski", "v")
+    p.connect("koski", "nakyy", "h")
+
+
+def vkt_erinomainen_prosessi():
+    s = Svg(0, "VKT erinomainen taitotaso: suorituksen kulku", VKT_PROSESSIN_SUB)
+    s.process_legend(VKT_PROSESSIN_SELITE, kysymykset=False)
+    p = Prosessi(s)
+    bottom = p.lanes(
+        "erinomainen",
+        102,
+        [
+            ("kansalainen", "Kansalainen", 100),
+            ("kios", "KIOS", 100),
+            ("oph", "OPH-virkailija", 100),
+            ("kitu", "Kielitutkintorekisteri", 216),
+            ("koski", "KOSKI", 100),
+        ],
+    )
+    p.step("ilmoittautuminen", "toimija", "kansalainen", 0, 1, ["Ilmoittautuu", "tutkintoon"], ["valitsee osakokeet"])
+    p.step("tutkinto", "toimija", "kansalainen", 1, 2, ["Osallistuu", "tutkintoon"], ["tutkintopäivä"])
+    p.step(
+        "lahetys",
+        "kios",
+        "kios",
+        2,
+        3,
+        ["Lähettää", "ilmoittautumisen"],
+        ["tutkintopäivän jälkeen,", "ilman arvosanoja"],
+    )
+    p.step(
+        "tallennus",
+        "kitu",
+        "kitu",
+        3,
+        4,
+        ["Tallentaa", "ilmoittautumisen"],
+        ["uusi versio,", "jos tiedot muuttuivat"],
+    )
+    p.step(
+        "arviointi",
+        "toimija",
+        "oph",
+        4,
+        5,
+        ["Kirjaa osakokeiden", "arvosanat"],
+        ["erinomainen, hylätty", "tai ei suoritusta"],
+    )
+    p.decision("arvioitu", "kitu", 5, ["Kaikki", "osakokeet", "arvioitu?"])
+    p.end("odottaa", "kitu", 5, ["Odottaa arvosanoja"], ["ei siirretä"], negative="jatkuu", row=166)
+    vkt_koski_siirto(p, 6, 6)
+    p.connect("ilmoittautuminen", "tutkinto", "h")
+    p.connect("tutkinto", "lahetys", "hv")
+    p.connect("lahetys", "tallennus", "hv")
+    p.connect("tallennus", "arviointi", "hv")
+    p.connect("arviointi", "arvioitu", "hv")
+    p.connect("arvioitu", "odottaa", "v", "ei")
+    p.connect("arvioitu", "siirto", "h", "kyllä")
+    s.h = bottom + 24
+    return s
+
+
+def vkt_hyva_ja_tyydyttava_prosessi():
+    s = Svg(0, "VKT hyvä ja tyydyttävä taitotaso: suorituksen kulku", VKT_PROSESSIN_SUB)
+    s.process_legend(VKT_PROSESSIN_SELITE, kysymykset=False)
+    p = Prosessi(s)
+    bottom = p.lanes(
+        "htt",
+        102,
+        [
+            ("kansalainen", "Kansalainen", 100),
+            ("vastaanottaja", "Tutkinnon vastaanottaja", 100),
+            ("kios", "KIOS", 100),
+            ("kitu", "Kielitutkintorekisteri", 100),
+            ("koski", "KOSKI", 100),
+        ],
+    )
+    p.step("pyynto", "toimija", "kansalainen", 0, 1, ["Lähettää yhteyden-", "ottopyynnön"], ["KIOSissa"])
+    p.step("ajanvaraus", "toimija", "vastaanottaja", 1, 2, ["Tekee ajanvarauksen"], ["KIOSissa"])
+    p.step("taydennys", "toimija", "kansalainen", 2, 3, ["Täydentää", "ajanvarauksen"])
+    p.step(
+        "tutkinto",
+        "toimija",
+        "vastaanottaja",
+        3,
+        4,
+        ["Pitää tutkinnon ja", "kirjaa arvosanat"],
+        ["KIOSiin"],
+    )
+    p.step(
+        "lahetys",
+        "kios",
+        "kios",
+        4,
+        5,
+        ["Lähettää valmiin", "suorituksen"],
+        ["arvosanoineen"],
+    )
+    p.step("tallennus", "kitu", "kitu", 5, 6, ["Tallentaa", "suorituksen"], ["vain tarkasteltavaksi"])
+    vkt_koski_siirto(p, 6, 7)
+    p.connect("pyynto", "ajanvaraus", "hv")
+    p.connect("ajanvaraus", "taydennys", "hv")
+    p.connect("taydennys", "tutkinto", "hv")
+    p.connect("tutkinto", "lahetys", "hv")
+    p.connect("lahetys", "tallennus", "hv")
+    p.connect("tallennus", "siirto", "h")
+    s.h = bottom + 24
+    return s
+
+
 PEREHDYTYKSEN_PAIVAYS = "17.11.2026"
 PEREHDYTYKSEN_SUB = f"Perehdytys: YKI-suoritukset · tilanne {PEREHDYTYKSEN_PAIVAYS}"
 
@@ -1531,6 +1655,8 @@ if __name__ == "__main__":
         ("yki-arvioijahakemus-yksilointi-prosessi", yki_arvioijahakemus_yksilointi_prosessi),
         ("vkt-erinomainen", vkt_et),
         ("vkt-hyva-ja-tyydyttava", vkt_htt),
+        ("vkt-erinomainen-prosessi", vkt_erinomainen_prosessi),
+        ("vkt-hyva-ja-tyydyttava-prosessi", vkt_hyva_ja_tyydyttava_prosessi),
         ("kotoutumiskoulutus-suoritukset", koto_suoritukset),
         ("kotoutumiskoulutus-tehtavapankki", koto_tehtavapankki),
     ):

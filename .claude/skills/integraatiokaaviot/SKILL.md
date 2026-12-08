@@ -43,6 +43,15 @@ It is dated by `PEREHDYTYKSEN_PAIVAYS` and uses `s.legend` with its own arrow li
 colour means who causes the transition. Re-verify the states against `yki/Arviointitila.kt` and
 `tiedontuontischema/YkiSuoritusValidation.kt`.
 
+`vkt-erinomainen-prosessi.svg` and `vkt-hyva-ja-tyydyttava-prosessi.svg` belong to
+`docs/perehdytys/vkt-suoritukset.md`: how a VKT suoritus moves from the citizen through KIOS and
+kitu to KOSKI on each taitotaso. They are built with the `Prosessi` helper but describe the
+**current implementation** (no `?N` badges), share the KOSKI tail `vkt_koski_siirto` and are dated
+by `VKT_PROSESSIN_PAIVAYS`. The KIOS-side steps (ilmoittautuminen, yhteydenottopyyntö, ajanvaraus)
+come from the two VKT data-flow diagrams; re-verify the kitu steps against
+`vkt/VktSuoritusRepository.kt` (`save`), `vkt/VktSuoritusService.kt`
+(`tallennaErinomaisenArviointi`) and `koski/KoskiVktRequestMapper.kt`.
+
 `operations-signaalit.svg` belongs to `docs/perehdytys/operations.md`: how technical faults reach
 Slack (log → log group → metric filter → alarm → SNS topic → Chatbot) and how data errors end up
 on the etusivu instead. It is dated by `OPERATIONS_PAIVAYS` and has its own arrow list. Re-verify
@@ -60,7 +69,7 @@ list, where an arrow is the direction of the call. Re-verify it against `infra/l
 `gh api repos/Opetushallitus/nginx/contents/<path>`). Whether CloudFront sits in front of
 `virkailija.<zone>` is not verified, so it is not drawn.
 
-All twelve are **generated** by `kaaviot.py` in this skill directory. The script is the source of
+All fourteen are **generated** by `kaaviot.py` in this skill directory. The script is the source of
 truth for layout; every coordinate is set by hand in it (no auto-layout).
 
 ## Workflow
