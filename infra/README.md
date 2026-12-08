@@ -508,11 +508,11 @@ Per env (`Dev` / `Test` / `Prod`):
 
 Per `lib/accounts.ts`:
 
-| Env  | Alarms channel                           | Info channel             |
-| ---- | ---------------------------------------- | ------------------------ |
-| dev  | `kielitutkintorekisteri-alerts-dev-test` | —                        |
-| test | `kielitutkintorekisteri-alerts-dev-test` | —                        |
-| prod | `kielitutkintorekisteri-alerts`          | `kielitutkintorekisteri` |
+| Env  | Alarms channel                           | Info channel                             |
+| ---- | ---------------------------------------- | ---------------------------------------- |
+| dev  | `kielitutkintorekisteri-alerts-dev-test` | —                                        |
+| test | `kielitutkintorekisteri-alerts-dev-test` | —                                        |
+| prod | `kielitutkintorekisteri-alerts`          | `kielitutkintorekisteri-yki-ilmoitukset` |
 
 Workspace `T02C6SZL7KP` for all envs.
 

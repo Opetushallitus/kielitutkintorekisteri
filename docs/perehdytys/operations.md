@@ -132,7 +132,7 @@ traceista.
 | ---------------------------------------- | ----------------------------------------------------------------- |
 | `kielitutkintorekisteri-alerts`          | Tuotannon ja Util-tilin hälytykset ja ilmoitukset                 |
 | `kielitutkintorekisteri-alerts-dev-test` | Untuvan ja QA:n hälytykset ja ilmoitukset                         |
-| `kielitutkintorekisteri`                 | Tuotannon YKI-suoritusilmoitukset ja arvioijarekisterin herätteet |
+| `kielitutkintorekisteri-yki-ilmoitukset` | Tuotannon YKI-suoritusilmoitukset ja arvioijarekisterin herätteet |
 
 ### Etusivu ja virhenäkymät
 
