@@ -10,11 +10,7 @@ enum class Menehtymishavainto {
     ;
 
     val varoitus: LocalizedString
-        get() =
-            when (this) {
-                KUOLLUT -> UiText.Yki.Arvioija.onrKuollut
-                PASSIVOITU -> UiText.Yki.Arvioija.onrPassivoitu
-            }
+        get() = UiText.Yki.Arvioija.onrPassivoitu
 
     companion object {
         fun of(henkilo: OppijanumerorekisteriHenkilo): Menehtymishavainto? =

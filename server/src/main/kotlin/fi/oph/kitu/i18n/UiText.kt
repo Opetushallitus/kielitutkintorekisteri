@@ -475,8 +475,6 @@ object UiText {
             val turvakieltoEiTiedossa: LocalizedString
                 get() =
                     tr("yki.arvioija.turvakieltoEiTiedossa")
-            val onrKuollut: LocalizedString
-                get() = tr("yki.arvioija.onrKuollut")
             val onrPassivoitu: LocalizedString
                 get() = tr("yki.arvioija.onrPassivoitu")
             val eiYksiloity: LocalizedString
