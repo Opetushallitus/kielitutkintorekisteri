@@ -148,7 +148,8 @@ describe("Etusivun kojelautanäkymä", () => {
     await expect(
       page
         .getByTestId("yki-arvioijat-links")
-        .getByRole("link", { name: "Arvioijat", exact: true }),
+        .getByRole("link")
+        .filter({ has: page.getByText("Arvioijat", { exact: true }) }),
     ).toBeVisible()
   })
 })
