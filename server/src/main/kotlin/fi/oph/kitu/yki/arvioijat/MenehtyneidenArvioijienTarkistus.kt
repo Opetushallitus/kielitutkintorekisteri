@@ -57,7 +57,10 @@ class MenehtyneidenArvioijienTarkistus(
             .setAttribute("menehtyneitaHavaittu", menehtyneet.size.toLong())
 
         if (menehtyneet.isNotEmpty()) {
-            logger.info("Menehtyneiksi tai passivoiduiksi havaitut YKI-arvioijat (id:t {})", menehtyneet.map { it.id })
+            logger.info(
+                "Oppijanumerorekisterissä passivoiduiksi havaitut YKI-arvioijat (id:t {})",
+                menehtyneet.map { it.id },
+            )
             ilmoituskanava.laheta(menehtyneidenIlmoitus(menehtyneet))
         }
         return menehtyneet
@@ -80,13 +83,13 @@ class MenehtyneidenArvioijienTarkistus(
         fun menehtyneidenIlmoitus(menehtyneet: List<MenehtynytArvioija>): Ilmoitus {
             val otsikko =
                 if (menehtyneet.size == 1) {
-                    "1 YKI-arvioija on passivoitu tai merkitty kuolleeksi oppijanumerorekisterissä"
+                    "1 YKI-arvioija on passivoitu oppijanumerorekisterissä"
                 } else {
-                    "${menehtyneet.size} YKI-arvioijaa on passivoitu tai merkitty kuolleeksi oppijanumerorekisterissä"
+                    "${menehtyneet.size} YKI-arvioijaa on passivoitu oppijanumerorekisterissä"
                 }
             val linkit =
                 menehtyneet.take(RIVEJA_ENINTAAN).map {
-                    "• ${Links.Yki.arvioijaIlmanPyyntoa(it.id)} – ${it.havainto.syy()}"
+                    "• ${Links.Yki.arvioijaIlmanPyyntoa(it.id)}"
                 }
             val loput =
                 (menehtyneet.size - RIVEJA_ENINTAAN)
@@ -101,11 +104,5 @@ class MenehtyneidenArvioijienTarkistus(
                         listOfNotNull(loput),
             )
         }
-
-        private fun Menehtymishavainto.syy(): String =
-            when (this) {
-                Menehtymishavainto.KUOLLUT -> "kuolinpäivä kirjattu"
-                Menehtymishavainto.PASSIVOITU -> "passivoitu oppijanumerorekisterissä"
-            }
     }
 }
