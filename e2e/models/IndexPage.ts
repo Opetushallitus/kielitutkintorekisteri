@@ -12,7 +12,9 @@ export default class IndexPage extends BasePage {
   }
 
   getYkiSuorituksetLink() {
-    const ykiLinkList = this.getPageContent().getByTestId("yki-links")
+    const ykiLinkList = this.getPageContent().getByTestId(
+      "yki-suoritukset-links",
+    )
     return ykiLinkList.getByRole("link", { name: "Suoritukset" })
   }
 

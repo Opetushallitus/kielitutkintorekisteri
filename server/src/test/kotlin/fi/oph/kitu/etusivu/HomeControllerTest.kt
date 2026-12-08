@@ -40,7 +40,7 @@ class HomeControllerTest(
     fun clearTolgee() = TolgeeMessages.set(emptyMap())
 
     @Test
-    fun `etusivu renderoityy ja sisaltaa nelja sektiokorttia`() {
+    fun `etusivu renderoityy ja sisaltaa viisi sektiokorttia`() {
         val response = getHtml("/")
 
         assertContains(response, "Kielitutkintorekisteri")
@@ -49,7 +49,8 @@ class HomeControllerTest(
             "Tolgee-varoitusta ei näytetä kun synkronointia ei ole ajettu",
         )
         assertContains(response, """data-testid="dashboard"""")
-        assertContains(response, """data-testid="yki-links"""")
+        assertContains(response, """data-testid="yki-suoritukset-links"""")
+        assertContains(response, """data-testid="yki-arvioijat-links"""")
         assertContains(response, """data-testid="vkt-links"""")
         assertContains(response, """data-testid="koto-kielitesti-links"""")
         assertContains(response, """data-testid="admin-links"""")
@@ -59,7 +60,8 @@ class HomeControllerTest(
     fun `etusivulla on sektion otsikot`() {
         val response = getHtml("/")
 
-        assertContains(response, "Yleinen kielitutkinto")
+        assertContains(response, "Yleinen kielitutkinto: suoritukset")
+        assertContains(response, "Yleinen kielitutkinto: arvioijat")
         assertContains(response, "Valtionhallinnon kielitutkinto")
         assertContains(response, "Kotoutumiskoulutuksen kielitaidon päättötesti")
         assertContains(response, "Ylläpito")
@@ -124,13 +126,15 @@ class HomeControllerTest(
     fun `etusivulla on placeholderit ja loader-skripti mutta ei yki vkt koto statirivien sisaltoa`() {
         val response = getHtml("/")
 
-        assertContains(response, """data-card-content="yki"""")
+        assertContains(response, """data-card-content="yki-suoritukset"""")
+        assertContains(response, """data-card-content="yki-arvioijat"""")
         assertContains(response, """data-card-content="vkt"""")
         assertContains(response, """data-card-content="koto"""")
         assertContains(response, "skeleton-row")
         assertContains(response, """aria-busy="true"""")
         assertContains(response, """data-card-content="admin"""")
-        assertContains(response, "/dashboard/yki")
+        assertContains(response, "/dashboard/yki-suoritukset")
+        assertContains(response, "/dashboard/yki-arvioijat")
         assertContains(response, "/dashboard/vkt")
         assertContains(response, "/dashboard/koto")
         assertContains(response, "/dashboard/admin")
@@ -174,14 +178,28 @@ class HomeControllerTest(
     }
 
     @Test
-    fun `dashboard yki -fragmentti palauttaa statirivit`() {
-        val fragment = getHtml("/dashboard/yki")
+    fun `dashboard yki-suoritukset -fragmentti palauttaa statirivit`() {
+        val fragment = getHtml("/dashboard/yki-suoritukset")
 
         assertContains(fragment, """class="dashboard-stats"""")
         assertContains(fragment, "Suoritukset")
-        assertContains(fragment, "Arvioijat")
         assertContains(fragment, "Tarkistusarvioinnit")
+        assertContains(fragment, "Koski-siirron virheet")
         assertContains(fragment, "Viimeisin saapunut suoritus")
+        assertFalse(fragment.contains("Arvioij"), "Arvioijien rivit ovat omassa kortissaan")
+        assertFalse(fragment.contains("<html"), "Fragmenttivastaus ei sisällä sivun kuorta")
+        assertFalse(fragment.contains("<head"), "Fragmenttivastaus ei sisällä sivun kuorta")
+    }
+
+    @Test
+    fun `dashboard yki-arvioijat -fragmentti palauttaa statirivit`() {
+        val fragment = getHtml("/dashboard/yki-arvioijat")
+
+        assertContains(fragment, """class="dashboard-stats"""")
+        assertContains(fragment, "Arvioijat")
+        assertContains(fragment, "Arvioijien Solki-lähetyksen virheet")
+        assertFalse(fragment.contains("Suoritukset"), "Suoritusten rivit ovat omassa kortissaan")
+        assertFalse(fragment.contains("Viimeisin saapunut suoritus"), "Suoritusten rivit ovat omassa kortissaan")
         assertFalse(fragment.contains("<html"), "Fragmenttivastaus ei sisällä sivun kuorta")
         assertFalse(fragment.contains("<head"), "Fragmenttivastaus ei sisällä sivun kuorta")
     }

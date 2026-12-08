@@ -26,6 +26,8 @@ object UiText {
     }
 
     object Etusivu {
+        val ykiSuoritukset: LocalizedString get() = tr("etusivu.ykiSuoritukset")
+        val ykiArvioijat: LocalizedString get() = tr("etusivu.ykiArvioijat")
         val arvioijienSolkiVirheet: LocalizedString
             get() = tr("etusivu.arvioijienSolkiVirheet")
         val virheellisetArvioijahakemukset: LocalizedString

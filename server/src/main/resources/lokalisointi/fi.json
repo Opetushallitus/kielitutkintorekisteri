@@ -20,6 +20,8 @@
   "etusivu.virheellisetArvioijahakemukset": "Virheelliset arvioijahakemukset",
   "etusivu.tarkistettavatArvioijahakemukset": "Tarkistettavat arvioijahakemukset",
   "etusivu.viimeisinSaapunutSuoritus": "Viimeisin saapunut suoritus",
+  "etusivu.ykiArvioijat": "Yleinen kielitutkinto: arvioijat",
+  "etusivu.ykiSuoritukset": "Yleinen kielitutkinto: suoritukset",
   "filter.aikarajausPrefix": "Aikarajaus",
   "filter.ei": "Ei",
   "filter.henkilotiedotPiilotettu": "Henkilötiedot piilotettu",

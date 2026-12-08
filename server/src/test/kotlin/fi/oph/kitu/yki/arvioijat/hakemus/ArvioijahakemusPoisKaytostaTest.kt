@@ -65,7 +65,7 @@ class ArvioijahakemusPoisKaytostaTest(
     fun `etusivulla ei ole hakemusvirheita kun tuonti ei ole kaytossa`() {
         val html =
             mockMvc
-                .perform(get("/dashboard/yki").session(session()))
+                .perform(get("/dashboard/yki-arvioijat").session(session()))
                 .andExpect(status().isOk)
                 .andReturn()
                 .response.contentAsString

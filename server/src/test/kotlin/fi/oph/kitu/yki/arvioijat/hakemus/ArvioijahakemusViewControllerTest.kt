@@ -184,7 +184,7 @@ class ArvioijahakemusViewControllerTest(
     fun `tarkistettavista ilmoitetaan etusivulla`() {
         tarkistettavaRepository.tallenna(tarkistettava("h1"), OffsetDateTime.now())
 
-        val etusivu = sivu("/dashboard/yki")
+        val etusivu = sivu("/dashboard/yki-arvioijat")
 
         assertContains(etusivu, "Tarkistettavat arvioijahakemukset")
         assertContains(etusivu, "/yki/arvioijat/hakemukset")
@@ -239,7 +239,7 @@ class ArvioijahakemusViewControllerTest(
 
         assertContains(sivu("/yki/arvioijat/hakemukset"), "/yki/arvioijat/hakemukset/virheet")
 
-        val etusivu = sivu("/dashboard/yki")
+        val etusivu = sivu("/dashboard/yki-arvioijat")
         assertContains(etusivu, "Virheelliset arvioijahakemukset")
         assertContains(etusivu, "/yki/arvioijat/hakemukset/virheet")
     }

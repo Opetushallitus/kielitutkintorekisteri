@@ -42,14 +42,17 @@ class DashboardServiceTest(
 
     @Test
     fun `tyhjasta kannasta saadaan nollat ja null aikaleimat`() {
-        val yki = dashboardService.getYkiStats()
-        assertEquals(0L, yki.suoritusCount)
-        assertEquals(0L, yki.arvioijaCount)
-        assertEquals(0L, yki.tarkistusarvioinnitOdottamassaCount)
-        assertEquals(null, yki.latestReceivedAt)
-        assertEquals(0L, yki.koskiErrorCount)
-        assertEquals(null, yki.arvioijahakemusVirheCount, "hakemusten tuonti ei ole kaytossa")
-        assertEquals(null, yki.arvioijahakemusTarkistettavaCount, "hakemusten tuonti ei ole kaytossa")
+        val ykiSuoritukset = dashboardService.getYkiSuoritusStats()
+        assertEquals(0L, ykiSuoritukset.suoritusCount)
+        assertEquals(0L, ykiSuoritukset.tarkistusarvioinnitOdottamassaCount)
+        assertEquals(null, ykiSuoritukset.latestReceivedAt)
+        assertEquals(0L, ykiSuoritukset.koskiErrorCount)
+
+        val ykiArvioijat = dashboardService.getYkiArvioijaStats()
+        assertEquals(0L, ykiArvioijat.arvioijaCount)
+        assertEquals(0L, ykiArvioijat.arvioijaSolkiErrorCount)
+        assertEquals(null, ykiArvioijat.arvioijahakemusVirheCount, "hakemusten tuonti ei ole kaytossa")
+        assertEquals(null, ykiArvioijat.arvioijahakemusTarkistettavaCount, "hakemusten tuonti ei ole kaytossa")
 
         val vkt = dashboardService.getVktStats()
         assertEquals(0L, vkt.suoritusCount)
@@ -68,7 +71,8 @@ class DashboardServiceTest(
 
     @Test
     fun `per-section accessor palauttaa saman instanssin TTL-ikkunan sisalla`() {
-        assertSame(dashboardService.getYkiStats(), dashboardService.getYkiStats())
+        assertSame(dashboardService.getYkiSuoritusStats(), dashboardService.getYkiSuoritusStats())
+        assertSame(dashboardService.getYkiArvioijaStats(), dashboardService.getYkiArvioijaStats())
         assertSame(dashboardService.getVktStats(), dashboardService.getVktStats())
         assertSame(dashboardService.getKotoStats(), dashboardService.getKotoStats())
         assertSame(dashboardService.getAdminStats(), dashboardService.getAdminStats())
@@ -76,10 +80,14 @@ class DashboardServiceTest(
 
     @Test
     fun `vain hidas sektio kuluttaa hidasta laskentaa ja muut sektiot palaavat erikseen`() {
-        val ykiBefore = dashboardService.getYkiStats()
+        val ykiBefore = dashboardService.getYkiSuoritusStats()
         clearVktCache()
 
-        assertSame(ykiBefore, dashboardService.getYkiStats(), "YKI-cache ei tyhjentynyt VKT-tyhjennyksen mukana")
+        assertSame(
+            ykiBefore,
+            dashboardService.getYkiSuoritusStats(),
+            "YKI-cache ei tyhjentynyt VKT-tyhjennyksen mukana",
+        )
     }
 
     @Test
@@ -97,7 +105,7 @@ class DashboardServiceTest(
             )
         ykiSuoritusRepository.save(ulkoinenSuoritus, false)
         clearAllCaches()
-        assertEquals(ulkoinenSaapumisaika, dashboardService.getYkiStats().latestReceivedAt)
+        assertEquals(ulkoinenSaapumisaika, dashboardService.getYkiSuoritusStats().latestReceivedAt)
 
         // Virkailija hyväksyy tarkistusarvioinnin: data class .copy() säilyttää receivedAt:n alkuperäisessä arvossa.
         val hyvaksyntaVersio =
@@ -111,7 +119,7 @@ class DashboardServiceTest(
 
         assertEquals(
             ulkoinenSaapumisaika,
-            dashboardService.getYkiStats().latestReceivedAt,
+            dashboardService.getYkiSuoritusStats().latestReceivedAt,
             "received_at ei saa edetä virkailijan tarkistusarvioinnin hyväksymisestä",
         )
     }
@@ -133,15 +141,16 @@ class DashboardServiceTest(
 
     @Test
     fun `cache tyhjennys saa seuraavan kutsun laskemaan tulokset uudelleen`() {
-        val first = dashboardService.getYkiStats()
+        val first = dashboardService.getYkiSuoritusStats()
         clearAllCaches()
-        val second = dashboardService.getYkiStats()
+        val second = dashboardService.getYkiSuoritusStats()
 
         assertEquals(first, second)
     }
 
     private fun clearAllCaches() {
-        clearCache("ykiCache")
+        clearCache("ykiSuoritusCache")
+        clearCache("ykiArvioijaCache")
         clearCache("vktCache")
         clearCache("kotoCache")
         clearCache("adminCache")
