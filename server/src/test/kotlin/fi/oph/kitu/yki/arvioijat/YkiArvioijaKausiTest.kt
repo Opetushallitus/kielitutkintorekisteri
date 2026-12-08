@@ -518,7 +518,7 @@ class YkiArvioijaKausiTest(
     fun `tietosivu varoittaa oppijanumerorekisterissa kuolleeksi merkitysta henkilosta`() {
         val menehtynyt = "1.2.246.562.24.99000000194"
         repository.tallenna(testiarvioija(menehtynyt))
-        val varoitus = "Henkilölle on kirjattu kuolinpäivä oppijanumerorekisterissä"
+        val varoitus = "Henkilö on passivoitu oppijanumerorekisterissä"
 
         fun tietosivu(oid: String) =
             mockMvc
@@ -528,6 +528,7 @@ class YkiArvioijaKausiTest(
                 .getContentAsString(Charsets.UTF_8)
 
         assertContains(tietosivu(menehtynyt), varoitus)
+        assertFalse(tietosivu(menehtynyt).contains("kuol", ignoreCase = true))
         assertFalse(tietosivu(petro).contains(varoitus))
     }
 

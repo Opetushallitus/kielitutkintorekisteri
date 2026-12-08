@@ -1,6 +1,6 @@
 # YKI-arvioijarekisteri
 
-_Päivitetty viimeksi 7.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 8.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                          |
 | ----------------------------------------------- |
@@ -387,12 +387,13 @@ toimenpiteen ja sen tekijän.
 ### Kuolleeksi merkitty arvioija
 
 Lisää arvioija oppijanumerolla `1.2.246.562.24.99000000194`. Tämä testihenkilö on merkitty
-oppijanumerorekisterin korvikkeessa kuolleeksi, ja tietosivu varoittaa siitä heti tallennuksen
-jälkeen.
+oppijanumerorekisterin korvikkeessa kuolleeksi, ja tietosivu varoittaa heti tallennuksen jälkeen,
+että henkilö on passivoitu oppijanumerorekisterissä.
 
 Käynnistä eräajojen hallinnasta "Tarkista YKI-arvioijien tila oppijanumerorekisterista".
 Paikallisesti ilmoituskanavaa ei ole, joten ilmoitus kirjataan palvelimen lokiin: siinä on linkki
-arvioijan tietosivulle ja syy, ei nimeä eikä oppijanumeroa.
+arvioijan tietosivulle, ei nimeä eikä oppijanumeroa. Sekä ilmoitus että varoitus puhuvat aina
+passivoinnista eivätkä mainitse kuolemaa.
 
 ### Kokeiltavaa itse
 

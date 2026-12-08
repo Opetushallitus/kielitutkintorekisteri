@@ -396,7 +396,6 @@
   "yki.arvioija.tallenna": "Tallenna arvioija",
   "yki.arvioija.tallennaMuutokset": "Tallenna muutokset",
   "yki.arvioija.tallennettu": "Arvioija tallennettiin rekisteriin.",
-  "yki.arvioija.onrKuollut": "Henkilölle on kirjattu kuolinpäivä oppijanumerorekisterissä. Tarkista, että arviointikaudet on passivoitu.",
   "yki.arvioija.onrPassivoitu": "Henkilö on passivoitu oppijanumerorekisterissä. Tarkista tilanne ja passivoi arviointikaudet tarvittaessa.",
   "yki.arvioija.turvakielto": "Henkilöllä on turvakielto. Käsittele yhteystietoja huolellisesti.",
   "yki.arvioija.turvakieltoEiTiedossa": "Turvakieltoa ei voitu tarkistaa oppijanumerorekisteristä. Käsittele yhteystietoja huolellisesti.",
