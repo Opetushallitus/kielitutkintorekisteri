@@ -354,6 +354,7 @@ Jokaisesta kielestä on oma arviointioikeutensa. Tietoryhmän tekninen nimi sano
 - **Miksi:** Suorittaja näkee arvioinnin etenemisen omalla sivullaan ilmoittautumisjärjestelmässä.
 - **Huomio:** Arvosanoja ei lähetetä, vain arvioinnin tila.
 - **Huomio:** Suorituksesta ei lähetetä mitään, jos sillä ei ole oppijanumeroa tai siihen liittyy vilppi.
+- **Huomio:** Pelkästä ilmoittautumisesta tai sen peruutuksesta ei lähetetä mitään.
 
 | Tieto | Pakollinen | Muoto ja sallitut arvot | Tekninen nimi |
 | --- | --- | --- | --- |
@@ -368,7 +369,7 @@ Jokaisesta suorituksesta on oma arviointitilansa. Tietoryhmän tekninen nimi san
 | Tieto | Pakollinen | Muoto ja sallitut arvot | Tekninen nimi |
 | --- | --- | --- | --- |
 | Suorituksen tunnistetiedot | kyllä | [tietoryhmä](#ilmoittautumisjarjestelma-arviointitila-tilat-suoritus) | `suoritus` |
-| Suorituksen arvioinnin tila | kyllä | `ILMOITTAUTUNUT`, `PERUTTU` (Ilmoittautuminen peruttu), `EI_SUORITUSTA` (Ei suoritusta), `ARVIOITAVA` (Suoritus arvioitavana), `ARVIOITU` (Arviointi valmis), `TARKISTUSARVIOITAVA` (Suoritus tarkistusarvioitavana), `TARKISTUSARVIOITU` (Tarkistusarviointi tehty), `TARKISTUSARVIOINTI_HYVAKSYTTY` (Tarkistusarviointi hyväksytty) | `tila` |
+| Suorituksen arvioinnin tila | kyllä | `EI_SUORITUSTA` (Ei suoritusta), `ARVIOITAVA` (Suoritus arvioitavana), `ARVIOITU` (Arviointi valmis), `TARKISTUSARVIOITAVA` (Suoritus tarkistusarvioitavana), `TARKISTUSARVIOITU` (Tarkistusarviointi tehty), `TARKISTUSARVIOINTI_HYVAKSYTTY` (Tarkistusarviointi hyväksytty) | `tila` |
 
 <a id="ilmoittautumisjarjestelma-arviointitila-tilat-suoritus"></a>
 

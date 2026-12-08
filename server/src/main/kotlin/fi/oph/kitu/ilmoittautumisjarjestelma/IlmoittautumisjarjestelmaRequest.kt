@@ -43,7 +43,7 @@ data class YkiArvioinninTila(
 ) {
     companion object {
         fun of(entity: YkiSuoritusEntity) =
-            if (entity.isVilppi()) {
+            if (entity.isVilppi() || entity.arviointitila.pelkkäIlmoittautuminen()) {
                 null
             } else {
                 YkiSuorituksenTunniste.of(entity)?.let {

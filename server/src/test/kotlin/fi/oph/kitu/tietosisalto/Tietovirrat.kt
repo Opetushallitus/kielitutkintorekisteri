@@ -9,6 +9,7 @@ import fi.oph.kitu.koski.KoskiRequest.Opiskeluoikeus.KielitutkintoSuoritus.Vahvi
 import fi.oph.kitu.koski.Osasuoritus
 import fi.oph.kitu.koski.VktKielitaito
 import fi.oph.kitu.koski.YkiOsasuoritus
+import fi.oph.kitu.yki.Arviointitila
 import fi.oph.kitu.yki.TutkinnonOsa
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.arvioijat.solki.SolkiArvioijaPoistoRequest
@@ -210,11 +211,13 @@ object Tietovirrat {
                     "tilat[].suoritus.tutkintokieli" to nykyisetKielet,
                     "tilat[].suoritus.osakokeet[]" to
                         Tarkennus.Arvot(listOf(TutkinnonOsa.PU, TutkinnonOsa.KI, TutkinnonOsa.TY, TutkinnonOsa.PY)),
+                    "tilat[].tila" to Tarkennus.Arvot(Arviointitila.entries - Arviointitila.ilmoittautumistilat),
                 ),
             huomiot =
                 listOf(
                     "Arvosanoja ei lähetetä, vain arvioinnin tila.",
                     "Suorituksesta ei lähetetä mitään, jos sillä ei ole oppijanumeroa tai siihen liittyy vilppi.",
+                    "Pelkästä ilmoittautumisesta tai sen peruutuksesta ei lähetetä mitään.",
                 ),
         )
 
