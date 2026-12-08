@@ -32,17 +32,37 @@ kitu.ataru.arvioijahakemus:
   kielet:
     "0":
       kieli: FIN
-      tasokysymys: aa5ef81b-181f-4d7a-9e55-4b54338b6903
-      tasot: { "0": [PT, KT], "1": [YT] }
+      tasokysymys: a9d6663d-c51a-4617-99eb-efdce2e84df0
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
     "3":
       kieli: SWE
-      tasokysymys: c5d174b5-9a2e-4ee7-8d4a-53afbac520f5
-      tasot: { "0": [PT, KT], "1": [YT] }
+      tasokysymys: cce4c95f-fb75-4b8c-a9e2-e1ba28fe5346
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
     "4":
       kieli: ENG
-      tasokysymys: 19cde2b6-66c8-4c2e-aaff-013114945cda
-      tasot: { "1": [PT, KT], "0": [YT] }
+      tasokysymys: 4afba75d-809a-492e-89bb-bd25bb5de9ff
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
     "5":
       kieli: FRA
-      tasokysymys: 9a7afc4c-d3b6-4755-90ab-d2b5507a8927
-      tasot: { "1": [PT, KT], "0": [YT] }
+      tasokysymys: 9adb4fd8-c8f4-4992-96b8-f0142f3c8c79
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "6":
+      kieli: SME
+      tasokysymys: f50886fc-f56e-4e99-83ce-f4eeb9542492
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "7":
+      kieli: SPA
+      tasokysymys: 140e2028-0094-4676-877e-67158baa644d
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "8":
+      kieli: ITA
+      tasokysymys: 0d8a3507-f13f-499a-8d5d-745e5222dc09
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "9":
+      kieli: DEU
+      tasokysymys: 93e2ef5d-0517-43a7-b0c1-ec2ed0c8c7d7
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "10":
+      kieli: RUS
+      tasokysymys: 0cf61fd6-2eca-4369-bb49-8676805f2bcb
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
