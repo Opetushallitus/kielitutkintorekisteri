@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="625" viewBox="0 0 1700 625">
+  <title>Infran yleiskuva</title>
+  <defs>
+    <style>
+    text { font-family: Helvetica, Arial, sans-serif; fill: #1f2937; }
+    .tausta { fill: #ffffff; }
+    .otsikko { font-size: 24px; font-weight: bold; }
+    .alaotsikko { font-size: 13px; fill: #4b5563; }
+    .kaista { fill: #f8fafc; stroke: #e2e8f0; stroke-width: 1; }
+    .kaistan-nimi { font-size: 12px; font-weight: bold; fill: #64748b; letter-spacing: 0.5px; }
+    .laatikko rect { stroke-width: 1.5; }
+    .nimi { font-size: 14px; font-weight: bold; }
+    .lisatieto { font-size: 11px; fill: #4b5563; }
+    .kitu rect { fill: #dbe7f5; stroke: #0b3c6e; stroke-width: 3; }
+    .kios rect { fill: #f7e4ef; stroke: #cc79a7; stroke-width: 2.5; }
+    .oph rect { fill: #eef7fd; stroke: #56b4e9; }
+    .ulkoinen rect { fill: #fdf1d6; stroke: #e69f00; }
+    .infra rect { fill: #e3f2e7; stroke: #117733; }
+    .toimija rect { fill: #f3f4f6; stroke: #6b7280; }
+    .ryhma { fill: #f5f9fd; stroke: #56b4e9; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .ryhman-nimi { font-size: 14px; font-weight: bold; fill: #0b3c6e; }
+    .nuoli path { fill: none; stroke: #1a1a1a; stroke-width: 1.6; }
+    .heti path { stroke: #0072b2; stroke-width: 2.2; }
+    .ajastettu path { stroke: #d55e00; stroke-width: 2.2; }
+    .pull path { stroke-dasharray: 7 4; }
+    .kayttaja path { stroke: #949494; stroke-width: 1.4; }
+    .nuolen-teksti rect { fill: #ffffff; fill-opacity: 0.92; }
+    .nuolen-teksti text { font-size: 11.5px; }
+    .ei-kaytossa { opacity: 0.5; }
+    .selite { font-size: 11.5px; }
+    </style>
+    <marker id="karki-heti" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 z" fill="#0072b2"/>
+    </marker>
+    <marker id="karki-ajastettu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 z" fill="#d55e00"/>
+    </marker>
+    <marker id="karki-push" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 z" fill="#1a1a1a"/>
+    </marker>
+    <marker id="karki-pull" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 z" fill="#1a1a1a"/>
+    </marker>
+    <marker id="karki-kayttaja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 z" fill="#949494"/>
+    </marker>
+  </defs>
+  <rect class="tausta" x="0" y="0" width="1700" height="625"/>
+  <g id="otsikko">
+    <text class="otsikko" x="24" y="34">Infran yleiskuva</text>
+    <text class="alaotsikko" x="24" y="54">Yhden ympäristön ajossa oleva infrastruktuuri · tilanne 8.12.2026</text>
+  </g>
+  <g id="selite">
+    <g class="laatikko kitu">
+      <rect x="660" y="14" width="22" height="14" rx="3"/>
+    </g>
+    <text class="selite" x="688" y="25">Kielitutkintorekisteri</text>
+    <g class="laatikko infra">
+      <rect x="842.825" y="14" width="22" height="14" rx="3"/>
+    </g>
+    <text class="selite" x="870.825" y="25">AWS</text>
+    <g class="laatikko oph">
+      <rect x="910.9375" y="14" width="22" height="14" rx="3"/>
+    </g>
+    <text class="selite" x="938.9375" y="25">Muu OPH-palvelu</text>
+    <g class="laatikko ulkoinen">
+      <rect x="1051.5" y="14" width="22" height="14" rx="3"/>
+    </g>
+    <text class="selite" x="1079.5" y="25">Ulkoinen palvelu</text>
+    <g class="laatikko toimija">
+      <rect x="1198.1" y="14" width="22" height="14" rx="7"/>
+    </g>
+    <text class="selite" x="1226.1" y="25">Käyttäjä</text>
+    <g class="nuoli push">
+      <path d="M 660,44 L 690,44" marker-end="url(#karki-push)"/>
+    </g>
+    <text class="selite" x="696" y="48">käyttäjän pyyntö</text>
+    <g class="nuoli heti">
+      <path d="M 810.6,44 L 840.6,44" marker-end="url(#karki-heti)"/>
+    </g>
+    <text class="selite" x="846.6" y="48">palvelun tekemä kutsu</text>
+    <g class="nuoli pull">
+      <path d="M 991.3875,44 L 1021.3875,44" marker-end="url(#karki-pull)"/>
+    </g>
+    <text class="selite" x="1027.3875" y="48">imagen haku</text>
+    <text class="selite" x="1111.8" y="48">nuoli = kutsun suunta</text>
+  </g>
+  <g id="kaista-kayttajat">
+    <rect class="kaista" x="20" y="70" width="170" height="525" rx="10"/>
+    <text class="kaistan-nimi" x="34" y="90">KÄYTTÄJÄT</text>
+  </g>
+  <g id="kaista-opintopolku">
+    <rect class="kaista" x="200" y="70" width="420" height="525" rx="10"/>
+    <text class="kaistan-nimi" x="214" y="90">OPINTOPOLKU: OPH:N YHTEINEN ALUSTA</text>
+  </g>
+  <g id="kaista-aws-tili">
+    <rect class="kaista" x="630" y="70" width="760" height="525" rx="10"/>
+    <text class="kaistan-nimi" x="644" y="90">KIELITUTKINTOREKISTERIN AWS-TILI: DEV, TEST TAI PROD</text>
+  </g>
+  <g id="kaista-kutsuttavat">
+    <rect class="kaista" x="1400" y="70" width="280" height="220" rx="10"/>
+    <text class="kaistan-nimi" x="1414" y="90">KUTSUTTAVAT PALVELUT</text>
+  </g>
+  <g id="kaista-util-tili">
+    <rect class="kaista" x="1400" y="300" width="280" height="120" rx="10"/>
+    <text class="kaistan-nimi" x="1414" y="320">UTIL-TILI</text>
+  </g>
+  <g id="kaista-koski-tili">
+    <rect class="kaista" x="1400" y="430" width="280" height="165" rx="10"/>
+    <text class="kaistan-nimi" x="1414" y="450">KOSKI-JÄRJESTELMÄN AWS-TILI</text>
+  </g>
+  <g id="vpc">
+    <rect class="ryhma" x="645" y="100" width="730" height="325" rx="12"/>
+    <text class="ryhman-nimi" x="659" y="122">VPC: 2 availability zonea untuvalla, 3 QA:lla ja tuotannossa</text>
+  </g>
+  <g id="public-subnetit">
+    <rect class="ryhma" x="660" y="135" width="700" height="110" rx="12"/>
+    <text class="ryhman-nimi" x="674" y="157">public subnetit</text>
+  </g>
+  <g id="private-subnetit">
+    <rect class="ryhma" x="660" y="285" width="700" height="125" rx="12"/>
+    <text class="ryhman-nimi" x="674" y="307">private subnetit</text>
+  </g>
+  <g id="aws-palvelut">
+    <rect class="ryhma" x="645" y="465" width="730" height="115" rx="12"/>
+    <text class="ryhman-nimi" x="659" y="487">Muut AWS-palvelut</text>
+  </g>
+  <g id="virkailija" class="laatikko toimija">
+    <rect x="32" y="172" width="146" height="65" rx="28"/>
+    <text class="nimi" x="105" y="201" text-anchor="middle">OPH-virkailija</text>
+    <text class="lisatieto" x="105" y="218" text-anchor="middle">selain</text>
+  </g>
+  <g id="opintopolku-lb" class="laatikko oph">
+    <rect x="215" y="172" width="180" height="65" rx="8"/>
+    <text class="nimi" x="305" y="201" text-anchor="middle">Load balancer</text>
+    <text class="lisatieto" x="305" y="218" text-anchor="middle">virkailija.&lt;zone&gt;</text>
+  </g>
+  <g id="nginx" class="laatikko oph">
+    <rect x="425" y="172" width="180" height="65" rx="8"/>
+    <text class="nimi" x="515" y="193.5" text-anchor="middle">nginx</text>
+    <text class="lisatieto" x="515" y="210.5" text-anchor="middle">polku /kielitutkinnot</text>
+    <text class="lisatieto" x="515" y="225.5" text-anchor="middle">ohjataan: kios.&lt;zone&gt;</text>
+  </g>
+  <g id="cas" class="laatikko oph">
+    <rect x="425" y="322" width="180" height="65" rx="8"/>
+    <text class="nimi" x="515" y="351" text-anchor="middle">CAS</text>
+    <text class="lisatieto" x="515" y="368" text-anchor="middle">kirjautuminen</text>
+  </g>
+  <g id="load-balancer" class="laatikko infra">
+    <rect x="675" y="172" width="210" height="65" rx="8"/>
+    <text class="nimi" x="780" y="193.5" text-anchor="middle">Load balancer</text>
+    <text class="lisatieto" x="780" y="210.5" text-anchor="middle">kios.&lt;zone&gt;</text>
+    <text class="lisatieto" x="780" y="225.5" text-anchor="middle">HTTPS, certificate ACM:stä</text>
+  </g>
+  <g id="nat" class="laatikko infra">
+    <rect x="1135" y="172" width="210" height="65" rx="8"/>
+    <text class="nimi" x="1240" y="193.5" text-anchor="middle">NAT gateway</text>
+    <text class="lisatieto" x="1240" y="210.5" text-anchor="middle">untuvalla ja QA:lla 1,</text>
+    <text class="lisatieto" x="1240" y="225.5" text-anchor="middle">tuotannossa 3</text>
+  </g>
+  <g id="aurora" class="laatikko infra">
+    <rect x="675" y="322" width="210" height="75" rx="8"/>
+    <text class="nimi" x="780" y="348.5" text-anchor="middle">Aurora PostgreSQL</text>
+    <text class="lisatieto" x="780" y="365.5" text-anchor="middle">16.4, Serverless v2</text>
+    <text class="lisatieto" x="780" y="380.5" text-anchor="middle">tuotannossa writer ja reader</text>
+  </g>
+  <g id="sovellus" class="laatikko kitu">
+    <rect x="1085" y="322" width="260" height="75" rx="8"/>
+    <text class="nimi" x="1215" y="348.5" text-anchor="middle">Kielitutkintorekisteri</text>
+    <text class="lisatieto" x="1215" y="365.5" text-anchor="middle">ECS Fargate -task: sovellus</text>
+    <text class="lisatieto" x="1215" y="380.5" text-anchor="middle">ja OpenTelemetry-kerääjä</text>
+  </g>
+  <g id="secrets-manager" class="laatikko infra">
+    <rect x="660" y="500" width="135" height="65" rx="8"/>
+    <text class="nimi" x="727.5" y="529" text-anchor="middle">Secrets Manager</text>
+    <text class="lisatieto" x="727.5" y="546" text-anchor="middle">salaisuudet</text>
+  </g>
+  <g id="s3" class="laatikko infra">
+    <rect x="807" y="500" width="125" height="65" rx="8"/>
+    <text class="nimi" x="869.5" y="529" text-anchor="middle">S3</text>
+    <text class="lisatieto" x="869.5" y="546" text-anchor="middle">tehtäväpankki</text>
+  </g>
+  <g id="sns" class="laatikko infra">
+    <rect x="944" y="500" width="135" height="65" rx="8"/>
+    <text class="nimi" x="1011.5" y="529" text-anchor="middle">SNS ja Chatbot</text>
+    <text class="lisatieto" x="1011.5" y="546" text-anchor="middle">ilmoitukset Slackiin</text>
+  </g>
+  <g id="cloudwatch" class="laatikko infra">
+    <rect x="1091" y="500" width="135" height="65" rx="8"/>
+    <text class="nimi" x="1158.5" y="529" text-anchor="middle">CloudWatch</text>
+    <text class="lisatieto" x="1158.5" y="546" text-anchor="middle">lokit ja X-Ray</text>
+  </g>
+  <g id="audit-lambda" class="laatikko infra">
+    <rect x="1260" y="500" width="100" height="65" rx="8"/>
+    <text class="nimi" x="1310" y="529" text-anchor="middle">Lambda</text>
+    <text class="lisatieto" x="1310" y="546" text-anchor="middle">auditloki</text>
+  </g>
+  <g id="opintopolun-palvelut" class="laatikko oph">
+    <rect x="1415" y="100" width="250" height="98" rx="8"/>
+    <text class="nimi" x="1540" y="130.5" text-anchor="middle">Opintopolun palvelut</text>
+    <text class="lisatieto" x="1540" y="147.5" text-anchor="middle">Oppijanumerorekisteri, KOSKI, koodisto,</text>
+    <text class="lisatieto" x="1540" y="162.5" text-anchor="middle">organisaatiopalvelu, Otuva, CAS,</text>
+    <text class="lisatieto" x="1540" y="177.5" text-anchor="middle">Hakemuspalvelu, KIOS</text>
+  </g>
+  <g id="solki-koealusta" class="laatikko ulkoinen">
+    <rect x="1415" y="210" width="250" height="65" rx="8"/>
+    <text class="nimi" x="1540" y="239" text-anchor="middle">Solki ja Koealusta</text>
+    <text class="lisatieto" x="1540" y="256" text-anchor="middle">Jyväskylän yliopisto, Mediamaisteri</text>
+  </g>
+  <g id="ecr" class="laatikko infra">
+    <rect x="1415" y="335" width="250" height="60" rx="8"/>
+    <text class="nimi" x="1540" y="361.5" text-anchor="middle">ECR repository kitu</text>
+    <text class="lisatieto" x="1540" y="378.5" text-anchor="middle">sovelluksen image</text>
+  </g>
+  <g id="koski-sqs" class="laatikko oph">
+    <rect x="1415" y="500" width="250" height="65" rx="8"/>
+    <text class="nimi" x="1540" y="529" text-anchor="middle">SQS-jono</text>
+    <text class="lisatieto" x="1540" y="546" text-anchor="middle">Oma Opintopolun auditloki</text>
+  </g>
+  <g id="virkailija-opintopolku-lb" class="nuoli push">
+    <path d="M 178,204 L 215,204" marker-end="url(#karki-push)"/>
+  </g>
+  <g id="opintopolku-lb-nginx" class="nuoli push">
+    <path d="M 395,204 L 425,204" marker-end="url(#karki-push)"/>
+  </g>
+  <g id="nginx-cas" class="nuoli push">
+    <path d="M 515,237 L 515,322" marker-end="url(#karki-push)"/>
+    <g class="nuolen-teksti">
+      <rect x="520" y="270" width="70" height="20" rx="3"/>
+      <text x="525" y="284" text-anchor="start">
+        <tspan x="525" y="284">polku /cas</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="nginx-load-balancer" class="nuoli push">
+    <path d="M 605,204 L 675,204" marker-end="url(#karki-push)"/>
+    <g class="nuolen-teksti">
+      <rect x="620" y="184" width="40" height="20" rx="3"/>
+      <text x="640" y="198" text-anchor="middle">
+        <tspan x="640" y="198">HTTPS</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="load-balancer-sovellus" class="nuoli push">
+    <path d="M 780,237 L 780,266 L 1150,266 L 1150,322" marker-end="url(#karki-push)"/>
+    <g class="nuolen-teksti">
+      <rect x="909" y="246" width="113" height="20" rx="3"/>
+      <text x="965" y="260" text-anchor="middle">
+        <tspan x="965" y="260">HTTP, portti 8080</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="sovellus-aurora" class="nuoli heti">
+    <path d="M 1085,360 L 885,360" marker-end="url(#karki-heti)"/>
+    <g class="nuolen-teksti">
+      <rect x="911" y="340" width="149" height="20" rx="3"/>
+      <text x="985" y="354" text-anchor="middle">
+        <tspan x="985" y="354">PostgreSQL, portti 5432</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="sovellus-nat" class="nuoli heti">
+    <path d="M 1280,322 L 1280,237" marker-end="url(#karki-heti)"/>
+    <g class="nuolen-teksti">
+      <rect x="1176" y="256" width="101" height="20" rx="3"/>
+      <text x="1272" y="270" text-anchor="end">
+        <tspan x="1272" y="270">lähtevät kutsut</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="nat-opintopolun-palvelut" class="nuoli heti">
+    <path d="M 1345,188 L 1415,188" marker-end="url(#karki-heti)"/>
+  </g>
+  <g id="nat-solki-koealusta" class="nuoli heti">
+    <path d="M 1345,222 L 1415,222" marker-end="url(#karki-heti)"/>
+  </g>
+  <g id="sovellus-aws-palvelut" class="nuoli heti">
+    <path d="M 1215,397 L 1215,465" marker-end="url(#karki-heti)"/>
+    <g class="nuolen-teksti">
+      <rect x="946" y="435" width="264" height="20" rx="3"/>
+      <text x="1205" y="449" text-anchor="end">
+        <tspan x="1205" y="449">salaisuudet, tiedostot, ilmoitukset, lokit</tspan>
+      </text>
+    </g>
+  </g>
+  <g id="cloudwatch-audit-lambda" class="nuoli heti">
+    <path d="M 1226,532 L 1260,532" marker-end="url(#karki-heti)"/>
+  </g>
+  <g id="audit-lambda-koski-sqs" class="nuoli heti">
+    <path d="M 1360,532 L 1415,532" marker-end="url(#karki-heti)"/>
+  </g>
+  <g id="sovellus-ecr" class="nuoli pull">
+    <path d="M 1345,365 L 1415,365" marker-end="url(#karki-pull)"/>
+  </g>
+  <text id="zone-selite" class="selite" x="24" y="614">&lt;zone&gt; = untuvaopintopolku.fi (untuva), testiopintopolku.fi (QA) tai opintopolku.fi (tuotanto)</text>
+</svg>

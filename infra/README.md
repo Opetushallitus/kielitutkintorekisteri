@@ -17,6 +17,53 @@ When you change anything in this directory, keep this file accurate — see CLAU
 The `us-east-1` footprint per env is small: Route53 health checks (must be global) and
 a slim `AlarmsStack` that fronts them. Everything else is in `eu-west-1`.
 
+## Architecture overview
+
+One environment at runtime. The labels are in Finnish because the same diagram is
+used in the onboarding tutorial (`docs/perehdytys/infra-ja-cicd.md`).
+
+[![Infran yleiskuva — yhden ympäristön ajossa oleva infrastruktuuri](../docs/technical/kaaviot/infra-yleiskuva.svg)](https://raw.githubusercontent.com/Opetushallitus/kielitutkintorekisteri/refs/heads/main/docs/technical/kaaviot/infra-yleiskuva.svg)
+
+The diagram is generated: edit `.claude/skills/integraatiokaaviot/kaaviot.py`
+(function `infra_yleiskuva`), not the SVG.
+
+### Request path
+
+Users never address the service's own domain. The public URL is
+`https://virkailija.<zone>/kielitutkinnot`, which belongs to Opintopolku's shared
+nginx ([Opetushallitus/nginx](https://github.com/Opetushallitus/nginx)), not to
+this CDK app:
+
+| Env    | Public URL                                               | nginx proxies to                    |
+| ------ | -------------------------------------------------------- | ----------------------------------- |
+| `Dev`  | `https://virkailija.untuvaopintopolku.fi/kielitutkinnot` | `https://kios.untuvaopintopolku.fi` |
+| `Test` | `https://virkailija.testiopintopolku.fi/kielitutkinnot`  | `https://kios.testiopintopolku.fi`  |
+| `Prod` | `https://virkailija.opintopolku.fi/kielitutkinnot`       | `https://kios.opintopolku.fi`       |
+
+1. The browser calls `virkailija.<zone>`. Opintopolku's load balancer hands the
+   request to nginx.
+2. nginx matches `location /kielitutkinnot`
+   (`templates/includes/locations_virkailija.conf.template` in the nginx repo) and
+   proxies to `https://kios.<zone>`. The path is passed on unchanged, which is why
+   the server runs with `server.servlet.context-path=/kielitutkinnot`, and the
+   `Host` header stays `virkailija.<zone>`. CAS (`/cas`) is served by the same
+   nginx on the same host.
+3. `kios.<zone>` is this app's Route53 zone apex (`domainName` in
+   `lib/accounts.ts`), an alias to the internet-facing ALB in the public subnets.
+   The ALB terminates TLS with the ACM certificate.
+4. The ALB forwards to the Fargate task on port 8080 in the private subnets.
+
+Things that follow from this:
+
+- A change to the route (a new path prefix, a timeout, a body-size limit, an
+  access restriction) is a change to the nginx repo, and it takes effect only
+  when that image is rebuilt and deployed by its owners. Nothing in `infra/`
+  controls it.
+- `kios` in the domain and in the database name refers to this service, not to
+  the separate KIOS registration system.
+- Outbound calls (Opintopolku services including CAS ticket validation, Solki,
+  Koealusta) leave through the NAT gateway.
+
 ## Project layout
 
 ```
@@ -111,8 +158,9 @@ order (because of dependencies):
    (the tehtäväpankki bucket, ECR image layers) bypasses the NAT gateway and its
    $0.048/GB processing charge. A bucket policy that matches on `aws:SourceIp`
    would not see the NAT IP for that traffic.
-7. **`Connections`** — three empty SGs (`serviceSG`, `loadBalancerSG`,
-   `databaseSG`). Rules are added in `createRules()` at the very end of the
+7. **`Connections`** — two empty SGs (`serviceSG`, `loadBalancerSG`) and a
+   `databaseSG` slot that the stage fills with the Aurora cluster's own security
+   group. Rules are added in `createRules()` at the very end of the
    stage, after the DB is created and `databaseSG` is populated. This deferred
    wiring avoids a circular dependency between stacks.
 8. **`Database`** — Aurora Postgres ServerlessV2. Always one writer; prod

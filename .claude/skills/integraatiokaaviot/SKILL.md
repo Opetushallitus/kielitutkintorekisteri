@@ -48,7 +48,19 @@ Slack (log → log group → metric filter → alarm → SNS topic → Chatbot) 
 on the etusivu instead. It is dated by `OPERATIONS_PAIVAYS` and has its own arrow list. Re-verify
 it against `infra/lib/log-groups-stack.ts`, `alarms-stack.ts` and `slack-notifier.yml`.
 
-All eleven are **generated** by `kaaviot.py` in this skill directory. The script is the source of
+`infra-yleiskuva.svg` is the runtime infrastructure of one environment: virkailija → Opintopolku's
+load balancer and nginx → this app's load balancer at `kios.<zone>` → Fargate task → Aurora, plus
+the NAT gateway, the other AWS services, the Util account's ECR and KOSKI's SQS queue. It is
+embedded in `infra/README.md`, `docs/perehdytys/infra-ja-cicd.md` and
+`docs/technical/arkkitehtuuri.md`, is dated by `INFRA_PAIVAYS`, is 1700 wide and has its own arrow
+list, where an arrow is the direction of the call. Re-verify it against `infra/lib/accounts.ts`,
+`network-stack.ts`, `service-stack.ts`, `db-stack.ts` and
+`koski-audit-logs-integration-stack.ts`, and the nginx route against
+`templates/includes/locations_virkailija.conf.template` in `Opetushallitus/nginx` (`master`;
+`gh api repos/Opetushallitus/nginx/contents/<path>`). Whether CloudFront sits in front of
+`virkailija.<zone>` is not verified, so it is not drawn.
+
+All twelve are **generated** by `kaaviot.py` in this skill directory. The script is the source of
 truth for layout; every coordinate is set by hand in it (no auto-layout).
 
 ## Workflow

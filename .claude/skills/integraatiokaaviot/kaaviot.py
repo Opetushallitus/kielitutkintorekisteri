@@ -1409,12 +1409,122 @@ def operations_signaalit():
     return s
 
 
+INFRA_PAIVAYS = "8.12.2026"
+
+
+def infra_yleiskuva():
+    s = Svg(
+        625,
+        "Infran yleiskuva",
+        f"Yhden ympäristön ajossa oleva infrastruktuuri · tilanne {INFRA_PAIVAYS}",
+        width=1700,
+    )
+    s.legend(
+        [
+            ("kitu", "Kielitutkintorekisteri"),
+            ("infra", "AWS"),
+            ("oph", "Muu OPH-palvelu"),
+            ("ulkoinen", "Ulkoinen palvelu"),
+            ("toimija", "Käyttäjä"),
+        ],
+        nuolet=(("push", "käyttäjän pyyntö"), ("heti", "palvelun tekemä kutsu"), ("pull", "imagen haku")),
+        loppu="nuoli = kutsun suunta",
+    )
+    s.lane("kayttajat", 20, 70, 170, 525, "Käyttäjät")
+    s.lane("opintopolku", 200, 70, 420, 525, "Opintopolku: OPH:n yhteinen alusta")
+    s.lane("aws-tili", 630, 70, 760, 525, "Kielitutkintorekisterin AWS-tili: Dev, Test tai Prod")
+    s.lane("kutsuttavat", 1400, 70, 280, 220, "Kutsuttavat palvelut")
+    s.lane("util-tili", 1400, 300, 280, 120, "Util-tili")
+    s.lane("koski-tili", 1400, 430, 280, 165, "KOSKI-järjestelmän AWS-tili")
+
+    s.group("vpc", 645, 100, 730, 325, "VPC: 2 availability zonea untuvalla, 3 QA:lla ja tuotannossa")
+    s.group("public-subnetit", 660, 135, 700, 110, "public subnetit")
+    s.group("private-subnetit", 660, 285, 700, 125, "private subnetit")
+    s.group("aws-palvelut", 645, 465, 730, 115, "Muut AWS-palvelut")
+
+    s.box("virkailija", "toimija", 32, 172, 146, 65, "OPH-virkailija", ["selain"])
+    s.box("opintopolku-lb", "oph", 215, 172, 180, 65, "Load balancer", ["virkailija.<zone>"])
+    s.box("nginx", "oph", 425, 172, 180, 65, "nginx", ["polku /kielitutkinnot", "ohjataan: kios.<zone>"])
+    s.box("cas", "oph", 425, 322, 180, 65, "CAS", ["kirjautuminen"])
+
+    s.box("load-balancer", "infra", 675, 172, 210, 65, "Load balancer", ["kios.<zone>", "HTTPS, certificate ACM:stä"])
+    s.box("nat", "infra", 1135, 172, 210, 65, "NAT gateway", ["untuvalla ja QA:lla 1,", "tuotannossa 3"])
+    s.box("aurora", "infra", 675, 322, 210, 75, "Aurora PostgreSQL", ["16.4, Serverless v2", "tuotannossa writer ja reader"])
+    s.box(
+        "sovellus",
+        "kitu",
+        1085,
+        322,
+        260,
+        75,
+        "Kielitutkintorekisteri",
+        ["ECS Fargate -task: sovellus", "ja OpenTelemetry-kerääjä"],
+    )
+
+    s.box("secrets-manager", "infra", 660, 500, 135, 65, "Secrets Manager", ["salaisuudet"])
+    s.box("s3", "infra", 807, 500, 125, 65, "S3", ["tehtäväpankki"])
+    s.box("sns", "infra", 944, 500, 135, 65, "SNS ja Chatbot", ["ilmoitukset Slackiin"])
+    s.box("cloudwatch", "infra", 1091, 500, 135, 65, "CloudWatch", ["lokit ja X-Ray"])
+    s.box("audit-lambda", "infra", 1260, 500, 100, 65, "Lambda", ["auditloki"])
+
+    s.box(
+        "opintopolun-palvelut",
+        "oph",
+        1415,
+        100,
+        250,
+        98,
+        "Opintopolun palvelut",
+        ["Oppijanumerorekisteri, KOSKI, koodisto,", "organisaatiopalvelu, Otuva, CAS,", "Hakemuspalvelu, KIOS"],
+    )
+    s.box("solki-koealusta", "ulkoinen", 1415, 210, 250, 65, "Solki ja Koealusta", ["Jyväskylän yliopisto, Mediamaisteri"])
+    s.box("ecr", "infra", 1415, 335, 250, 60, "ECR repository kitu", ["sovelluksen image"])
+    s.box("koski-sqs", "oph", 1415, 500, 250, 65, "SQS-jono", ["Oma Opintopolun auditloki"])
+
+    s.arrow("virkailija-opintopolku-lb", [(178, 204), (215, 204)], None, 0, 0, kind="push")
+    s.arrow("opintopolku-lb-nginx", [(395, 204), (425, 204)], None, 0, 0, kind="push")
+    s.arrow("nginx-cas", [(515, 237), (515, 322)], ["polku /cas"], 525, 284, anchor="start", kind="push")
+    s.arrow("nginx-load-balancer", [(605, 204), (675, 204)], ["HTTPS"], 640, 198, kind="push")
+    s.arrow(
+        "load-balancer-sovellus",
+        [(780, 237), (780, 266), (1150, 266), (1150, 322)],
+        ["HTTP, portti 8080"],
+        965,
+        260,
+        kind="push",
+    )
+    s.arrow("sovellus-aurora", [(1085, 360), (885, 360)], ["PostgreSQL, portti 5432"], 985, 354, kind="heti")
+    s.arrow("sovellus-nat", [(1280, 322), (1280, 237)], ["lähtevät kutsut"], 1272, 270, anchor="end", kind="heti")
+    s.arrow("nat-opintopolun-palvelut", [(1345, 188), (1415, 188)], None, 0, 0, kind="heti")
+    s.arrow("nat-solki-koealusta", [(1345, 222), (1415, 222)], None, 0, 0, kind="heti")
+    s.arrow(
+        "sovellus-aws-palvelut",
+        [(1215, 397), (1215, 465)],
+        ["salaisuudet, tiedostot, ilmoitukset, lokit"],
+        1205,
+        449,
+        anchor="end",
+        kind="heti",
+    )
+    s.arrow("cloudwatch-audit-lambda", [(1226, 532), (1260, 532)], None, 0, 0, kind="heti")
+    s.arrow("audit-lambda-koski-sqs", [(1360, 532), (1415, 532)], None, 0, 0, kind="heti")
+    s.arrow("sovellus-ecr", [(1345, 365), (1415, 365)], None, 0, 0, kind="pull")
+
+    s.add(
+        '<text id="zone-selite" class="selite" x="24" y="614">'
+        + escape("<zone> = untuvaopintopolku.fi (untuva), testiopintopolku.fi (QA) tai opintopolku.fi (tuotanto)")
+        + "</text>"
+    )
+    return s
+
+
 if __name__ == "__main__":
     outdir = sys.argv[1]
     for name, fn in (
         ("yki-suoritukset", yki_suoritukset),
         ("yki-arviointitilat", yki_arviointitilat),
         ("operations-signaalit", operations_signaalit),
+        ("infra-yleiskuva", infra_yleiskuva),
         ("yki-arvioijat", yki_arvioijat),
         ("yki-arvioijahakemus-prosessi", yki_arvioijahakemus_prosessi),
         ("yki-arvioijan-jatkohakemus-prosessi", yki_arvioijan_jatkohakemus_prosessi),
