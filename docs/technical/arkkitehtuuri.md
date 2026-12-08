@@ -95,3 +95,8 @@ selainpuolen JavaScriptille ole käännösvaihetta.
 `main`-haaran päivitykset deployataan automaattisesti: testit ja lint rinnakkain → Docker-image
 Util-tilin ECR:ään → `deploy_util` → `deploy_dev` → `deploy_test` → `deploy_prod` → `build_docs`.
 Putki, AWS-tilit ja hälytykset: [Ylläpito ja havainnointi](./yllapito.md).
+
+Ajossa oleva ympäristö: virkailijan pyyntö kulkee Opintopolun nginxin kautta Kielitutkintorekisterin
+load balancerille.
+
+[![Infran yleiskuva — yhden ympäristön ajossa oleva infrastruktuuri](./kaaviot/infra-yleiskuva.svg)](https://raw.githubusercontent.com/Opetushallitus/kielitutkintorekisteri/refs/heads/main/docs/technical/kaaviot/infra-yleiskuva.svg)

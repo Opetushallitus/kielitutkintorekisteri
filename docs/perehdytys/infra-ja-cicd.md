@@ -1,6 +1,6 @@
 # Infra ja CI/CD
 
-_Päivitetty viimeksi 1.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 8.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                 |
 | ---------------------- |
@@ -23,6 +23,24 @@ hakemiston `infra/` AWS CDK -appista. Neljäs tili, Util, säilyttää sovelluks
 Main-haaraan päätynyt muutos kulkee GitHub Actionsin putkessa (`.github/workflows/build.yml`) ilman
 käsin tehtäviä vaiheita untuvalle, QA:lle ja tuotantoon. Sama putki vie sekä sovelluksen uuden
 version että infrastruktuurin muutokset.
+
+### Ajossa oleva ympäristö
+
+Kaavio näyttää yhden ympäristön. Kaikki kolme ovat samanlaisia, ja erot on merkitty laatikoihin.
+
+[![Infran yleiskuva — yhden ympäristön ajossa oleva infrastruktuuri](../technical/kaaviot/infra-yleiskuva.svg)](https://raw.githubusercontent.com/Opetushallitus/kielitutkintorekisteri/refs/heads/main/docs/technical/kaaviot/infra-yleiskuva.svg)
+
+Kolme asiaa, jotka kaaviosta kannattaa panna merkille:
+
+- **Kielitutkintorekisteri on Opintopolun nginxin takana.** Virkailijan selain kutsuu osoitetta
+  `virkailija.<zone>/kielitutkinnot`, joka kuuluu Opintopolun yhteiselle nginxille
+  ([Opetushallitus/nginx](https://github.com/Opetushallitus/nginx)). Nginx ohjaa polun
+  `/kielitutkinnot` Kielitutkintorekisterin omaan osoitteeseen `kios.<zone>`. Polun ohjaus ei ole
+  tämän repositorion koodissa.
+- **Vain load balancer on julkisessa verkossa.** Sovellus ja tietokanta ovat private subneteissä.
+  Sovellukseen pääsee vain load balancerin kautta ja tietokantaan vain sovelluksesta.
+- **Sovelluksen omat kutsut lähtevät NAT gatewayn kautta.** Näin kulkevat kutsut Opintopolun
+  palveluihin, Solkiin ja Koealustalle.
 
 ### Deployment-putki
 
@@ -179,14 +197,14 @@ Jokaisessa ympäristössä on samat 13 stackia. Stackin nimi tilillä on `<Stage
 
 ### Ajossa oleva palvelu
 
-| Osa        | Toteutus                                                                                                             |
-| ---------- | -------------------------------------------------------------------------------------------------------------------- |
-| Sovellus   | Yksi ECS Fargate -task, 2 vCPU:ta ja 4 Gt muistia. Taskissa on sovelluskontti ja OpenTelemetry-kerääjä sen rinnalla. |
-| Liikenne   | Julkinen load balancer, joka ohjaa HTTP:n HTTPS:ään. Certificate tulee ACM:stä.                                      |
-| Tietokanta | Aurora PostgreSQL 16.4, Serverless v2. Private subnetissä, ja vain servicen security group pääsee siihen.            |
-| Tiedostot  | S3-bucket `kitu-bucket-<ympäristö>` tehtäväpankille                                                                  |
-| Lokit      | CloudWatch Logs: `KituService` ja `KituServiceAudit`                                                                 |
-| Asetukset  | Ympäristömuuttujat task definitionissa: `SPRING_PROFILES_ACTIVE`, tietokannan osoite ja salaisuudet                  |
+| Osa        | Toteutus                                                                                                                                                              |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sovellus   | Yksi ECS Fargate -task, 2 vCPU:ta ja 4 Gt muistia. Taskissa on sovelluskontti ja OpenTelemetry-kerääjä sen rinnalla.                                                  |
+| Liikenne   | Opintopolun nginx ohjaa polun `/kielitutkinnot` osoitteeseen `kios.<zone>`. Siellä on julkinen load balancer, joka ohjaa HTTP:n HTTPS:ään. Certificate tulee ACM:stä. |
+| Tietokanta | Aurora PostgreSQL 16.4, Serverless v2. Private subnetissä, ja vain servicen security group pääsee siihen.                                                             |
+| Tiedostot  | S3-bucket `kitu-bucket-<ympäristö>` tehtäväpankille                                                                                                                   |
+| Lokit      | CloudWatch Logs: `KituService` ja `KituServiceAudit`                                                                                                                  |
+| Asetukset  | Ympäristömuuttujat task definitionissa: `SPRING_PROFILES_ACTIVE`, tietokannan osoite ja salaisuudet                                                                   |
 
 Ympäristöjen erot ovat tiedostossa `accounts.ts`:
 
@@ -434,6 +452,8 @@ Dokumentaatio:
   palautustesti
 - [Arkkitehtuuri](../technical/arkkitehtuuri.md): repositorion rakenne ja Spring-profiilit
 - `CLAUDE.md`, luku "Deployments": putken ehdot, merge queue ja Renovate perusteluineen
+- [Opetushallitus/nginx](https://github.com/Opetushallitus/nginx): Opintopolun nginx. Polun
+  `/kielitutkinnot` ohjaus on tiedostossa `templates/includes/locations_virkailija.conf.template`.
 
 Tiedostot, joista näkee toiminnan:
 
