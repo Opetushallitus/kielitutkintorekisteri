@@ -93,7 +93,13 @@ class KoulutettavienLahetysServiceTest(
         @Autowired timeService: TestTimeService,
     ) {
         ataru.hakemukset =
-            listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_0":"0","email":"hakemus@oph.fi"}"""))
+            listOf(
+                siirtoHakemus(
+                    "h1",
+                    PETRO_OID,
+                    """{"kielet_0":"0","tasot_0":"0","tasot_1":"1","email":"hakemus@oph.fi"}""",
+                ),
+            )
 
         assertEquals(Koulutettavayhteenveto(lahetetty = 1), laheta(timeService))
 
@@ -139,13 +145,13 @@ class KoulutettavienLahetysServiceTest(
     fun `muuttumatonta hakijaa ei laheteta uudelleen mutta muuttunut lahetetaan`(
         @Autowired timeService: TestTimeService,
     ) {
-        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_0":"0"}"""))
+        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_0":"0","tasot_1":"1"}"""))
         laheta(timeService)
 
         assertEquals(Koulutettavayhteenveto(eiMuutosta = 1), laheta(timeService, MYOHEMMIN))
         assertEquals(1, solki.lahetetyt.size)
 
-        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_1":"1"}"""))
+        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_2":"2"}"""))
 
         assertEquals(Koulutettavayhteenveto(lahetetty = 1), laheta(timeService, MYOHEMMIN))
         assertEquals(
@@ -232,7 +238,7 @@ class KoulutettavienLahetysServiceTest(
         @Autowired timeService: TestTimeService,
     ) {
         ataru.hakemukset =
-            listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_9":"9"}"""), siirtoHakemus("h2", OSOITTEETON_OID))
+            listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_11":"11"}"""), siirtoHakemus("h2", OSOITTEETON_OID))
 
         assertFailsWith<IllegalStateException> { laheta(timeService) }
 

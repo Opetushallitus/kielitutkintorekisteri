@@ -24,8 +24,10 @@ import kotlin.test.assertEquals
 
 class ArvioijahakemusLomakeTest {
     private val kielet = "a886d639-ef13-4442-9b0f-f0818c849450"
-    private val suomenTasot = "aa5ef81b-181f-4d7a-9e55-4b54338b6903"
-    private val englanninTasot = "19cde2b6-66c8-4c2e-aaff-013114945cda"
+    private val suomenTasot = "a9d6663d-c51a-4617-99eb-efdce2e84df0"
+    private val englanninTasot = "4afba75d-809a-492e-89bb-bd25bb5de9ff"
+
+    private val tasot = mapOf("0" to setOf(PT), "1" to setOf(KT), "2" to setOf(YT))
 
     private val lomake =
         ArvioijahakemusLomake(
@@ -33,14 +35,8 @@ class ArvioijahakemusLomakeTest {
             kielikysymys = kielet,
             kielet =
                 mapOf(
-                    "0" to
-                        Kielivaihtoehto(Tutkintokieli.FIN, suomenTasot, mapOf("0" to setOf(PT, KT), "1" to setOf(YT))),
-                    "4" to
-                        Kielivaihtoehto(
-                            Tutkintokieli.ENG,
-                            englanninTasot,
-                            mapOf("1" to setOf(PT, KT), "0" to setOf(YT)),
-                        ),
+                    "0" to Kielivaihtoehto(Tutkintokieli.FIN, suomenTasot, tasot),
+                    "4" to Kielivaihtoehto(Tutkintokieli.ENG, englanninTasot, tasot),
                 ),
         )
 
@@ -73,10 +69,11 @@ class ArvioijahakemusLomakeTest {
                 .kartoita(
                     hakemus(
                         "${kielet}_4" to "4",
-                        "${englanninTasot}_0" to "0",
+                        "${englanninTasot}_2" to "2",
                         "${kielet}_0" to "0",
                         "${suomenTasot}_0" to "0",
                         "${suomenTasot}_1" to "1",
+                        "${suomenTasot}_2" to "2",
                         "address" to "Katu 1",
                         "email" to "a@b.fi",
                         "phone" to "040 123 4567",
@@ -99,17 +96,17 @@ class ArvioijahakemusLomakeTest {
     @Test
     fun `asetuksista puuttuva kieli tai taso on virhe`() {
         assertEquals(
-            nonEmptyListOf(virhe(TUNTEMATON_VAIHTOEHTO, "${kielet}_7", "7")),
+            nonEmptyListOf(virhe(TUNTEMATON_VAIHTOEHTO, "${kielet}_11", "11")),
             lomake
-                .kartoita(hakemus("${kielet}_7" to "7", "${kielet}_0" to "0", "${suomenTasot}_0" to "0"))
+                .kartoita(hakemus("${kielet}_11" to "11", "${kielet}_0" to "0", "${suomenTasot}_0" to "0"))
                 .leftOrNull(),
         )
         assertEquals(
             nonEmptyListOf(
-                virhe(TUNTEMATON_VAIHTOEHTO, "${suomenTasot}_2", "2"),
+                virhe(TUNTEMATON_VAIHTOEHTO, "${suomenTasot}_3", "3"),
                 virhe(KIELELTA_PUUTTUU_TASO, suomenTasot),
             ),
-            lomake.kartoita(hakemus("${kielet}_0" to "0", "${suomenTasot}_2" to "2")).leftOrNull(),
+            lomake.kartoita(hakemus("${kielet}_0" to "0", "${suomenTasot}_3" to "3")).leftOrNull(),
         )
         assertEquals(
             nonEmptyListOf(
@@ -126,7 +123,7 @@ class ArvioijahakemusLomakeTest {
             lomake.kartoita(
                 hakemus(
                     "${kielet}_0" to "0",
-                    "${suomenTasot}_1" to "1",
+                    "${suomenTasot}_2" to "2",
                     "aed87e9e-7cbf-43d1-a96c-97697c06b43d" to "0",
                     "9d16eb91-ed15-4e26-84f0-41d0ff7cbcff_2" to "2",
                 ),
@@ -156,12 +153,12 @@ class ArvioijahakemusLomakeTest {
     fun `kaikki virheet kerataan yhteen`() {
         assertEquals(
             nonEmptyListOf(
-                virhe(TUNTEMATON_VAIHTOEHTO, "${kielet}_7", "7"),
+                virhe(TUNTEMATON_VAIHTOEHTO, "${kielet}_11", "11"),
                 virhe(KIELELTA_PUUTTUU_TASO, englanninTasot),
                 virhe(VAARA_TIETOTYYPPI, "email", listOf("a@b.fi", "c@d.fi")),
             ),
             lomake
-                .kartoita(hakemus("${kielet}_7" to "7", "${kielet}_4" to "4", "email" to listOf("a@b.fi", "c@d.fi")))
+                .kartoita(hakemus("${kielet}_11" to "11", "${kielet}_4" to "4", "email" to listOf("a@b.fi", "c@d.fi")))
                 .leftOrNull(),
         )
     }

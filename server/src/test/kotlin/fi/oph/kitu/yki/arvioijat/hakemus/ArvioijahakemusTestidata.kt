@@ -48,7 +48,11 @@ object ArvioijahakemusTestidata {
                         ArvioijahakemusLomake.Kielivaihtoehto(
                             Tutkintokieli.FIN,
                             "tasot",
-                            mapOf("0" to setOf(Tutkintotaso.PT, Tutkintotaso.KT), "1" to setOf(Tutkintotaso.YT)),
+                            mapOf(
+                                "0" to setOf(Tutkintotaso.PT),
+                                "1" to setOf(Tutkintotaso.KT),
+                                "2" to setOf(Tutkintotaso.YT),
+                            ),
                         ),
                 ),
         )
@@ -56,7 +60,7 @@ object ArvioijahakemusTestidata {
     fun siirtoHakemus(
         oid: String,
         personOid: String,
-        keyValues: String = """{"kielet_0":"0","tasot_0":"0"}""",
+        keyValues: String = """{"kielet_0":"0","tasot_0":"0","tasot_1":"1"}""",
     ) = SiirtoHakemus(
         hakemusOid = oid,
         personOid = personOid,

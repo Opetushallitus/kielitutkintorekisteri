@@ -382,8 +382,8 @@ sitä todisteena maksusta. Haku hakee tarkistettavalle hakemukselle laskujen til
 `GET /lomake-editori/api/maksut/list/{hakemus}` ja näyttää sen listalla ja tarkistuslomakkeella. Lomake varoittaa, jos
 maksua ei ole kirjattu, mutta ei estä vahvistusta. Reitti on Hakemuspalvelun virkailija-UI:n reitti, ei sovittu ulkoinen
 rajapinta. Sen vastauksessa on maksulinkin salaisuus ja maksajan nimet, joita kitu ei kartoita eikä tallenna.
-**Riippuvuus:** Hakemuspalvelussa ja maksut-palvelussa ei ole vielä YKI-tilausnumeron etuliitettä, joten YKI-lomakkeelle ei voi
-vielä kytkeä ASTU-maksua. Siihen asti jokainen hakemus näyttää "Ei laskua".
+QA:n lomakkeeseen ASTU-maksu kytkettiin 8.12.2026 (tilausnumeron etuliite `YKIAR`); sitä ennen jokainen hakemus näytti
+"Ei laskua".
 
 - **Lomakkeen kartoitus on ympäristökohtainen asetus** `kitu.ataru.arvioijahakemus.*`
   (`ArvioijahakemusLomake`) tiedostossa `server/src/main/resources/arvioijahakemuslomake.yml`,
@@ -399,13 +399,13 @@ vielä kytkeä ASTU-maksua. Siihen asti jokainen hakemus näyttää "Ei laskua".
         {
           kieli: FIN,
           tasokysymys: <suomen tasokysymyksen id>,
-          tasot: { "0": [PT, KT], "1": [YT] },
+          tasot: { "0": [PT], "1": [KT], "2": [YT] },
         }
   ```
 
   Avaimet ovat vaihtoehtojen arvoja. Tasot valitaan kielikohtaisesti: jokaisella kielivaihtoehdolla
-  on oma jatkokysymyksensä, ja yksi vaihtoehto voi antaa useita tasoja ("perus- ja keskitaso" =
-  PT + KT). Yhteystiedot (`kentat.*`) ovat oletuksena henkilötietomoduulin vakioavaimet `email`,
+  on oma jatkokysymyksensä, jossa perus-, keski- ja ylin taso ovat omia vaihtoehtojaan. Kartoitus
+  sallii myös vaihtoehdon, joka antaa useita tasoja (`"0": [PT, KT]`). Yhteystiedot (`kentat.*`) ovat oletuksena henkilötietomoduulin vakioavaimet `email`,
   `address`, `postal-code` ja `postal-office`. Puutteellinen kartoitus kaataa haun ennen Hakemuspalvelun
   kutsua, jottei jokainen hakemus päädy virheeksi, ja `ArvioijahakemusLomakeTest` sitoo
   tiedoston jokaisen dokumentin ja vaatii sen ehjäksi. Hyväksymisehdot ovat koodissa

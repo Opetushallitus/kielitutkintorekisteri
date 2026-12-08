@@ -6,8 +6,9 @@
     "keyValues": {
       "yki-arvioija-kielet_0": "0",
       "yki-arvioija-tasot-fin_0": "0",
-      "yki-arvioija-kielet_1": "1",
-      "yki-arvioija-tasot-swe_1": "1",
+      "yki-arvioija-tasot-fin_1": "1",
+      "yki-arvioija-kielet_3": "3",
+      "yki-arvioija-tasot-swe_2": "2",
       "email": "kivinen-testi@oph.fi"
     }
   },
@@ -16,8 +17,8 @@
     "personOid": "1.2.246.562.24.10691606777",
     "state": "active",
     "keyValues": {
-      "yki-arvioija-kielet_2": "2",
-      "yki-arvioija-tasot-eng_1": "1"
+      "yki-arvioija-kielet_4": "4",
+      "yki-arvioija-tasot-eng_2": "2"
     }
   },
   {
@@ -26,8 +27,8 @@
     "state": "active",
     "keyValues": {
       "yki-arvioija-kielet_0": "0",
-      "yki-arvioija-tasot-fin_2": "2",
-      "yki-arvioija-kielet_9": "9",
+      "yki-arvioija-tasot-fin_3": "3",
+      "yki-arvioija-kielet_11": "11",
       "email": ["virheellinen-1@oph.fi", "virheellinen-2@oph.fi"]
     }
   },
@@ -39,6 +40,7 @@
     "keyValues": {
       "yki-arvioija-kielet_0": "0",
       "yki-arvioija-tasot-fin_0": "0",
+      "yki-arvioija-tasot-fin_1": "1",
       "email": "koulutettava-testi@oph.fi"
     }
   }

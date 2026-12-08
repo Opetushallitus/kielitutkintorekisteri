@@ -2,7 +2,9 @@
 # application.propertiesista (spring.config.import). Jokaisessa ympäristössä on oma lomake, joten
 # kysymysten id:t ja vaihtoehtojen arvot ovat ympäristökohtaisia: ne saa lomakkeelta reitiltä
 # GET /lomake-editori/api/forms/latest/{lomakkeenAvain}. Kielten ja tasojen avaimet ovat
-# vaihtoehtojen arvoja; "perus- ja keskitaso" on yksi vaihtoehto, joka antaa tasot PT ja KT.
+# vaihtoehtojen arvoja. Yksi vaihtoehto voi antaa useita tasoja, mutta nykyisellä lomakkeella
+# jokainen taso on oma vaihtoehtonsa. e2e:n ja local-opintopolkun kartoitus noudattaa QA:n
+# lomakkeen rakennetta, jotta mock-fixtuuri (opintopolku-mocks/ataru) vastaa oikeaa lomaketta.
 # Ympäristö, jolla ei ole kartoitusta, kaatuu tuonnin alussa (ArvioijahakemusLomake.puutteet).
 
 ---
@@ -14,15 +16,39 @@ kitu.ataru.arvioijahakemus:
     "0":
       kieli: FIN
       tasokysymys: yki-arvioija-tasot-fin
-      tasot: { "0": [PT, KT], "1": [YT] }
-    "1":
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "3":
       kieli: SWE
       tasokysymys: yki-arvioija-tasot-swe
-      tasot: { "0": [PT, KT], "1": [YT] }
-    "2":
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "4":
       kieli: ENG
       tasokysymys: yki-arvioija-tasot-eng
-      tasot: { "0": [PT, KT], "1": [YT] }
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "5":
+      kieli: FRA
+      tasokysymys: yki-arvioija-tasot-fra
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "6":
+      kieli: SME
+      tasokysymys: yki-arvioija-tasot-sme
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "7":
+      kieli: SPA
+      tasokysymys: yki-arvioija-tasot-spa
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "8":
+      kieli: ITA
+      tasokysymys: yki-arvioija-tasot-ita
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "9":
+      kieli: DEU
+      tasokysymys: yki-arvioija-tasot-deu
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
+    "10":
+      kieli: RUS
+      tasokysymys: yki-arvioija-tasot-rus
+      tasot: { "0": [PT], "1": [KT], "2": [YT] }
 
 ---
 spring.config.activate.on-profile: qa

@@ -180,7 +180,7 @@ class ArvioijahakemusHakuServiceTest(
                 siirtoHakemus(
                     "h1",
                     PETRO_OID,
-                    """{"kielet_0":"0","tasot_0":"0","email":"hakemus@oph.fi","phone":"040 123 4567"}""",
+                    """{"kielet_0":"0","tasot_0":"0","tasot_1":"1","email":"hakemus@oph.fi","phone":"040 123 4567"}""",
                 ),
             )
 
@@ -264,7 +264,7 @@ class ArvioijahakemusHakuServiceTest(
         hae(timeService)
 
         ataru.hakemukset =
-            listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_1":"1","address":"Katu 9"}"""))
+            listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_2":"2","address":"Katu 9"}"""))
         assertEquals(Hakuyhteenveto(tarkistettavia = 1), hae(timeService, kello = MYOHEMMIN))
 
         assertEquals(listOf("h1"), ataru.siirtokutsut.last())
@@ -432,7 +432,7 @@ class ArvioijahakemusHakuServiceTest(
         @Autowired timeService: TestTimeService,
     ) {
         ataru.hakemukset =
-            listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_2":"2","email":["a@oph.fi","b@oph.fi"]}"""))
+            listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_3":"3","email":["a@oph.fi","b@oph.fi"]}"""))
 
         assertEquals(Hakuyhteenveto(virheellisia = 1), hae(timeService))
 
@@ -442,7 +442,7 @@ class ArvioijahakemusHakuServiceTest(
         assertEquals(PETRO_OID, virhe.henkiloOid)
         assertEquals(
             listOf(
-                ArvioijahakemuksenVirhe(TUNTEMATON_VAIHTOEHTO, "tasot_2", defaultObjectMapper.valueToTree("2")),
+                ArvioijahakemuksenVirhe(TUNTEMATON_VAIHTOEHTO, "tasot_3", defaultObjectMapper.valueToTree("3")),
                 ArvioijahakemuksenVirhe(KIELELTA_PUUTTUU_TASO, "tasot"),
                 ArvioijahakemuksenVirhe(
                     VAARA_TIETOTYYPPI,
@@ -467,7 +467,7 @@ class ArvioijahakemusHakuServiceTest(
     fun `korjatun kartoituksen jalkeen hakemus tulee tarkistettavaksi ja virhe poistuu`(
         @Autowired timeService: TestTimeService,
     ) {
-        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_2":"2"}"""))
+        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_3":"3"}"""))
         hae(timeService)
 
         val korjattu =
@@ -480,7 +480,7 @@ class ArvioijahakemusHakuServiceTest(
                             ArvioijahakemusLomake.Kielivaihtoehto(
                                 Tutkintokieli.FIN,
                                 "tasot",
-                                mapOf("0" to setOf(Tutkintotaso.PT), "2" to setOf(Tutkintotaso.YT)),
+                                mapOf("0" to setOf(Tutkintotaso.PT), "3" to setOf(Tutkintotaso.YT)),
                             ),
                     ),
             )
@@ -498,7 +498,7 @@ class ArvioijahakemusHakuServiceTest(
         ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID))
         hae(timeService)
 
-        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_2":"2"}"""))
+        ataru.hakemukset = listOf(siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_3":"3"}"""))
         assertEquals(Hakuyhteenveto(virheellisia = 1), hae(timeService))
 
         assertEquals(emptyMap(), tarkistettavat())
@@ -525,7 +525,13 @@ class ArvioijahakemusHakuServiceTest(
         @Autowired timeService: TestTimeService,
     ) {
         ataru.hakemukset =
-            listOf(siirtoHakemus("h1", OSOITTEETON_OID, """{"kielet_0":"0","tasot_0":"0","address":"Katu 1"}"""))
+            listOf(
+                siirtoHakemus(
+                    "h1",
+                    OSOITTEETON_OID,
+                    """{"kielet_0":"0","tasot_0":"0","tasot_1":"1","address":"Katu 1"}""",
+                ),
+            )
 
         assertEquals(Hakuyhteenveto(tarkistettavia = 1), hae(timeService))
 
@@ -636,7 +642,7 @@ class ArvioijahakemusHakuServiceTest(
         hae(timeService)
         assertEquals(ArvioijahakemuksenTila.ODOTTAA_YKSILOINTIA, repository.haeKaikki().single().tila)
 
-        ataru.hakemukset = listOf(siirtoHakemus("h1", YKSILOIMATON_OID, """{"kielet_0":"0","tasot_2":"2"}"""))
+        ataru.hakemukset = listOf(siirtoHakemus("h1", YKSILOIMATON_OID, """{"kielet_0":"0","tasot_3":"3"}"""))
         assertEquals(Hakuyhteenveto(virheellisia = 1), hae(timeService))
 
         assertEquals(emptyList(), repository.haeKaikki())
@@ -661,7 +667,11 @@ class ArvioijahakemusHakuServiceTest(
             )
         ataru.hakemukset =
             listOf(
-                siirtoHakemus("h1", PETRO_OID, """{"kielet_0":"0","tasot_0":"0","kielet_7":"$hetu","ssn":["$hetu"]}"""),
+                siirtoHakemus(
+                    "h1",
+                    PETRO_OID,
+                    """{"kielet_0":"0","tasot_0":"0","tasot_1":"1","kielet_7":"$hetu","ssn":["$hetu"]}""",
+                ),
             )
 
         assertEquals(Hakuyhteenveto(virheellisia = 1), hae(timeService, asetukset = asetukset))
