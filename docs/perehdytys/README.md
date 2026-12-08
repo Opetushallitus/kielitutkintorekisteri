@@ -15,7 +15,9 @@ Suositeltu lukujärjestys:
    ja edelleen KOSKI-järjestelmään ja ilmoittautumisjärjestelmään
 2. [YKI-arvioijarekisteri](./yki-arvioijarekisteri.md) — YKI-arvioijat, arviointikaudet ja
    arvioijahakemukset sekä tietojen lähetys Solkiin
-3. VKT-rekisteri (tulossa)
+3. [VKT-suoritukset](./vkt-suoritukset.md) — valtionhallinnon kielitutkintojen ilmoittautumiset ja
+   suoritukset KIOSista Kielitutkintorekisteriin, erinomaisen taitotason arviointi ja siirto
+   KOSKI-järjestelmään
 4. [Kotoutumiskoulutuksen päättötesti ja virheidenkäsittely](./koto-paattotesti.md) — päättötestin
    suoritukset Koealustalta Kielitutkintorekisteriin ja tuonnin virheiden käsittely
 5. [Kotoutumiskoulutuksen tehtäväpankki](./koto-tehtavapankki.md) — päättötestin tehtäväpankkien
