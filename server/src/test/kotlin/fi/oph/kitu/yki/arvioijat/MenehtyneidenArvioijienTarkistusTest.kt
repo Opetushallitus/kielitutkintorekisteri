@@ -69,10 +69,10 @@ class MenehtyneidenArvioijienTarkistusTest(
 
         assertEquals(listOf(MenehtynytArvioija(id, Menehtymishavainto.KUOLLUT)), havaitut)
         val ilmoitus = ilmoitukset.single()
-        assertEquals("1 YKI-arvioija on passivoitu tai merkitty kuolleeksi oppijanumerorekisterissä", ilmoitus.otsikko)
+        assertEquals("1 YKI-arvioija on passivoitu oppijanumerorekisterissä", ilmoitus.otsikko)
         assertContains(
             ilmoitus.rivit,
-            "• http://localhost:8080/kielitutkinnot/yki/arvioijat/$id – kuolinpäivä kirjattu",
+            "• http://localhost:8080/kielitutkinnot/yki/arvioijat/$id",
         )
     }
 
@@ -87,6 +87,8 @@ class MenehtyneidenArvioijienTarkistusTest(
         assertFalse(teksti.contains("Testi"))
         assertFalse(teksti.contains("15.5."))
         assertFalse(teksti.contains("2026-05-15"))
+        assertFalse(teksti.contains("kuol", ignoreCase = true))
+        assertFalse(teksti.contains("meneht", ignoreCase = true))
     }
 
     @Test
@@ -97,7 +99,7 @@ class MenehtyneidenArvioijienTarkistusTest(
 
         assertContains(
             ilmoitukset.single().rivit,
-            "• http://localhost:8080/kielitutkinnot/yki/arvioijat/$id – passivoitu oppijanumerorekisterissä",
+            "• http://localhost:8080/kielitutkinnot/yki/arvioijat/$id",
         )
     }
 
@@ -112,7 +114,7 @@ class MenehtyneidenArvioijienTarkistusTest(
         )
 
         val ilmoitus = ilmoitukset.single()
-        assertEquals("2 YKI-arvioijaa on passivoitu tai merkitty kuolleeksi oppijanumerorekisterissä", ilmoitus.otsikko)
+        assertEquals("2 YKI-arvioijaa on passivoitu oppijanumerorekisterissä", ilmoitus.otsikko)
         assertEquals(3, ilmoitus.rivit.size)
     }
 

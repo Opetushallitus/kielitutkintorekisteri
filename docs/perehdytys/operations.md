@@ -1,6 +1,6 @@
 # Operations: hälytykset, päivitykset ja jatkuva ylläpito
 
-_Päivitetty viimeksi 1.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 8.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                 |
 | ---------------------- |
@@ -81,14 +81,14 @@ Kolme asiaa, jotka kannattaa panna merkille:
 
 ### Muut ilmoitukset
 
-| Ilmoitus                                             | Mistä tulee                                                                               | Mitä tehdään                                                                     |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| "YKI-suorituksia saapuu" ja yhteenveto               | Solki lähettää erän arvioituja suorituksia tuotantoon; yksittäiset tulevat päiväkoosteena | Ei mitään. Tieto menee myös sähköpostilla OPH:lle.                               |
-| "YKI-arvioija on passivoitu tai merkitty kuolleeksi" | Viikoittainen eräajo löysi oppijanumerorekisteristä menehtyneen tai passivoidun arvioijan | Ei mitään. OPH:n virkailija saa saman sähköpostilla ja passivoi arviointikaudet. |
-| AWS Health                                           | AWS ilmoittaa tulevasta muutoksesta                                                       | Lue ilmoitus ja tee muutos ennen määräpäivää.                                    |
-| ECR-skannaus                                         | Uudessa imagessa on `CRITICAL`- tai `HIGH`-haavoittuvuus                                  | Päivitä riippuvuus tai pohjaimage.                                               |
-| AWS Backup                                           | Varmuuskopio tai palautus valmistui tai epäonnistui                                       | Onnistunut: ei mitään. Epäonnistunut: selvitä AWS Backup -konsolista.            |
-| Build tai AWS audit epäonnistui                      | GitHub Actions, mainin ajo                                                                | Avaa ajo linkistä. Ks. [Infra ja CI/CD](./infra-ja-cicd.md).                     |
+| Ilmoitus                                              | Mistä tulee                                                                               | Mitä tehdään                                                                     |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| "YKI-suorituksia saapuu" ja yhteenveto                | Solki lähettää erän arvioituja suorituksia tuotantoon; yksittäiset tulevat päiväkoosteena | Ei mitään. Tieto menee myös sähköpostilla OPH:lle.                               |
+| "YKI-arvioija on passivoitu oppijanumerorekisterissä" | Viikoittainen eräajo löysi oppijanumerorekisteristä menehtyneen tai passivoidun arvioijan | Ei mitään. OPH:n virkailija saa saman sähköpostilla ja passivoi arviointikaudet. |
+| AWS Health                                            | AWS ilmoittaa tulevasta muutoksesta                                                       | Lue ilmoitus ja tee muutos ennen määräpäivää.                                    |
+| ECR-skannaus                                          | Uudessa imagessa on `CRITICAL`- tai `HIGH`-haavoittuvuus                                  | Päivitä riippuvuus tai pohjaimage.                                               |
+| AWS Backup                                            | Varmuuskopio tai palautus valmistui tai epäonnistui                                       | Onnistunut: ei mitään. Epäonnistunut: selvitä AWS Backup -konsolista.            |
+| Build tai AWS audit epäonnistui                       | GitHub Actions, mainin ajo                                                                | Avaa ajo linkistä. Ks. [Infra ja CI/CD](./infra-ja-cicd.md).                     |
 
 ### Eräajon virhe
 
