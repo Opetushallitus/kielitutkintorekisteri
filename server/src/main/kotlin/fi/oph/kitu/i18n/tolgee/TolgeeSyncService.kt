@@ -69,7 +69,17 @@ class TolgeeSyncService(
 
         if (poistettavat.isNotEmpty()) {
             logger.info("Tolgeesta poistettavat avaimet: {}", poistettavat.keys.sorted())
-            if (!dryRun) tolgeeClient.deleteKeys(poistettavat.values.toList())
+            if (!dryRun) {
+                val tulos = tolgeeClient.deleteKeys(poistettavat.values.toList())
+                if (tulos.epaonnistui > 0) {
+                    return TolgeeSyncResult.PoistoEpaonnistui(
+                        lisatty = lisattavat.size,
+                        poistettu = tulos.poistettu,
+                        epaonnistui = tulos.epaonnistui,
+                        syy = tulos.virhe ?: "tuntematon virhe",
+                    )
+                }
+            }
         }
 
         return TolgeeSyncResult.Ok(lisatty = lisattavat.size, poistettu = poistettavat.size)

@@ -10,5 +10,11 @@ interface TolgeeClient {
 
     fun createKeys(entries: Map<String, String>)
 
-    fun deleteKeys(ids: List<Long>)
+    fun deleteKeys(ids: List<Long>): TolgeePoistotulos
 }
+
+data class TolgeePoistotulos(
+    val poistettu: Int,
+    val epaonnistui: Int = 0,
+    val virhe: String? = null,
+)

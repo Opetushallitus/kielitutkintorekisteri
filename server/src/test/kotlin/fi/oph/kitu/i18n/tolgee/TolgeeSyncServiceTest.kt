@@ -7,6 +7,7 @@ import kotlin.test.assertNull
 
 private class FakeTolgeeClient(
     private val tolgeessa: Map<String, Long>,
+    private val poistovirhe: String? = null,
 ) : TolgeeClient {
     var luodut: Map<String, String>? = null
     var poistetut: List<Long>? = null
@@ -17,8 +18,13 @@ private class FakeTolgeeClient(
         luodut = entries
     }
 
-    override fun deleteKeys(ids: List<Long>) {
+    override fun deleteKeys(ids: List<Long>): TolgeePoistotulos {
         poistetut = ids
+        return if (poistovirhe == null) {
+            TolgeePoistotulos(poistettu = ids.size)
+        } else {
+            TolgeePoistotulos(poistettu = 0, epaonnistui = ids.size, virhe = poistovirhe)
+        }
     }
 }
 
@@ -45,6 +51,29 @@ class TolgeeSyncServiceTest {
         assertEquals(TolgeeSyncResult.Ok(lisatty = 1, poistettu = 1), result)
         assertEquals(mapOf("nav.vkt" to "Valtionhallinnon"), client.luodut)
         assertEquals(listOf(2L), client.poistetut)
+    }
+
+    @Test
+    fun `ilmoittaa virheen kun Tolgee hylkaa poistot`() {
+        val client =
+            FakeTolgeeClient(
+                mapOf("nav.yki" to 1L, "vanha.avain" to 2L),
+                poistovirhe = "403 operation_not_permitted",
+            )
+
+        val result =
+            service(client).sync(mapOf("nav.yki" to "Yleinen kielitutkinto", "nav.vkt" to "Valtionhallinnon"))
+
+        assertEquals(
+            TolgeeSyncResult.PoistoEpaonnistui(
+                lisatty = 1,
+                poistettu = 0,
+                epaonnistui = 1,
+                syy = "403 operation_not_permitted",
+            ),
+            result,
+        )
+        assertEquals(mapOf("nav.vkt" to "Valtionhallinnon"), client.luodut)
     }
 
     @Test

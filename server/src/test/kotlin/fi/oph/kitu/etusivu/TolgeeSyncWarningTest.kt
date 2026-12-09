@@ -30,6 +30,23 @@ class TolgeeSyncWarningTest {
     }
 
     @Test
+    fun `varoittaa kun Tolgee hylkasi poistot`() {
+        val html =
+            render(
+                TolgeeSyncResult.PoistoEpaonnistui(
+                    lisatty = 0,
+                    poistettu = 0,
+                    epaonnistui = 68,
+                    syy = "403 operation_not_permitted",
+                ),
+            )
+
+        assertContains(html, "warning-text")
+        assertContains(html, "68")
+        assertContains(html, "403 operation_not_permitted")
+    }
+
+    @Test
     fun `varoittaa kun avainrekisteri oli tyhja`() {
         assertContains(render(TolgeeSyncResult.RekisteriTyhja), "warning-text")
     }

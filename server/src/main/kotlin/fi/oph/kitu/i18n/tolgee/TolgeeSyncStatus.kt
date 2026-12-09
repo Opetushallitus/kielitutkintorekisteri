@@ -11,6 +11,13 @@ sealed interface TolgeeSyncResult {
         val raja: Int,
     ) : TolgeeSyncResult
 
+    data class PoistoEpaonnistui(
+        val lisatty: Int,
+        val poistettu: Int,
+        val epaonnistui: Int,
+        val syy: String,
+    ) : TolgeeSyncResult
+
     data object RekisteriTyhja : TolgeeSyncResult
 
     data class Virhe(
