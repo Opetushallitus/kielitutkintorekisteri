@@ -82,7 +82,10 @@ class TolgeeClientImpl(
 
     @WithSpan
     @RetryOutboundIntegration
-    override fun deleteKeys(ids: List<Long>) {
+    override fun deleteKeys(ids: List<Long>): TolgeePoistotulos {
+        var poistettu = 0
+        var epaonnistui = 0
+        var virhe: String? = null
         ids.chunked(PALASEN_KOKO).forEach { palanen ->
             try {
                 restClient
@@ -92,10 +95,17 @@ class TolgeeClientImpl(
                     .body(TolgeeDeleteRequest(ids = palanen))
                     .retrieve()
                     .toBodilessEntity()
+                poistettu += palanen.size
+            } catch (e: HttpClientErrorException.NotFound) {
+                logger.warn("Tolgee-avaimia {} ei löytynyt poistettaessa: {}", palanen, e.message)
+                poistettu += palanen.size
             } catch (e: HttpClientErrorException) {
-                logger.warn("Tolgee-avainten poisto ei onnistunut avaimille {}: {}", palanen, e.message)
+                logger.error("Tolgee-avainten poisto ei onnistunut avaimille {}: {}", palanen, e.message)
+                epaonnistui += palanen.size
+                virhe = virhe ?: e.message
             }
         }
+        return TolgeePoistotulos(poistettu = poistettu, epaonnistui = epaonnistui, virhe = virhe)
     }
 
     private fun fetchPage(page: Int): TolgeeTranslationsResponse =

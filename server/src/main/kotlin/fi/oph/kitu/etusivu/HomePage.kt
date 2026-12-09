@@ -292,6 +292,10 @@ internal fun FlowContent.tolgeeSyncWarning() {
                     "turvaraja ${tila.raja}. Tarkista muutokset ennen kuin nostat rajaa."
             }
 
+            is TolgeeSyncResult.PoistoEpaonnistui -> {
+                "Tolgee-synkronointi ei saanut poistettua ${tila.epaonnistui} avainta: ${tila.syy}"
+            }
+
             TolgeeSyncResult.RekisteriTyhja -> {
                 "Tolgee-synkronointi ohitettiin: koodin käännösavainrekisteri oli tyhjä."
             }

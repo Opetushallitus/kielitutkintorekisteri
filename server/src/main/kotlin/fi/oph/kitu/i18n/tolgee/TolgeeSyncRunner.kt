@@ -23,7 +23,11 @@ class TolgeeSyncRunner(
         runCatching { tolgeeSyncService.sync() }
             .onSuccess { result ->
                 TolgeeSyncStatus.last = result
-                logger.info("Tolgee-synkronoinnin tulos: {}", result)
+                if (result is TolgeeSyncResult.PoistoEpaonnistui) {
+                    logger.error("Tolgee-synkronoinnin tulos: {}", result)
+                } else {
+                    logger.info("Tolgee-synkronoinnin tulos: {}", result)
+                }
             }.onFailure { e ->
                 TolgeeSyncStatus.last = TolgeeSyncResult.Virhe(e.message ?: e.javaClass.simpleName)
                 logger.error("Tolgee-synkronointi epäonnistui", e)

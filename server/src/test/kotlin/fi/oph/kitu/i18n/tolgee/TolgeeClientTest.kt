@@ -14,6 +14,7 @@ import org.springframework.test.web.client.response.MockRestResponseCreators.wit
 import org.springframework.web.client.RestClient
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import org.springframework.http.HttpMethod as SpringHttpMethod
 
@@ -175,13 +176,32 @@ class TolgeeClientTest {
     }
 
     @Test
-    fun `deleteKeys sietaa 4xx-vastauksen esimerkiksi jo poistetusta avaimesta`() {
+    fun `deleteKeys laskee jo poistetun avaimen poistetuksi`() {
         mockServer
             .expect(requestTo("$BASE_URL/v2/projects/keys"))
             .andRespond(withStatus(HttpStatus.NOT_FOUND))
 
-        client.deleteKeys(listOf(7L))
+        val tulos = client.deleteKeys(listOf(7L))
 
         mockServer.verify()
+        assertEquals(TolgeePoistotulos(poistettu = 1), tulos)
+    }
+
+    @Test
+    fun `deleteKeys palauttaa virheen kun Tolgee hylkaa poiston`() {
+        mockServer
+            .expect(requestTo("$BASE_URL/v2/projects/keys"))
+            .andRespond(
+                withStatus(HttpStatus.FORBIDDEN)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("""{"code":"operation_not_permitted","params":["keys.delete"]}"""),
+            )
+
+        val tulos = client.deleteKeys(listOf(7L, 8L))
+
+        mockServer.verify()
+        assertEquals(0, tulos.poistettu)
+        assertEquals(2, tulos.epaonnistui)
+        assertContains(tulos.virhe.orEmpty(), "keys.delete")
     }
 }
