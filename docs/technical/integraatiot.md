@@ -344,7 +344,7 @@ kytkimestä:
 
 ### Kytkin `kitu.yki.arvioijarekisteri.integraatio.enabled`
 
-Ohjaa molempia suuntia.
+Ohjaa molempia suuntia. Kytkin on päällä QA:ssa (14.12.2026 alkaen); untuvassa ja tuotannossa se on pois.
 
 - **Päällä:** lähetys on käytössä ja sisääntulo kavennetaan yhteystietoihin.
 - **Pois:** lähetettävät rivit jäävät jonoon ja lähtevät takautuvasti kytkimen avautuessa, ja
