@@ -196,6 +196,6 @@ column, number, title, lines, questions)`), `p.decision`, `p.end`, and `p.connec
 - Open question (raised in PR #3545, not in any diagram): KIOS doesn't bump the appointment's
   `modifiedAt` when an HTT grade is edited, so corrected grades likely never re-sync to kitu.
 - Kotoutumiskoulutus data goes nowhere outside kitu (no KOSKI, no KIOS).
-- YKI arvioija → Solki automatic sending is off everywhere (`kitu.yki.arvioijarekisteri.integraatio.enabled`
-  defaults to false, no env overrides); only the virkailija's manual send works. The
-  arrow is still drawn as `heti`, because that is how it behaves once switched on.
+- YKI arvioija → Solki automatic sending (`kitu.yki.arvioijarekisteri.integraatio.enabled`) is on
+  only in QA (since 14.12.2026); in untuva and prod only the virkailija's manual send works. The
+  arrow is drawn as `heti`, because that is how it behaves when switched on.

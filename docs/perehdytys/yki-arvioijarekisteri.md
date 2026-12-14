@@ -1,6 +1,6 @@
 # YKI-arvioijarekisteri
 
-_Päivitetty viimeksi 8.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 14.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                          |
 | ----------------------------------------------- |
@@ -58,12 +58,12 @@ Kolme asiaa, jotka kannattaa panna merkille:
 
 ### Käyttöönoton vaihe
 
-Tilanne 8.12.2026:
+Tilanne 14.12.2026:
 
 | Ympäristö | Virkailija voi muokata | Automaattinen lähetys Solkiin | Hakemusten haku Hakemuspalvelusta | Koulutettavien lähetys Solkiin |
 | --------- | ---------------------- | ----------------------------- | --------------------------------- | ------------------------------ |
 | untuva    | kyllä                  | ei                            | ei                                | ei                             |
-| QA        | kyllä                  | ei                            | kyllä                             | ei                             |
+| QA        | kyllä                  | kyllä                         | kyllä                             | ei                             |
 | tuotanto  | ei                     | ei                            | ei                                | ei                             |
 
 Kun muokkaus ei ole käytössä, arvioijat näkyvät listalla ja CSV-latauksessa, mutta lisäys- ja
