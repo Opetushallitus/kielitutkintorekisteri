@@ -63,7 +63,7 @@ Tilanne 14.12.2026:
 | Ympäristö | Virkailija voi muokata | Automaattinen lähetys Solkiin | Hakemusten haku Hakemuspalvelusta | Koulutettavien lähetys Solkiin |
 | --------- | ---------------------- | ----------------------------- | --------------------------------- | ------------------------------ |
 | untuva    | kyllä                  | ei                            | ei                                | ei                             |
-| QA        | kyllä                  | kyllä                         | kyllä                             | ei                             |
+| QA        | kyllä                  | kyllä                         | kyllä                             | kyllä                          |
 | tuotanto  | ei                     | ei                            | ei                                | ei                             |
 
 Kun muokkaus ei ole käytössä, arvioijat näkyvät listalla ja CSV-latauksessa, mutta lisäys- ja
@@ -144,8 +144,8 @@ Samassa ajossa Kielitutkintorekisteri voi lähettää Solkiin arvioijakoulutusta
 hakemus on Hakemuspalvelussa vielä käsittelyssä ja joiden kielitaitovaatimus täyttyy. Hakija
 lähetetään samalla sanomalla kuin arvioija, mutta tilassa `KOULUTETTAVA` ja ilman kauden päiviä.
 Koulutettavasta ei synny arvioijaa eikä tarkistettavaa hakemusta. Lähetyksen osoite on oma asetuksensa
-(`kitu.yki.arvioijarekisteri.koulutettavat.baseUrl`), eikä sitä ole asetettu missään ympäristössä,
-joten koulutettavia ei vielä lähetetä.
+(`kitu.yki.arvioijarekisteri.koulutettavat.baseUrl`). Se on asetettu vain QA:ssa, jossa koulutettavat
+lähetetään samaan Solkin testiympäristöön kuin arvioijat.
 
 | Tilanne                                                     | Mitä tapahtuu                                                                                                 |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
