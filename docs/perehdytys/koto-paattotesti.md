@@ -1,6 +1,6 @@
 # Kotoutumiskoulutuksen päättötesti ja virheidenkäsittely
 
-_Päivitetty viimeksi 7.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 14.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                    |
 | ----------------------------------------- |
@@ -480,6 +480,8 @@ esimerkkitiedoston kaksi henkilöä. Muilla nimillä ja henkilötunnuksilla haku
 Dokumentaatio:
 
 - [Integraatiot](../technical/integraatiot.md): Koealusta ja Oppijanumerorekisteri
+- [Kielitutkintorekisterin ylläpito ja tekninen dokumentaatio (sisäinen)](https://wiki.eduuni.fi/spaces/ophPPK/pages/669731963/Kielitutkintorekisterin+yll%C3%A4pito+ja+tekninen+dokumentaatio+sis%C3%A4inen)
+  eDuuni-wikissä: Koealustan Moodle-rajapinnan dokumentaatio
 - [Koodikonventiot](../technical/koodikonventiot.md): `Either` virheiden välittämisessä
 - [Eräajot](../db-scheduler): eräajojen kuvaukset ja käyttöliittymä
 - `CLAUDE.md`: tiivis muistio toteutuksen yksityiskohdista ja niiden syistä
