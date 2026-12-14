@@ -13,7 +13,6 @@ import fi.oph.kitu.yki.arvioijat.YkiArvioijaColumn
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaListRow
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaParams
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -55,7 +54,6 @@ class YkiArvioijaListViewTest(
         kieli: Tutkintokieli,
         kaudenAlkupaiva: LocalDate = OLETUSKAUDEN_ALKU,
         kaudenPaattymispaiva: LocalDate = OLETUSKAUDEN_LOPPU,
-        tila: YkiArvioijaTila? = null,
     ) = arvioija(
         oid = Oid.parse(oid).getOrThrow(),
         sukunimi = sukunimi,
@@ -64,10 +62,8 @@ class YkiArvioijaListViewTest(
             listOf(
                 arviointioikeus(
                     kieli = kieli,
-                    tila = tila,
                     kaudenAlkupaiva = kaudenAlkupaiva,
                     kaudenPaattymispaiva = kaudenPaattymispaiva,
-                    ensimmainenRekisterointipaiva = OLETUSKAUDEN_ALKU,
                 ),
             ),
     )

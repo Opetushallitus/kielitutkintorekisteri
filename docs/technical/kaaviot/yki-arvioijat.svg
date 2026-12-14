@@ -49,7 +49,7 @@
   <rect class="tausta" x="0" y="0" width="1600" height="820"/>
   <g id="otsikko">
     <text class="otsikko" x="24" y="34">YKI – arvioijarekisteri: tietovirrat</text>
-    <text class="alaotsikko" x="24" y="54">Kielitutkintorekisteri (kitu) on YKI-arvioijarekisterin master · tilanne 11.11.2026</text>
+    <text class="alaotsikko" x="24" y="54">Kielitutkintorekisteri (kitu) on YKI-arvioijarekisterin master · tilanne 14.12.2026</text>
   </g>
   <g id="selite">
     <g class="laatikko kitu">
@@ -150,24 +150,14 @@
       </text>
     </g>
   </g>
-  <g id="solki-kitu-yhteystiedot" class="nuoli push">
-    <path d="M 710,360 L 1040,360" marker-end="url(#karki-push)"/>
-    <g class="nuolen-teksti">
-      <rect x="776" y="321" width="197" height="34" rx="3"/>
-      <text x="875" y="335" text-anchor="middle">
-        <tspan x="875" y="335">arvioijien yhteystiedot</tspan>
-        <tspan x="875" y="349">POST /yki/api/arvioija · OAuth2</tspan>
-      </text>
-    </g>
-  </g>
   <g id="kitu-solki-arvioijarekisteri" class="nuoli heti">
-    <path d="M 1040,430 L 710,430" marker-end="url(#karki-heti)"/>
+    <path d="M 1040,395 L 710,395" marker-end="url(#karki-heti)"/>
     <g class="nuolen-teksti">
-      <rect x="740" y="377" width="270" height="48" rx="3"/>
-      <text x="875" y="391" text-anchor="middle">
-        <tspan x="875" y="391">arvioijarekisteri: tila, kausi ja kielet</tspan>
-        <tspan x="875" y="405">POST /oph/arvioija · Basic · tallennuksesta</tspan>
-        <tspan x="875" y="419">poistoilmoitus säilytysajan päätyttyä</tspan>
+      <rect x="740" y="342" width="270" height="48" rx="3"/>
+      <text x="875" y="356" text-anchor="middle">
+        <tspan x="875" y="356">arvioijarekisteri: tila, kausi ja kielet</tspan>
+        <tspan x="875" y="370">POST /oph/arvioija · Basic · tallennuksesta</tspan>
+        <tspan x="875" y="384">poistoilmoitus säilytysajan päätyttyä</tspan>
       </text>
     </g>
   </g>
@@ -196,6 +186,6 @@
     <rect x="808.0" y="694" width="758" height="92" rx="8"/>
     <text class="nimi" x="822.0" y="718">Otuva</text>
     <text class="lisatieto" x="822.0" y="740">virkailijoiden CAS-kirjautuminen</text>
-    <text class="lisatieto" x="822.0" y="756">OAuth2-token Solkille, CAS-tunnus Hakemuspalveluun</text>
+    <text class="lisatieto" x="822.0" y="756">CAS-tunnus Hakemuspalveluun</text>
   </g>
 </svg>

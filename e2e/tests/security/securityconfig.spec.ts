@@ -51,7 +51,6 @@ const apiRoutes = [
   // YkiApiController
   "GET /yki/api/suoritukset",
   "POST /yki/api/suoritus",
-  "POST /yki/api/arvioija",
   "GET /yki/api/arvioijat",
 
   // KielitestiApiController
@@ -122,7 +121,6 @@ describe("Käyttöoikeustestit", () => {
         "GET /yki/arvioijat/hakemukset/1.2.246.562.11.00000000000000000000/tarkista": 404,
         "POST /yki/arvioijat/hakemukset/1.2.246.562.11.00000000000000000000/tarkista": 404,
         "POST /yki/api/suoritus": 400,
-        "POST /yki/api/arvioija": 400,
         "PUT /api/vkt/kios": 400,
         "GET /yhteystiedot/api/opiskeluoikeus/1.2.246.562.24.00000000001": 404,
       })
@@ -163,7 +161,6 @@ describe("Käyttöoikeustestit", () => {
       defineCasTests("SOLKI", {
         ...expectStatusCodeFor(publicRoutes, 200),
         "POST /yki/api/suoritus": 400,
-        "POST /yki/api/arvioija": 400,
         // TODO: valiaikaista. Arvioijarekisterin kirjoitus vaatii tilapaisesti YKI_TALLENNUS-
         // oikeutta (ks. Authority.YKI_ARVIOIJAREKISTERI), joka Solkilla on. Palauta 403-odotukset
         // kun oikea kayttooikeus on kaytossa.
@@ -196,7 +193,6 @@ describe("Käyttöoikeustestit", () => {
       defineOAuth2Tests("ROOT", {
         ...expectStatusCodeFor(publicRoutes, 200),
         "POST /yki/api/suoritus": 400,
-        "POST /yki/api/arvioija": 400,
         "PUT /api/vkt/kios": 400,
         "GET /yhteystiedot/api/opiskeluoikeus/1.2.246.562.24.00000000001": 404,
       })
@@ -212,7 +208,6 @@ describe("Käyttöoikeustestit", () => {
       defineOAuth2Tests("SOLKI", {
         ...expectStatusCodeFor(publicRoutes, 200),
         "POST /yki/api/suoritus": 400,
-        "POST /yki/api/arvioija": 400,
       })
     })
 

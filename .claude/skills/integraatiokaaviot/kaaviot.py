@@ -281,7 +281,7 @@ LEGEND_BASE = [
     ("toimija", "Käyttäjä"),
 ]
 
-PAIVAYS = "11.11.2026"
+PAIVAYS = "14.12.2026"
 SUB = f"Kielitutkintorekisterin (kitu) ja KIOS-ilmoittautumisjärjestelmän integraatiot · tilanne {PAIVAYS}"
 
 
@@ -507,19 +507,11 @@ def yki_arvioijat():
         kind="pull",
     )
     s.arrow(
-        "solki-kitu-yhteystiedot",
-        [(710, 360), (1040, 360)],
-        ["arvioijien yhteystiedot", "POST /yki/api/arvioija · OAuth2"],
-        875,
-        335,
-        kind="push",
-    )
-    s.arrow(
         "kitu-solki-arvioijarekisteri",
-        [(1040, 430), (710, 430)],
+        [(1040, 395), (710, 395)],
         ["arvioijarekisteri: tila, kausi ja kielet", "POST /oph/arvioija · Basic · tallennuksesta", "poistoilmoitus säilytysajan päätyttyä"],
         875,
-        391,
+        356,
         kind="heti",
     )
     s.arrow(
@@ -546,7 +538,7 @@ def yki_arvioijat():
             (
                 "otuva",
                 "Otuva",
-                ["virkailijoiden CAS-kirjautuminen", "OAuth2-token Solkille, CAS-tunnus Hakemuspalveluun"],
+                ["virkailijoiden CAS-kirjautuminen", "CAS-tunnus Hakemuspalveluun"],
             ),
         ],
     )

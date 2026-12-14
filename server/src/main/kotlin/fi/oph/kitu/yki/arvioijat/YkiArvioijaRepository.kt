@@ -29,7 +29,6 @@ interface CustomYkiArvioijaRepository {
     fun tallenna(
         arvioija: YkiArvioijaEntity,
         tekija: Oid? = null,
-        lahde: Tallennuslahde = Tallennuslahde.KITU,
         odotettuMuokkaushetki: OffsetDateTime? = null,
     ): Int
 
@@ -43,16 +42,6 @@ interface CustomYkiArvioijaRepository {
         tanaan: LocalDate,
         tekija: Oid? = null,
         odotettuMuokkaushetki: OffsetDateTime? = null,
-    ): Int
-
-    /**
-     * Solkin lahettama arvioija kaikkine tietoineen. Lahetyksesta puuttuvien kielten kaudet
-     * jaavat ennalleen: Solkin lahetyksen kattavuudesta ei ole sopimusta. Rivi ei palaa
-     * Solki-lahetysjonoon.
-     */
-    fun tallennaSolkinLahetys(
-        arvioija: YkiArvioija,
-        tanaan: LocalDate,
     ): Int
 
     /**
@@ -159,19 +148,17 @@ class CustomYkiArvioijaRepositoryImpl(
     }
 
     /**
-     * Tallentaa arvioijan omat tiedot. Kaudet kirjoitetaan [YkiArvioijaKausiRepository]n kautta.
-     * [Tallennuslahde.KITU]lla rivi jaa Solki-lahetysjonoon; [Tallennuslahde.SOLKI]lla ei, koska
-     * Solkin omaa dataa ei laheteta takaisin Solkiin.
+     * Tallentaa arvioijan omat tiedot ja palauttaa rivin Solki-lahetysjonoon. Kaudet kirjoitetaan
+     * [YkiArvioijaKausiRepository]n kautta.
      */
     @WithSpan
     @Transactional
     override fun tallenna(
         arvioija: YkiArvioijaEntity,
         tekija: Oid?,
-        lahde: Tallennuslahde,
         odotettuMuokkaushetki: OffsetDateTime?,
     ): Int =
-        upsertArvioija(arvioija, tekija, lahde, odotettuMuokkaushetki)?.id?.toInt()
+        upsertArvioija(arvioija, tekija, odotettuMuokkaushetki)?.id?.toInt()
             ?: throw OptimisticLockingFailureException(
                 "Arvioijan ${arvioija.arvioijaOid} tietoja on muokattu samanaikaisesti",
             )
@@ -185,7 +172,7 @@ class CustomYkiArvioijaRepositoryImpl(
         tekija: Oid?,
         odotettuMuokkaushetki: OffsetDateTime?,
     ): Int {
-        val arvioijaId = tallenna(arvioija, tekija, Tallennuslahde.KITU, odotettuMuokkaushetki)
+        val arvioijaId = tallenna(arvioija, tekija, odotettuMuokkaushetki)
         val kausiId =
             kausiRepository.lisaaKausi(
                 arvioijaId,
@@ -196,39 +183,6 @@ class CustomYkiArvioijaRepositoryImpl(
                 tekija,
             )
         kausiRepository.kirjaaKausi(arvioijaId, kausiId, Kausitoimenpide.LISAYS, tekija)
-        kausiRepository.paivitaEnsimmainenRekisterointipaiva(arvioijaId)
-        kausiRepository.poistaPassivointileimaJosKausiVoimassaTaiTulossa(arvioijaId, tanaan)
-        return arvioijaId
-    }
-
-    @WithSpan
-    @Transactional
-    override fun tallennaSolkinLahetys(
-        arvioija: YkiArvioija,
-        tanaan: LocalDate,
-    ): Int {
-        val arvioijaId = tallenna(arvioija.toEntity(), null, Tallennuslahde.SOLKI, null)
-
-        arvioija.arviointioikeudet.forEach { oikeus ->
-            kausiRepository
-                .asetaKielenKausi(
-                    arvioijaId = arvioijaId,
-                    oikeus = Kausioikeus(oikeus.kieli, oikeus.tasot),
-                    alkupaiva = oikeus.kaudenAlkupaiva ?: arvioija.ensimmainenRekisterointipaiva,
-                    paattymispaiva = oikeus.kaudenPaattymispaiva,
-                    passivoitu = oikeus.tila == YkiArvioijaTila.PASSIVOITU,
-                    tanaan = tanaan,
-                )?.let { kausi ->
-                    kausiRepository.kirjaaKausi(
-                        arvioijaId,
-                        kausi.id!!.toInt(),
-                        Kausitoimenpide.TALLENNUS,
-                        tekija = null,
-                        kieli = oikeus.kieli,
-                    )
-                }
-        }
-        kausiRepository.aikaistaEnsimmaistaRekisterointipaivaa(arvioijaId, arvioija.ensimmainenRekisterointipaiva)
         kausiRepository.paivitaEnsimmainenRekisterointipaiva(arvioijaId)
         kausiRepository.poistaPassivointileimaJosKausiVoimassaTaiTulossa(arvioijaId, tanaan)
         return arvioijaId
@@ -256,38 +210,8 @@ class CustomYkiArvioijaRepositoryImpl(
     private fun upsertArvioija(
         arvioija: YkiArvioijaEntity,
         tekija: Oid?,
-        lahde: Tallennuslahde,
         odotettuMuokkaushetki: OffsetDateTime?,
     ): YkiArvioijaEntity? {
-        // Solkista tullut rivi leimataan lahetetyksi kannan omalla now()-arvolla, jotta se on
-        // tasmalleen sama kuin muokattu: pienikin ero jattaisi rivin lahetysjonoon (V117:n
-        // osittainen indeksi) ja lahettaisi Solkin oman datan takaisin Solkiin. Jos rivi oli jo
-        // jonossa, leimaa ei anneta: kitun lahettamaton muutos ei saa kadota jonosta.
-        val uudenRivinLahetysleima = if (lahde == Tallennuslahde.SOLKI) "now()" else "NULL"
-        val lahetysleima =
-            if (lahde == Tallennuslahde.SOLKI) {
-                """
-                CASE
-                    WHEN yki_arvioija.solkiin_lahetetty IS NULL
-                        OR yki_arvioija.solkiin_lahetetty < yki_arvioija.muokattu THEN NULL
-                    ELSE now()
-                END
-                """.trimIndent()
-            } else {
-                "NULL"
-            }
-
-        // Passivointihetki syntyy kitussa. Solkin payload ei kanna sita, joten EXCLUDED-arvo
-        // olisi aina tyhja ja pyyhkisi sen.
-        val kitunOmatKentat =
-            if (lahde == Tallennuslahde.KITU) {
-                """
-                passivoitu = EXCLUDED.passivoitu,
-                puhelinnumero = EXCLUDED.puhelinnumero,
-                """.trimIndent()
-            } else {
-                ""
-            }
         val versioehto = odotettuMuokkaushetki?.let { "WHERE yki_arvioija.muokattu = ?" }.orEmpty()
 
         val parametrit =
@@ -328,7 +252,7 @@ class CustomYkiArvioijaRepositoryImpl(
                     solkiin_lahetetty,
                     solki_lahetysvirhe,
                     solki_lahetysyritykset
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), ?, now(), ?, $uudenRivinLahetysleima, NULL, 0)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), ?, now(), ?, NULL, NULL, 0)
                 ON CONFLICT (arvioija_oid) DO UPDATE
                 SET
                     -- henkilotunnus paivitetaan EXCLUDED-arvosta, jotta validoinnin
@@ -341,12 +265,12 @@ class CustomYkiArvioijaRepositoryImpl(
                     katuosoite = EXCLUDED.katuosoite,
                     postinumero = EXCLUDED.postinumero,
                     postitoimipaikka = EXCLUDED.postitoimipaikka,
-                    $kitunOmatKentat
+                    passivoitu = EXCLUDED.passivoitu,
+                    puhelinnumero = EXCLUDED.puhelinnumero,
                     -- luotu ja luoja_oid sailyvat ennallaan paivityksessa
                     muokattu = now(),
                     muokkaaja_oid = EXCLUDED.muokkaaja_oid,
-                    -- kitun oma muutos on lahetettava Solkiin, Solkin push ei
-                    solkiin_lahetetty = $lahetysleima,
+                    solkiin_lahetetty = NULL,
                     solki_lahetysvirhe = NULL,
                     solki_lahetysyritykset = 0
                 $versioehto

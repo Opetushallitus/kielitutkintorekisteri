@@ -12,7 +12,6 @@ import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
 import fi.oph.kitu.yki.arvioijat.ArvioijarekisteriAsetukset
 import fi.oph.kitu.yki.arvioijat.Kausioikeus
-import fi.oph.kitu.yki.arvioijat.Tallennuslahde
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaKausiRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaPoistoRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
@@ -103,13 +102,6 @@ class YkiArvioijaSolkiTest(
 
         assertEquals(1, stub.lahetetyt.size)
         assertEquals(0, repository.findLahetettavat().size, "onnistunut lahetys poistaa jonosta")
-    }
-
-    @Test
-    fun `Solkin oma push ei paady takaisin Solkiin`() {
-        tallenna(lahde = Tallennuslahde.SOLKI)
-
-        assertEquals(0, repository.findLahetettavat().size, "Solkin dataa ei laheteta takaisin")
     }
 
     @Test
@@ -331,7 +323,6 @@ class YkiArvioijaSolkiTest(
     fun `vanhentunutta kielta ei laheteta`() {
         val id =
             tallenna(
-                lahde = Tallennuslahde.SOLKI,
                 kielet =
                     mapOf(
                         Tutkintokieli.FIN to setOf(Tutkintotaso.PT),
@@ -357,7 +348,7 @@ class YkiArvioijaSolkiTest(
 
     @Test
     fun `pelkka vanhentunut kieli ei muodosta kautta`() {
-        val id = tallenna(lahde = Tallennuslahde.SOLKI, kielet = mapOf(Tutkintokieli.ENG11 to setOf(Tutkintotaso.PT)))
+        val id = tallenna(kielet = mapOf(Tutkintokieli.ENG11 to setOf(Tutkintotaso.PT)))
 
         val request =
             SolkiArvioijaRequest.of(
@@ -611,7 +602,6 @@ class YkiArvioijaSolkiTest(
         )
 
     private fun tallenna(
-        lahde: Tallennuslahde = Tallennuslahde.KITU,
         oid: String = "1.2.246.562.24.20281155246",
         kaudenAlkupaiva: LocalDate = LocalDate.of(2024, 1, 1),
         kaudenPaattymispaiva: LocalDate = LocalDate.of(2029, 1, 1),
@@ -630,11 +620,9 @@ class YkiArvioijaSolkiTest(
                             tasot = tasot,
                             kaudenAlkupaiva = kaudenAlkupaiva,
                             kaudenPaattymispaiva = kaudenPaattymispaiva,
-                            ensimmainenRekisterointipaiva = LocalDate.of(2024, 1, 1),
                         )
                     },
             ),
-            lahde = lahde,
         )
 
     companion object {

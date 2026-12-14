@@ -1,9 +1,8 @@
 package fi.oph.kitu.yki.arvioijat
 
 /**
- * Kantaan tallennettu tila. Vanhentunut: kitu kirjoittaa aina NULLin ja tila lasketaan
- * kauden paivista, ks. [Rekisterointitila]. Arvon kirjoittaa enaa Solkin sisaantuleva push,
- * ja laskennassa siita vaikuttaa vain [PASSIVOITU].
+ * Muutoslokin vanhoille riveille Solkista tallennettu tila. Kitu kirjoittaa aina NULLin ja tila
+ * lasketaan kauden paivista, ks. [Rekisterointitila]; vanhoilla riveilla vaikuttaa vain [PASSIVOITU].
  */
 enum class YkiArvioijaTila {
     AKTIIVINEN,

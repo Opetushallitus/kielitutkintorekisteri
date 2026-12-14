@@ -13,7 +13,6 @@ import fi.oph.kitu.yki.arvioijat.Rekisterointitila
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaEntity
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaKausiRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -298,17 +297,11 @@ class YkiArvioijaMuokkausTest(
             kausiId = kausi.id!!.toInt(),
             alkupaiva = kausi.alkupaiva,
             paattymispaiva = kausi.paattymispaiva,
-            oikeudet = kausi.oikeudet.map { Kausioikeus(it.kieli, it.tasot) },
+            oikeudet =
+                kausi.oikeudet.map { Kausioikeus(it.kieli, it.tasot) } +
+                    Kausioikeus(Tutkintokieli.SWE10, setOf(Tutkintotaso.PT)),
             ashaNumero = null,
             tekija = null,
-        )
-        kausiRepository.asetaKielenKausi(
-            arvioijaId = id,
-            oikeus = Kausioikeus(Tutkintokieli.SWE10, setOf(Tutkintotaso.PT)),
-            alkupaiva = kausi.alkupaiva,
-            paattymispaiva = kausi.paattymispaiva,
-            passivoitu = false,
-            tanaan = TANAAN,
         )
 
         muokkaaKautta(id, kausi.alkupaiva.toString(), "FIN:PT", "FIN:KT")
@@ -328,9 +321,9 @@ class YkiArvioijaMuokkausTest(
         )
 
     @Test
-    fun `yhteystiedon korjaus ei elvyta Solkin passivoimaa arvioijaa`() {
+    fun `yhteystiedon korjaus ei elvyta passivoitua kautta`() {
         val id = idOf(petro)
-        solkiPassivoi(id, kaudenAlkupaiva = VOIMASSA_ALKAEN)
+        passivoituKausi(id, kaudenAlkupaiva = VOIMASSA_ALKAEN)
 
         timeService.runWithFixedClock(HETKI) {
             // lomake() lahettaa postitoimipaikaksi HELSINGIN, fixtuurissa se on Testila.
@@ -344,14 +337,14 @@ class YkiArvioijaMuokkausTest(
         assertEquals(
             listOf(Rekisterointitila.PASSIVOITU),
             oikeudet(id).map { it.tila },
-            "Solkin passivointi on kirjattu kauden paattymispaivaan, eika yhteystiedon korjaus muuta kautta",
+            "passivointi on kirjattu kauden paattymispaivaan, eika yhteystiedon korjaus muuta kautta",
         )
     }
 
     @Test
     fun `yhteystiedon korjaus ei nollaa sailytysajan alkuhetkea`() {
         val id = idOf(petro)
-        solkiPassivoi(id, kaudenAlkupaiva = VOIMASSA_ALKAEN, passivointihetki = HETKI.atOffset(ZoneOffset.UTC))
+        passivoituKausi(id, kaudenAlkupaiva = VOIMASSA_ALKAEN, passivointihetki = HETKI.atOffset(ZoneOffset.UTC))
 
         timeService.runWithFixedClock(HETKI) {
             mockMvc
@@ -371,9 +364,9 @@ class YkiArvioijaMuokkausTest(
     }
 
     @Test
-    fun `uusi kausi aktivoi Solkin passivoiman arvioijan`() {
+    fun `uusi kausi aktivoi arvioijan, jonka vanha kausi on passivoitu`() {
         val id = idOf(petro)
-        solkiPassivoi(id, kaudenAlkupaiva = LocalDate.of(2019, 1, 1))
+        passivoituKausi(id, kaudenAlkupaiva = LocalDate.of(2019, 1, 1))
 
         timeService.runWithFixedClock(HETKI) {
             uusiKausi(id, "2026-05-01", "FIN:PT")
@@ -511,30 +504,23 @@ class YkiArvioijaMuokkausTest(
         }
     }
 
-    /** Solkin lahetys, jossa arvioijan ainoa arviointioikeus on passivoitu. */
-    private fun solkiPassivoi(
+    /** Arvioijan ainoa kausi, joka on passivoitu paattymaan eiliseen. */
+    private fun passivoituKausi(
         id: Int,
         kaudenAlkupaiva: LocalDate,
         passivointihetki: OffsetDateTime? = null,
     ) {
-        val nykyinen = repository.findArvioijaById(id)!!
         kausiRepository.findKaudet(id).forEach { kausiRepository.poistaKausi(it.id!!.toInt()) }
-        repository.tallenna(
-            testiarvioija(
-                nykyinen.arvioijaOid.toString(),
-                nykyinen.sukunimi,
-                nykyinen.etunimet,
-                arviointioikeus(
-                    kieli = Tutkintokieli.FIN,
-                    tasot = setOf(Tutkintotaso.PT),
-                    tila = YkiArvioijaTila.PASSIVOITU,
-                    kaudenAlkupaiva = kaudenAlkupaiva,
-                    kaudenPaattymispaiva = Arviointikausi.paattymispaiva(kaudenAlkupaiva),
-                ),
-            ),
-            lahde = Tallennuslahde.SOLKI,
-            tanaan = TANAAN,
-        )
+        val kausiId =
+            kausiRepository.lisaaKausi(
+                arvioijaId = id,
+                alkupaiva = kaudenAlkupaiva,
+                paattymispaiva = Arviointikausi.paattymispaiva(kaudenAlkupaiva),
+                oikeudet = listOf(Kausioikeus(Tutkintokieli.FIN, setOf(Tutkintotaso.PT))),
+                ashaNumero = null,
+                tekija = null,
+            )
+        kausiRepository.passivoiKausi(kausiId, TANAAN.minusDays(1), tekija = null)
         passivointihetki?.let { repository.tallenna(repository.findArvioijaById(id)!!.copy(passivoitu = it)) }
     }
 

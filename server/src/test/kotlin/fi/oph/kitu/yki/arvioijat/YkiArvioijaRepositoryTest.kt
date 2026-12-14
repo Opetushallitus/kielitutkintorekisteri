@@ -16,7 +16,6 @@ import kotlin.jvm.optionals.getOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -149,21 +148,6 @@ class YkiArvioijaRepositoryTest(
     }
 
     @Test
-    fun `Solkin push ei jata rivia lahetysjonoon`() {
-        arvioijaRepository.tallenna(testiarvioija(), lahde = Tallennuslahde.SOLKI)
-        // Toinen push samaan riviin kayttaa ON CONFLICT -haaraa.
-        arvioijaRepository.tallenna(testiarvioija(), lahde = Tallennuslahde.SOLKI)
-
-        val tallennettu = arvioijaRepository.findByArvioijaOid(oid)
-        val lahetetty = tallennettu?.solkiinLahetetty
-        assertNotNull(lahetetty, "Solkista tullut rivi on leimattava lahetetyksi")
-        assertFalse(
-            lahetetty.isBefore(tallennettu.muokattu),
-            "leiman on oltava vahintaan muokkaushetki, muuten rivi jaa lahetysjonoon",
-        )
-    }
-
-    @Test
     fun `Kitun oma tallennus jaa lahetysjonoon`() {
         arvioijaRepository.tallenna(testiarvioija())
 
@@ -171,40 +155,6 @@ class YkiArvioijaRepositoryTest(
             arvioijaRepository.findByArvioijaOid(oid)?.solkiinLahetetty,
             "kitussa tehty muutos on lahetettava Solkiin",
         )
-    }
-
-    @Test
-    fun `Solkin push ei siivoa kitun lahettamatonta muutosta jonosta`() {
-        // Kitun oma tallennus jattaa rivin lahetysjonoon (solkiin_lahetetty = NULL).
-        arvioijaRepository.tallenna(testiarvioija())
-
-        arvioijaRepository.tallenna(testiarvioija(), lahde = Tallennuslahde.SOLKI)
-
-        assertNull(
-            arvioijaRepository.findByArvioijaOid(oid)?.solkiinLahetetty,
-            "jonossa ollut muutos on yha lahettamatta",
-        )
-    }
-
-    @Test
-    fun `Solkin push ei pyyhi kitussa syotettyja kenttia`() {
-        val merkinta = testiarvioija(paattynyt())
-        arvioijaRepository.tallenna(
-            merkinta.copy(
-                tiedot =
-                    merkinta.tiedot.copy(
-                        passivoitu = OffsetDateTime.parse("2026-02-01T00:00:00Z"),
-                        puhelinnumero = "040 123 4567",
-                    ),
-            ),
-        )
-
-        // Solkin payload ei kanna naita kenttia lainkaan.
-        arvioijaRepository.tallenna(testiarvioija(paattynyt()), lahde = Tallennuslahde.SOLKI)
-
-        val tallennettu = arvioijaRepository.findByArvioijaOid(oid)
-        assertNotNull(tallennettu?.passivoitu, "passivointihetki on sailytysajan laskennan alkupiste")
-        assertEquals("040 123 4567", tallennettu?.puhelinnumero)
     }
 
     @Test

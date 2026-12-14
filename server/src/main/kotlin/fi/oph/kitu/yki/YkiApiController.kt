@@ -9,18 +9,11 @@ import fi.oph.kitu.tiedontuontischema.TiedonsiirtoFailure
 import fi.oph.kitu.tiedontuontischema.TiedonsiirtoSuccess
 import fi.oph.kitu.tiedontuontischema.TiedonsiirtoValidation
 import fi.oph.kitu.tiedontuontischema.YkiSuoritus
-import fi.oph.kitu.util.TimeService
 import fi.oph.kitu.util.validation.orThrowBadRequest
-import fi.oph.kitu.util.validation.validate
 import fi.oph.kitu.yki.Arviointitila.ARVIOITU
-import fi.oph.kitu.yki.arvioijat.ArvioijarekisteriAsetukset
-import fi.oph.kitu.yki.arvioijat.Tallennuslahde
-import fi.oph.kitu.yki.arvioijat.YkiArvioija
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaColumn
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaParams
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaService
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaValidation
 import fi.oph.kitu.yki.suoritukset.PoistaSuoritusError
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusColumn
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusEntity
@@ -57,13 +50,9 @@ import io.swagger.v3.oas.annotations.parameters.RequestBody as SwaggerRequestBod
 class YkiApiController(
     private val service: YkiService,
     private val tiedonsiirtoValidation: TiedonsiirtoValidation,
-    private val arvioijaValidation: YkiArvioijaValidation,
-    private val ykiArvioijaRepository: YkiArvioijaRepository,
     private val ykiSuoritusRepository: YkiSuoritusRepository,
     private val ilmoittautumisjarjestelma: IlmoittautumisjarjestelmaService,
     private val arvioijaService: YkiArvioijaService,
-    private val asetukset: ArvioijarekisteriAsetukset,
-    private val timeService: TimeService,
 ) {
     @GetMapping("/suoritukset", "/suoritus", produces = ["text/csv"])
     fun getSuorituksetAsCsv(
@@ -386,101 +375,4 @@ class YkiApiController(
             },
             ifRight = { TiedonsiirtoSuccess().toResponseEntity() },
         )
-
-    @PostMapping("/arvioija")
-    @Tag(name = "oauth2")
-    @Operation(
-        summary = "Yleisen kielitutkinnon arvioijan siirto Kielitutkintorekisteriin",
-        requestBody =
-            SwaggerRequestBody(
-                description = "Yleisen kielitutkinnon arvioija",
-                content = [
-                    Content(
-                        mediaType = "application/json",
-                        schema = Schema(implementation = YkiArvioija::class),
-                        examples = [
-                            ExampleObject(
-                                name = "Yleisen kielitutkinnon arvioija",
-                                externalValue = "/kielitutkinnot/schema-examples/yki-arvioija.json",
-                            ),
-                        ],
-                    ),
-                ],
-            ),
-    )
-    @ApiResponses(
-        value = [
-            ApiResponse(
-                responseCode = "200",
-                description = "OK",
-                content = [
-                    Content(
-                        mediaType = "application/json",
-                        schema = Schema(implementation = TiedonsiirtoSuccess::class),
-                        examples = [
-                            ExampleObject(
-                                name = "Onnistunut siirto",
-                                externalValue = "/kielitutkinnot/schema-examples/tiedonsiirto-ok.json",
-                            ),
-                        ],
-                    ),
-                ],
-            ),
-            ApiResponse(
-                responseCode = "400",
-                description = "Virheellinen arvioijan rakenne",
-                content = [
-                    Content(
-                        mediaType = "application/json",
-                        schema = Schema(implementation = TiedonsiirtoFailure::class),
-                        examples = [
-                            ExampleObject(
-                                name = "Puuttuva kenttä",
-                                externalValue =
-                                    "/kielitutkinnot/schema-examples/bad-request-arvioija-missing-value.json",
-                            ),
-                        ],
-                    ),
-                ],
-            ),
-        ],
-    )
-    fun postArvioija(
-        @RequestBody arvioija: YkiArvioija,
-    ): ResponseEntity<*> {
-        val validatedArvioija = arvioijaValidation.validate(arvioija).orThrowBadRequest()
-
-        return if (asetukset.integraatioKaytossa) {
-            paivitaYhteystiedot(validatedArvioija)
-        } else {
-            // Siirtymavaihe: kitu ei ole viela master, joten Solkin koko payload otetaan vastaan.
-            ykiArvioijaRepository.tallennaSolkinLahetys(validatedArvioija, timeService.today())
-            TiedonsiirtoSuccess().toResponseEntity()
-        }
-    }
-
-    /**
-     * Kavennettu sisaantulo (§4.2): kitun ollessa master Solki saa paivittaa vain yhteystiedot.
-     * Nimet omistaa ONR ja arviointioikeudet kitu, joten muu payload ohitetaan. Tuntematonta
-     * arvioijaa ei luoda: kitu paattaa kuka rekisterissa on.
-     */
-    private fun paivitaYhteystiedot(arvioija: YkiArvioija): ResponseEntity<*> {
-        val olemassaoleva =
-            ykiArvioijaRepository.findByArvioijaOid(arvioija.arvioijaOid)
-                ?: return TiedonsiirtoFailure
-                    .badRequest("Arvioijaa ${arvioija.arvioijaOid} ei ole rekisterissa")
-                    .toResponseEntity()
-
-        ykiArvioijaRepository.tallenna(
-            olemassaoleva.copy(
-                sahkopostiosoite = arvioija.sahkopostiosoite,
-                katuosoite = arvioija.katuosoite,
-                postinumero = arvioija.postinumero,
-                postitoimipaikka = arvioija.postitoimipaikka,
-            ),
-            lahde = Tallennuslahde.SOLKI,
-        )
-
-        return TiedonsiirtoSuccess().toResponseEntity()
-    }
 }

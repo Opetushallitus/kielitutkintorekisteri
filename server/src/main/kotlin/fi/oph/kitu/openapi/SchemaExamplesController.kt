@@ -25,9 +25,6 @@ import fi.oph.kitu.yki.Sukupuoli
 import fi.oph.kitu.yki.TutkinnonOsa
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
-import fi.oph.kitu.yki.arvioijat.YkiArvioija
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
-import fi.oph.kitu.yki.arvioijat.YkiArviointioikeus
 import fi.oph.kitu.yki.suoritukset.Todistuskieli
 import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.http.HttpStatus
@@ -138,40 +135,6 @@ class SchemaExamplesController {
         )
     }
 
-    @GetMapping("/yki-arvioija.json", produces = ["application/json;charset=UTF-8"])
-    fun ykiArvioija() =
-        exampleJson(
-            YkiArvioija(
-                arvioijaOid = Oid.parse("1.2.246.562.24.59267607404").getOrThrow(),
-                sukunimi = "Kivinen-Testi",
-                etunimet = "Petro Testi",
-                sahkopostiosoite = "devnull-2@oph.fi",
-                katuosoite = "Haltin vanha autiotupa",
-                postinumero = "99490",
-                postitoimipaikka = "Enontekiö",
-                ensimmainenRekisterointipaiva = LocalDate.of(2005, 1, 21),
-                arviointioikeudet =
-                    listOf(
-                        YkiArviointioikeus(
-                            kaudenAlkupaiva = LocalDate.of(2005, 12, 7),
-                            kaudenPaattymispaiva = LocalDate.of(2020, 12, 7),
-                            jatkorekisterointi = false,
-                            tila = YkiArvioijaTila.AKTIIVINEN,
-                            kieli = Tutkintokieli.FIN,
-                            tasot = setOf(Tutkintotaso.PT, Tutkintotaso.KT, Tutkintotaso.YT),
-                        ),
-                        YkiArviointioikeus(
-                            kaudenAlkupaiva = LocalDate.of(2006, 12, 7),
-                            kaudenPaattymispaiva = LocalDate.of(2021, 12, 7),
-                            jatkorekisterointi = false,
-                            tila = YkiArvioijaTila.AKTIIVINEN,
-                            kieli = Tutkintokieli.SWE,
-                            tasot = setOf(Tutkintotaso.PT, Tutkintotaso.KT),
-                        ),
-                    ),
-            ),
-        )
-
     @GetMapping("/tiedonsiirto-ok.json", produces = ["application/json;charset=UTF-8"])
     fun tiedonsiirtoOkResponse() =
         exampleJson(
@@ -183,18 +146,6 @@ class SchemaExamplesController {
         exampleJson(
             TiedonsiirtoFailure.badRequest(
                 "JSON parse error: Cannot construct instance of `fi.oph.kitu.Oid`, problem: Improperly formatted Object Identifier String - 123",
-            ),
-        )
-
-    @GetMapping("/bad-request-arvioija-missing-value.json", produces = ["application/json;charset=UTF-8"])
-    fun badRequestArvioijaResponse() =
-        exampleJson(
-            TiedonsiirtoFailure.badRequest(
-                (
-                    "JSON parse error: Instantiation of [simple type, class fi.oph.kitu.yki.arvioijat.YkiArvioija]" +
-                        " value failed for JSON property arvioijaOid due to missing (therefore NULL) value for" +
-                        " creator parameter arvioijaOid which is a non-nullable type"
-                ),
             ),
         )
 

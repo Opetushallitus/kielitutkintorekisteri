@@ -7,7 +7,6 @@ import fi.oph.kitu.security.cas.CasUserDetails
 import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.yki.Tutkintotaso
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -186,7 +185,6 @@ class YkiArvioijaMuokkauskytkinTest(
                 listOf(
                     arviointioikeus(
                         tasot = setOf(Tutkintotaso.PT),
-                        tila = YkiArvioijaTila.AKTIIVINEN,
                     ),
                 ),
         )

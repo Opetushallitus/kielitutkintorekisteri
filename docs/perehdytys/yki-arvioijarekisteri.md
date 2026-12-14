@@ -1,6 +1,6 @@
 # YKI-arvioijarekisteri
 
-_Päivitetty viimeksi 8.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 14.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                          |
 | ----------------------------------------------- |
@@ -49,8 +49,8 @@ on kuvattu prosessikaavioina osion 3 kohdassa [Hakuprosessi](#hakuprosessi).
 Kolme asiaa, jotka kannattaa panna merkille:
 
 - **Tieto kulkee Solkiin päin.** Suorituksissa Solki lähettää ja Kielitutkintorekisteri
-  vastaanottaa. Arvioijarekisterissä Kielitutkintorekisteri on tavoitetilassa tiedon omistaja, ja
-  Solki saa siltä jokaisen muutoksen.
+  vastaanottaa. Arvioijarekisterissä Kielitutkintorekisteri on tiedon omistaja, ja Solki saa siltä
+  jokaisen muutoksen. Solki ei lähetä arvioijien tietoja Kielitutkintorekisteriin.
 - **Mikään ei synny itsestään.** Hakemus ei luo arvioijaa, vaan virkailija tarkistaa ja vahvistaa
   sen. Kuolleeksi merkitystä arvioijasta lähtee ilmoitus, mutta kaudet passivoi virkailija.
 - **Käyttöönotto on kesken.** Kaksi feature flagia konfiguraatiossa ratkaisee, saako virkailija muokata tietoja
@@ -67,9 +67,8 @@ Tilanne 8.12.2026:
 | tuotanto  | ei                     | ei                            | ei                                | ei                             |
 
 Kun muokkaus ei ole käytössä, arvioijat näkyvät listalla ja CSV-latauksessa, mutta lisäys- ja
-muokkaustoimintoja ei ole. Kun automaattinen lähetys ei ole käytössä, rajapinta ottaa Solkilta
-vastaan arvioijan kaikki tiedot ja tallentaa lähetetyt arviointioikeudet kausiksi. Tämä vastaanotto poistuu: kun
-arvioijarekisterin master on Kielitutkintorekisterissä, Solki ei enää lähetä arvioijien tietoja.
+muokkaustoimintoja ei ole. Kun automaattinen lähetys ei ole käytössä, muutokset jäävät
+lähetysjonoon ja lähtevät Solkiin, kun lähetys otetaan käyttöön.
 
 ## 2. Sanasto
 
@@ -240,14 +239,13 @@ seuraavaan, lista näyttää uuden kauden heti, eikä mitään tarvitse päivitt
 
 ### Rajapinnat
 
-| Suunta | Kutsu                                                                     | Tarkoitus                                                                                                                    |
-| ------ | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| sisään | `POST /yki/api/arvioija` (OAuth2)                                         | Solki lähettää arvioijan. Poistuu, kun master on Kielitutkintorekisterissä: Solki ei silloin enää lähetä arvioijien tietoja. |
-| ulos   | `POST {kitu.yki.baseUrl}arvioija` (Basic)                                 | Arvioija ja kaudet Solkiin (`SolkiArvioijaRequest`) sekä poistoilmoitus (`SolkiArvioijaPoistoRequest`)                       |
-| ulos   | `POST {kitu.yki.arvioijarekisteri.koulutettavat.baseUrl}arvioija` (Basic) | Koulutettava hakija Solkiin samalla sanomalla, tilassa `KOULUTETTAVA`                                                        |
-| ulos   | Hakemuspalvelu, `…/lomake-editori/api/…` (CAS)                            | Hakemusten listaus, hakemusten sisältö ja päätösmaksun tila                                                                  |
-| ulos   | Oppijanumerorekisteri                                                     | Henkilön tiedot lomakkeelle, syntymäaika Solki-sanomaan ja viikoittainen tarkistus                                           |
-| sisään | `GET /yki/api/arvioijat` (virkailijan istunto)                            | Listan CSV-lataus                                                                                                            |
+| Suunta | Kutsu                                                                     | Tarkoitus                                                                                              |
+| ------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ulos   | `POST {kitu.yki.baseUrl}arvioija` (Basic)                                 | Arvioija ja kaudet Solkiin (`SolkiArvioijaRequest`) sekä poistoilmoitus (`SolkiArvioijaPoistoRequest`) |
+| ulos   | `POST {kitu.yki.arvioijarekisteri.koulutettavat.baseUrl}arvioija` (Basic) | Koulutettava hakija Solkiin samalla sanomalla, tilassa `KOULUTETTAVA`                                  |
+| ulos   | Hakemuspalvelu, `…/lomake-editori/api/…` (CAS)                            | Hakemusten listaus, hakemusten sisältö ja päätösmaksun tila                                            |
+| ulos   | Oppijanumerorekisteri                                                     | Henkilön tiedot lomakkeelle, syntymäaika Solki-sanomaan ja viikoittainen tarkistus                     |
+| sisään | `GET /yki/api/arvioijat` (virkailijan istunto)                            | Listan CSV-lataus                                                                                      |
 
 Solkiin lähtevät kentät on lueteltu sivulla
 [Rekisteristä lähtevät tiedot](../technical/lahtevat-tiedot.md#solki-arvioija).
@@ -288,7 +286,6 @@ hallinnassa ja sen voi käynnistää sieltä.
 | Lista, tietosivu ja CSV                   | virkailijan `READ`-oikeus                                                        |
 | Lisäys, muokkaus, kaudet ja käsin lähetys | arvioijarekisterin oikeus ja muokkauksen feature flag päällä                     |
 | Hakemussivut                              | arvioijarekisterin oikeus; haku ja tarkistus vaativat muokkauksen feature flagin |
-| `POST /yki/api/arvioija`                  | OAuth2-oikeus `YKI_TALLENNUS`                                                    |
 
 Arvioijarekisterin oikeus (`Authority.YKI_ARVIOIJAREKISTERI`) osoittaa toistaiseksi samaan
 käyttöoikeuteen kuin `YKI_TALLENNUS`, koska oma käyttöoikeus on vasta tilattu.
@@ -331,41 +328,6 @@ docker compose up -d db
 Avaa `http://localhost:8080/kielitutkinnot`, valitse testikirjautumissivulta käyttäjä ja avaa
 valikosta "Arvioijat".
 
-### Solki lähettää arvioijan
-
-Tämä vaihe näyttää käyttöönoton välivaiheen. Rajapinta poistuu, kun arvioijarekisterin master on
-Kielitutkintorekisterissä, koska Solki ei silloin enää lähetä arvioijien tietoja.
-
-```shell
-B=http://localhost:8080/kielitutkinnot
-
-# Solkin roolissa toimiva testitoken. Se on voimassa minuutin, joten hae uusi tarvittaessa.
-TOKEN=$(curl -s -X POST $B/dev/oauth/token \
-  -d grant_type=client_credentials -d client_id=SOLKI -d client_secret=x | jq -r .access_token)
-
-curl -s $B/schema-examples/yki-arvioija.json > arvioija.json
-
-laheta() {
-  curl -s -w ' [%{http_code}]\n' -X POST $B/yki/api/arvioija \
-    -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data-binary @"$1"
-}
-
-laheta arvioija.json   # {"result":"OK"} [200]
-```
-
-Listalla on nyt Petro Testi Kivinen-Testi kahdella rivillä, suomi ja ruotsi, molemmat tilassa
-"Passivoitu", koska esimerkin kaudet ovat päättyneet. Avaa tietosivu ("Näytä"): kohdassa
-Arviointikaudet on kaksi päättynyttä kautta, yksi kummallekin kielelle, koska esimerkissä kielillä
-on eri päivät.
-
-Pakollisen kentän puuttuminen hylkää lähetyksen:
-
-```shell
-jq 'del(.katuosoite)' arvioija.json > virheellinen.json
-
-laheta virheellinen.json   # {"statusCode":"400 BAD_REQUEST","errors":[…],"result":"Failed"} [400]
-```
-
 ### Hakemus tarkistettavaksi
 
 Avaa arvioijalistalta "Käsittelemättömät hakemukset" ja paina "Hae uudet hakemukset". Kolme
@@ -388,9 +350,8 @@ oppijanumerorekisterin tiedoilla, ja kauden alkupäivänä on tämä päivä. Pa
 rekisteriin" täyttämättä ASHA-numeroa: lomake ilmoittaa, että numero on pakollinen. Kirjoita
 numero (esimerkiksi `OPH-1234-2026`) ja vahvista.
 
-- Arvioijalla on uusi voimassa oleva kausi kahdelle kielelle ja kaksi päättynyttä kautta.
-- Listalla hänen rivinsä ovat nyt tilassa "Aktiivinen": lista näyttää jokaiselta kieleltä
-  voimassa olevan kauden.
+- Arvioijalla on voimassa oleva kausi kahdelle kielelle.
+- Listalla on hänen rivinsä kummallekin kielelle tilassa "Aktiivinen".
 - Hakemus on poistunut tarkistettavista. Paina "Hae uudet hakemukset" uudelleen: se ei palaa.
 
 ### Lisää arvioija käsin
@@ -455,7 +416,6 @@ Testit, joista näkee toiminnan esimerkkeinä (`server/src/test/kotlin/fi/oph/ki
 | Lisäys ja yhteystietojen muokkaus       | `YkiArvioijaLisaysTest`, `YkiArvioijaMuokkausTest`                              |
 | Kaudet ja niiden säännöt                | `YkiArvioijaKausiTest`, `ArviointikausiTest`                                    |
 | Listan rivi ja tila                     | `ArviointioikeusnakymaTest`, `RekisterointitilaTest`, `YkiArvioijaTilaSqlTest`  |
-| Solkin lähettämä arvioija               | `YkiArvioijaSolkinLahetysTest`                                                  |
 | Feature flagit                          | `YkiArvioijaMuokkauskytkinTest`, `YkiArvioijaIntegraatiokytkinTest`             |
 | Lähetys Solkiin                         | `solki/YkiArvioijaSolkiTest`, `YkiArvioijaKausiLahetysTest`                     |
 | Säilytysaika ja poisto                  | `YkiArvioijaSailytysaikaTest`                                                   |

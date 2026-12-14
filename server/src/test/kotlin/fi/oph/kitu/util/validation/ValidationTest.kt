@@ -23,11 +23,7 @@ import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
 import fi.oph.kitu.yki.arvioijat.TallennaArvioija
 import fi.oph.kitu.yki.arvioijat.TallennaArvioijaValidation
-import fi.oph.kitu.yki.arvioijat.YkiArvioija
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaValidation
-import fi.oph.kitu.yki.arvioijat.YkiArviointioikeus
 import fi.oph.kitu.yki.suoritukset.Todistuskieli
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.params.ParameterizedTest
@@ -44,7 +40,6 @@ import kotlin.test.assertEquals
 @Import(DBContainerConfiguration::class)
 class ValidationTest(
     @param:Autowired val tiedonsiirto: TiedonsiirtoValidation,
-    @param:Autowired val arvioijaValidation: YkiArvioijaValidation,
     @param:Autowired val tallennaArvioijaValidation: TallennaArvioijaValidation,
     @param:Autowired val timeService: TestTimeService,
     @param:Autowired val arvioijaRepository: YkiArvioijaRepository,
@@ -168,43 +163,6 @@ class ValidationTest(
             suoritus
                 .copy(henkilo = suoritus.henkilo.copy(oid = Oid.parse("1.2.246.562.24.20281155246").getOrThrow()))
                 .right(),
-            result,
-        )
-    }
-
-    @Test
-    fun `Yki-arvioijaa, jonka oidia ei löydy oppijanumerorekisteristä, ei voi siirtää`() {
-        val arvioija =
-            YkiArvioija(
-                arvioijaOid = Oid.parse("1.2.246.562.24.20000000000").getOrThrow(),
-                henkilotunnus = null,
-                sukunimi = "Kivinen-Testi",
-                etunimet = "Petro Testi",
-                sahkopostiosoite = "devnull-2@oph.fi",
-                katuosoite = "Haltin vanha autiotupa",
-                postinumero = "99490",
-                postitoimipaikka = "Enontekiö",
-                ensimmainenRekisterointipaiva = LocalDate.of(2005, 1, 21),
-                arviointioikeudet =
-                    listOf(
-                        YkiArviointioikeus(
-                            kaudenAlkupaiva = LocalDate.of(2005, 12, 7),
-                            kaudenPaattymispaiva = LocalDate.of(2020, 12, 7),
-                            jatkorekisterointi = false,
-                            tila = YkiArvioijaTila.AKTIIVINEN,
-                            kieli = Tutkintokieli.FIN,
-                            tasot = setOf(Tutkintotaso.PT, Tutkintotaso.KT, Tutkintotaso.YT),
-                        ),
-                    ),
-            )
-
-        val result = arvioijaValidation.validate(arvioija)
-
-        assertEquals(
-            fail(
-                listOf("arvioijaOid"),
-                "Oppijanumeroa 1.2.246.562.24.20000000000 ei löydy Oppijanumerorekisteristä",
-            ),
             result,
         )
     }

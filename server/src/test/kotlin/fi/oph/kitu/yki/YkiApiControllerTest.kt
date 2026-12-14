@@ -29,9 +29,6 @@ import fi.oph.kitu.tiedontuontischema.YkiTarkastusarviointi
 import fi.oph.kitu.tyhjennaYkiSuoritukset
 import fi.oph.kitu.util.defaultObjectMapper
 import fi.oph.kitu.util.result.getOrThrow
-import fi.oph.kitu.yki.arvioijat.YkiArvioija
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
-import fi.oph.kitu.yki.arvioijat.YkiArviointioikeus
 import fi.oph.kitu.yki.arvioijat.arvioija
 import fi.oph.kitu.yki.arvioijat.arvioijaOid
 import fi.oph.kitu.yki.suoritukset.Todistuskieli
@@ -714,50 +711,6 @@ class YkiApiControllerTest(
     }
 
     @Test
-    fun `YKI-arvoija-json deserialisoituu YkiArvioijaksi`() {
-        val json = ClassPathResource("./yki-arvioija-example.json").file
-        val data = defaultObjectMapper.readValue(json, YkiArvioija::class.java)
-
-        assertEquals(Oid.parse("1.2.246.562.24.59267607404").getOrThrow(), data.arvioijaOid)
-        assertEquals(setOf(Tutkintotaso.PT, Tutkintotaso.KT, Tutkintotaso.YT), data.arviointioikeudet.first().tasot)
-    }
-
-    @Test
-    fun `Henkilötunnusta ei voi siirtää yki-arvioijalle vuodesta 2026 alkaen`() {
-        timeService.runWithFixedClock(LocalDate.of(2026, 1, 1).toInstant()) {
-            val arvioija =
-                YkiArvioija(
-                    arvioijaOid = Oid.parse("1.2.246.562.24.59267607404").getOrThrow(),
-                    henkilotunnus = "160800A172A",
-                    sukunimi = "Kivinen-Testi",
-                    etunimet = "Petro Testi",
-                    sahkopostiosoite = "devnull-2@oph.fi",
-                    katuosoite = "Haltin vanha autiotupa",
-                    postinumero = "99490",
-                    postitoimipaikka = "Enontekiö",
-                    ensimmainenRekisterointipaiva = LocalDate.of(2005, 1, 21),
-                    arviointioikeudet =
-                        listOf(
-                            YkiArviointioikeus(
-                                kaudenAlkupaiva = LocalDate.of(2005, 12, 7),
-                                kaudenPaattymispaiva = LocalDate.of(2020, 12, 7),
-                                jatkorekisterointi = false,
-                                tila = YkiArvioijaTila.AKTIIVINEN,
-                                kieli = Tutkintokieli.FIN,
-                                tasot = setOf(Tutkintotaso.PT, Tutkintotaso.KT, Tutkintotaso.YT),
-                            ),
-                        ),
-                )
-
-            postArvioija(arvioija) {
-                isBadRequest(
-                    "henkilotunnus: Kenttää henkilotunnus ei voi siirtää 1.1.2026 alkaen",
-                )
-            }
-        }
-    }
-
-    @Test
     fun `CSV-vienti näyttää taustalta täydennetyn opiskeluoikeus-OIDin`() {
         jdbcTemplate.tyhjennaYkiSuoritukset()
 
@@ -1311,13 +1264,6 @@ class YkiApiControllerTest(
         block: MockMvcResultMatchersDsl.() -> Unit,
     ) {
         post("/yki/api/suoritus", defaultObjectMapper.writeValueAsString(suoritus), block)
-    }
-
-    private fun postArvioija(
-        suoritus: YkiArvioija,
-        block: MockMvcResultMatchersDsl.() -> Unit,
-    ) {
-        post("/yki/api/arvioija", defaultObjectMapper.writeValueAsString(suoritus), block)
     }
 
     private fun post(

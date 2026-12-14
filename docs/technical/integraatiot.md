@@ -305,8 +305,7 @@ lähetetyksi, jolloin ONR-katko jättäisi pysyvän aukon Solkin kopioon.
 
 **Lähetysjono** elää `yki_arvioija`-taulun sarakkeissa `solkiin_lahetetty`, `solki_lahetysvirhe`,
 `solki_lahetysyritykset` ja `solki_viimeisin_lahetysyritys`. Rivi on jonossa, kun
-`solkiin_lahetetty IS NULL OR solkiin_lahetetty < muokattu`. Solkista sisään tullut push leimataan
-heti lähetetyksi, jottei Solkin oma data kaiu takaisin sille.
+`solkiin_lahetetty IS NULL OR solkiin_lahetetty < muokattu`.
 
 **Uudelleenyritykset** (`SolkiArvioijaScheduledTasks`): yksi synkroninen yritys tallennuksen
 jälkeen, sitten `FIXED_DELAY|900s` riveille `solki_lahetysyritykset < 3` ja `DAILY|02:15` kaikille
@@ -323,30 +322,15 @@ näkyvään virhesarakkeeseen. Vastausrunko otetaan mukaan, mutta **katkaistaan 
 Virkailija näkee tilan arvioijan tietosivun **Integraatiot**-kortissa ja voi käynnistää lähetyksen
 uudelleen. Listanäkymässä on suodatin `vainSolkiVirheet` ja etusivulla laskuri.
 
-### Sisääntulo (Solki → kitu)
+### Solki ei lähetä arvioijia
 
-Solki lähettää arvioijan rajapintaan `POST /yki/api/arvioija`. Mitä siitä tallennetaan, riippuu
-kytkimestä:
-
-- **Kytkin päällä:** vain yhteystiedot. Rekisterimerkintää Solki ei kirjoita: nimet tulevat ONR:stä
-  ja kaudet kitusta.
-- **Kytkin pois (siirtymävaihe):** koko lähetys. Jokainen arviointioikeus tallennetaan kielen
-  arviointikaudeksi (`YkiArvioijaKausiRepository.asetaKielenKausi`):
-  - Samoilla päivillä lähetetyt kielet kuuluvat samaan kauteen.
-  - Kieli poistetaan arvioijan muilta kausilta, jotka ovat päällekkäin lähetetyn jakson kanssa.
-    Jakson ulkopuoliset kaudet jäävät historiaksi.
-  - Kausitauluissa ei ole tallennettua tilaa. Solkin passivoima arviointioikeus, jonka
-    päättymispäivä puuttuu tai on vasta tulossa, tallennetaan eiliseen päättyvänä kautena.
-  - Arviointioikeus ilman alkupäivää saa alkupäiväkseen lähetyksen ensimmäisen rekisteröintipäivän.
-  - Lähetyksestä puuttuvien kielten kaudet jäävät ennalleen.
+Kielitutkintorekisteri on arvioijarekisterin master, eikä Solki lähetä arvioijien tietoja
+Kielitutkintorekisteriin. Aiempi sisääntulo `POST /yki/api/arvioija` on poistettu.
 
 ### Kytkin `kitu.yki.arvioijarekisteri.integraatio.enabled`
 
-Ohjaa molempia suuntia.
-
-- **Päällä:** lähetys on käytössä ja sisääntulo kavennetaan yhteystietoihin.
-- **Pois:** lähetettävät rivit jäävät jonoon ja lähtevät takautuvasti kytkimen avautuessa, ja
-  Solkin koko payload otetaan vastaan ja tallennetaan.
+- **Päällä:** automaattinen lähetys Solkiin on käytössä.
+- **Pois:** lähetettävät rivit jäävät jonoon ja lähtevät takautuvasti kytkimen avautuessa.
 - Kytkin on erillinen osoitteesta: `kitu.yki.baseUrl` on asetettu joka ympäristössä (myös local ja
   e2e dev-stubiin), joten sen olemassaolo ei kerro, saako lähettää.
 - **Virkailijan käsin käynnistämä lähetys ei katso kytkintä.** Tietosivun "Lähetä uudelleen
