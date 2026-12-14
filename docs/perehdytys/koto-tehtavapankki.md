@@ -1,6 +1,6 @@
 # Kotoutumiskoulutuksen tehtäväpankki
 
-_Päivitetty viimeksi 1.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 14.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                      |
 | ------------------------------------------- |
@@ -354,6 +354,8 @@ Lopuksi voit poistaa bucketin: `docker compose exec localstack awslocal s3 rb --
 Dokumentaatio:
 
 - [Integraatiot](../technical/integraatiot.md): Koealusta ja tehtäväpankin tietovirrat
+- [Kielitutkintorekisterin ylläpito ja tekninen dokumentaatio (sisäinen)](https://wiki.eduuni.fi/spaces/ophPPK/pages/669731963/Kielitutkintorekisterin+yll%C3%A4pito+ja+tekninen+dokumentaatio+sis%C3%A4inen)
+  eDuuni-wikissä: Koealustan Moodle-rajapinnan dokumentaatio
 - [Eräajot](../db-scheduler): eräajojen kuvaukset ja käyttöliittymä
 - `CLAUDE.md`: tuonnin järjestys ja muut toteutuksen yksityiskohdat
 

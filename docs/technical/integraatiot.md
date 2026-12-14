@@ -211,6 +211,8 @@ OPH:n keskitetty koodistopalvelu, mm. kielikoodien ja luokitusten validointiin.
 **Paketti:** `kotoutumiskoulutus/koealusta/` · **Suunta:** haku + tiedoston tuonti
 
 Moodle-pohjainen kielitestialusta, josta haetaan suoritustietoja ja Moodle-XML-tehtäväpaketteja.
+Koealustan Moodle-rajapinnan dokumentaatio on eDuuni-wikissä sivulla
+[Kielitutkintorekisterin ylläpito ja tekninen dokumentaatio (sisäinen)](https://wiki.eduuni.fi/spaces/ophPPK/pages/669731963/Kielitutkintorekisterin+yll%C3%A4pito+ja+tekninen+dokumentaatio+sis%C3%A4inen).
 
 - Valmiit suoritukset haetaan inkrementaalisesti (`from`-vesileima db-schedulerin tilassa;
   virheellisen ajon jälkeen vesileima jää sekuntia ennen varhaisinta epäonnistunutta
