@@ -37,8 +37,8 @@ selvitettäviin asioihin:
 
 1. Kitu lähettää Solkiin koulutettavina hakijat, joiden hakemus on Hakemuspalvelussa käsittelyssä ja
    joiden kielitaitovaatimus on merkitty täyttyväksi (haetut kielet ja tasot), jotta Solki voi kutsua
-   hakijat arvioijakoulutukseen (ks. [Koulutettavat](#koulutettavat)). Lähetys on toteutettu, mutta
-   se ei ole päällä missään ympäristössä. Sopimatta on, kouluttaako Solki arvioijat tuotannossa vai
+   hakijat arvioijakoulutukseen (ks. [Koulutettavat](#koulutettavat)). Lähetys on toteutettu, ja se on
+   päällä vain QA:ssa. Sopimatta on, kouluttaako Solki arvioijat tuotannossa vai
    erillisessä koulutusympäristössä; osoite on siksi oma asetuksensa.
 2. Arvioijakoulutuksen harjoitusarvioinnit tehdään oikeista tutkintosuorituksista, ja
    harjoittelija näkee tutkinnon suorittajan nimen. Selvitettävänä ovat käyttöoikeudet
@@ -261,7 +261,8 @@ ja hakemussivun painikkeesta):
 
 - Osoite ja tunnukset ovat omia asetuksiaan: `kitu.yki.arvioijarekisteri.koulutettavat.baseUrl`,
   `.username` ja `.password`. Tunnukset ovat oletuksena samat kuin arvioijien lähetyksessä. Tyhjä
-  osoite tarkoittaa, ettei koulutettavia lähetetä; näin on kaikissa oikeissa ympäristöissä. Lähetys
+  osoite tarkoittaa, ettei koulutettavia lähetetä. QA:ssa osoite on sama Solkin testiympäristö kuin
+  arvioijien lähetyksessä (`${kitu.yki.baseUrl}`); untuvassa ja tuotannossa se on tyhjä. Lähetys
   ei riipu arvioijarekisterin integraation feature flagista.
 - Nimet ja syntymäpäivä tulevat oppijanumerorekisteristä, kielet ja tasot hakemukselta. Yhteystiedoissa
   hakemus voittaa oppijanumerorekisterin.
