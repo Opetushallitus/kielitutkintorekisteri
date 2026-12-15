@@ -259,7 +259,12 @@ object YkiSuoritusPage {
                         +UiText.Yki.opiskeluoikeudenOid
                         +": "
                         copyable(opiskeluoikeusOid.toString()) {
-                            a(href = "/koski/oppija/$opiskeluoikeusOid?opiskeluoikeudenTyyppi=kielitutkinto") {
+                            val oppijanumero = suoritus.suorittajanOID
+                            if (oppijanumero != null) {
+                                a(href = "/koski/oppija/$oppijanumero?opiskeluoikeudenTyyppi=kielitutkinto") {
+                                    +opiskeluoikeusOid.toString()
+                                }
+                            } else {
                                 +opiskeluoikeusOid.toString()
                             }
                         }
