@@ -6,13 +6,12 @@ import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
-import fi.oph.kitu.yki.arvioijat.Sailytysaika
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
-import fi.oph.kitu.yki.arvioijat.YkiArvioijaService
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.Instant
 import java.time.LocalDate
@@ -20,13 +19,17 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @SpringBootTest
 @Import(DBContainerConfiguration::class)
 class YkiArvioijaSailytysaikaTest(
     @param:Autowired private val repository: YkiArvioijaRepository,
+    @param:Autowired private val kausiRepository: YkiArvioijaKausiRepository,
     @param:Autowired private val poistoRepository: YkiArvioijaPoistoRepository,
     @param:Autowired private val jdbcTemplate: JdbcTemplate,
     @param:Autowired private val service: YkiArvioijaService,
@@ -34,119 +37,267 @@ class YkiArvioijaSailytysaikaTest(
 ) {
     private val hetki = Instant.parse("2026-06-01T09:00:00Z")
     private val tanaan = LocalDate.of(2026, 6, 1)
-    private val umpeutunut = tanaan.minusYears(Sailytysaika.VUOSIA).minusDays(1)
-    private val juuriJaAlle = tanaan.minusYears(Sailytysaika.VUOSIA).plusDays(1)
+    private val umpeutunut = tanaan.minusYears(5).minusDays(1)
+    private val sailyva = tanaan.minusYears(5)
+    private val oid = Oid.parse("1.2.246.562.24.20281155246").getOrThrow()
 
     @BeforeEach
+    @AfterEach
     fun nukeDb() {
-        repository.deleteAll()
+        jdbcTemplate.update("DELETE FROM yki_arvioijahakemus")
+        jdbcTemplate.update("DELETE FROM yki_arvioija")
         jdbcTemplate.update("DELETE FROM yki_arvioija_poisto")
     }
 
-    private fun poista(): Int {
-        var poistetut = 0
-        timeService.runWithFixedClock(hetki) { poistetut = service.poistaSailytysajanYlittaneet() }
-        return poistetut
+    private fun anonymisoi(): Int {
+        var anonymisoidut = 0
+        timeService.runWithFixedClock(hetki) { anonymisoidut = service.anonymisoiSailytysajanYlittaneet() }
+        return anonymisoidut
+    }
+
+    private fun rivi(id: Int): Map<String, Any?> =
+        jdbcTemplate.queryForMap("SELECT * FROM yki_arvioija WHERE id = ?", id)
+
+    @Test
+    fun `umpeutuneen merkinnan henkilotiedot tyhjennetaan mutta kaudet sailyvat`() {
+        val id = tallenna(kaudenPaattymispaiva = umpeutunut, ashaNumero = "OPH-1234-2021")
+        jdbcTemplate.update(
+            "UPDATE yki_arvioija SET henkilotunnus = '010180-9026', puhelinnumero = '0401234567', " +
+                "solki_tunnus = 'A00001', solki_lahetysvirhe = 'oppijanumero: $oid' WHERE id = ?",
+            id,
+        )
+        val muutoslokinRivit = repository.findKausihistoria(id).size
+
+        assertEquals(1, anonymisoi())
+
+        assertNull(repository.findArvioijaById(id), "anonymisoitu merkinta ei nay")
+        val rivi = rivi(id)
+        assertNotNull(rivi["anonymisoitu"])
+        listOf(
+            "arvioija_oid",
+            "henkilotunnus",
+            "sukunimi",
+            "etunimet",
+            "sahkopostiosoite",
+            "katuosoite",
+            "postinumero",
+            "postitoimipaikka",
+            "puhelinnumero",
+            "solki_tunnus",
+            "solki_lahetysvirhe",
+        ).forEach { sarake -> assertNull(rivi[sarake], sarake) }
+        assertNotNull(rivi["arvioijan_ensimmainen_rekisterointipaiva"])
+
+        val kausi = kausiRepository.findKaudet(id).single()
+        assertEquals(umpeutunut, kausi.paattymispaiva)
+        assertNull(kausi.ashaNumero)
+        val historia = repository.findKausihistoria(id)
+        assertEquals(muutoslokinRivit, historia.size, "muutosloki sailyy")
+        assertTrue(historia.all { it.ashaNumero == null }, "muutoslokin ASHA-numerot tyhjennetaan")
+        assertEquals(
+            listOf(Tutkintokieli.FIN to listOf("PT")),
+            jdbcTemplate.query(
+                """
+                SELECT oikeus.kieli, oikeus.tasot
+                FROM yki_arvioija_arviointikausi_oikeus oikeus
+                JOIN yki_arvioija_arviointikausi kausi ON kausi.id = oikeus.kausi_id
+                WHERE kausi.arvioija_id = ?
+                """.trimIndent(),
+                { rs, _ ->
+                    Tutkintokieli.valueOf(rs.getString("kieli")) to
+                        (rs.getArray("tasot").array as Array<*>).map { it.toString() }
+                },
+                id,
+            ),
+        )
     }
 
     @Test
-    fun `umpeutuneen kauden merkinta poistetaan`() {
-        val id = tallenna(kaudenPaattymispaiva = umpeutunut)
-
-        assertEquals(1, poista())
-        assertNull(repository.findArvioijaById(id), "merkinnan on poistuttava")
-    }
-
-    @Test
-    fun `poistetusta merkinnasta kirjataan poistoilmoitus Solki-jonoon`() {
+    fun `anonymisoidusta merkinnasta kirjataan poistoilmoitus Solki-jonoon alkuperaisella oppijanumerolla`() {
         tallenna(kaudenPaattymispaiva = umpeutunut)
 
-        poista()
+        anonymisoi()
 
-        val ilmoitus = poistoRepository.findLahetettavat().single()
-        assertEquals("1.2.246.562.24.20281155246", ilmoitus.arvioijaOid.toString())
+        assertEquals(oid, poistoRepository.findLahetettavat().single().arvioijaOid)
     }
 
     @Test
     fun `sailyvasta merkinnasta ei kirjata poistoilmoitusta`() {
-        tallenna(kaudenPaattymispaiva = juuriJaAlle)
+        tallenna(kaudenPaattymispaiva = sailyva)
 
-        poista()
+        anonymisoi()
 
         assertEquals(0, poistoRepository.findLahetettavat().size)
     }
 
     @Test
     fun `sailytysajan sisalla oleva merkinta sailyy`() {
-        val id = tallenna(kaudenPaattymispaiva = juuriJaAlle)
+        val id = tallenna(kaudenPaattymispaiva = sailyva)
 
-        assertEquals(0, poista())
+        assertEquals(0, anonymisoi())
+        assertEquals(oid, repository.findArvioijaById(id)?.arvioijaOid)
+    }
+
+    @Test
+    fun `voimassa oleva arviointioikeus suojaa anonymisoinnilta`() {
+        val id = tallenna(kaudenPaattymispaiva = umpeutunut, toinenOikeus = tanaan.plusYears(1))
+
+        assertEquals(0, anonymisoi(), "yksikin voimassa oleva oikeus riittaa suojaksi")
         assertNotNull(repository.findArvioijaById(id))
     }
 
     @Test
-    fun `voimassa oleva arviointioikeus suojaa poistolta`() {
-        val id =
-            tallenna(
-                kaudenPaattymispaiva = umpeutunut,
-                toinenOikeus = tanaan.plusYears(1),
-            )
-
-        assertEquals(0, poista(), "yksikin voimassa oleva oikeus riittaa suojaksi")
-        assertNotNull(repository.findArvioijaById(id))
-    }
-
-    @Test
-    fun `merkinta jonka kausi on avoin ei poistu koskaan`() {
+    fun `merkinta jonka kausi on avoin ei anonymisoidu koskaan`() {
         val id = tallenna(kaudenPaattymispaiva = null)
 
-        assertEquals(0, poista(), "avoimella kaudella ei ole sailytysajan alkuhetkea")
+        assertEquals(0, anonymisoi(), "avoimella kaudella ei ole sailytysajan alkuhetkea")
         assertNotNull(repository.findArvioijaById(id))
     }
 
     @Test
-    fun `merkinta ilman kausia ei poistu`() {
-        val id = repository.tallenna(arvioija(oikeudet = emptyList<Testioikeus>()))
+    fun `merkinta ilman kausia ei anonymisoidu`() {
+        val id = repository.tallenna(arvioija(oid = oid, oikeudet = emptyList()))
 
-        assertEquals(0, poista())
+        assertEquals(0, anonymisoi())
         assertNotNull(repository.findArvioijaById(id))
     }
 
     @Test
-    fun `manuaalinen passivointihetki ratkaisee kauden paattymispaivan sijaan`() {
-        // Kesken kauden passivoitu: sailytysaika alkaa passivointihetkesta, joka on aiempi.
+    fun `vanha passivointileima ei aloita sailytysaikaa vaan viimeisen kauden paattyminen`() {
         val id =
             tallenna(
-                kaudenPaattymispaiva = juuriJaAlle,
+                kaudenPaattymispaiva = sailyva,
                 passivoitu = umpeutunut.atStartOfDay().atOffset(ZoneOffset.UTC),
             )
 
-        assertEquals(1, poista())
+        assertEquals(0, anonymisoi())
+        assertNotNull(repository.findArvioijaById(id))
+    }
+
+    @Test
+    fun `tunnin sailytysaika alkaa paattymispaivaa seuraavana keskiyona Suomen aikaa`() {
+        val eilen = tanaan.minusDays(1)
+        val id = tallenna(kaudenPaattymispaiva = eilen)
+        val tunti = Sailytysaika.parse("1h")
+
+        val puoliYksi = Instant.parse("2026-05-31T21:30:00Z")
+        assertEquals(emptyList(), repository.anonymisoiSailytysajanYlittaneet(tanaan, tunti.raja(puoliYksi)))
+        assertNotNull(repository.findArvioijaById(id), "klo 00.30 tunti ei ole vielä kulunut")
+
+        val puoliKaksi = Instant.parse("2026-05-31T22:30:00Z")
+        assertEquals(listOf(oid), repository.anonymisoiSailytysajanYlittaneet(tanaan, tunti.raja(puoliKaksi)))
         assertNull(repository.findArvioijaById(id))
     }
 
     @Test
-    fun `poisto vie mukanaan arviointioikeudet ja kausihistorian`() {
-        val id = tallenna(kaudenPaattymispaiva = umpeutunut)
-        assertEquals(1, repository.findKausihistoria(id).size, "kausihistoria on kirjattu")
+    fun `toinen ajo ei kasittele anonymisoitua merkintaa uudelleen`() {
+        tallenna(kaudenPaattymispaiva = umpeutunut)
+        assertEquals(1, anonymisoi())
+        poistoRepository.findLahetettavat().forEach { poistoRepository.merkitseLahetetyksi(it.id) }
 
-        poista()
+        assertEquals(0, anonymisoi())
+        assertEquals(0, poistoRepository.findLahetettavat().size)
+    }
 
-        assertEquals(0, repository.findKausihistoria(id).size, "historian on poistuttava kaskadina")
+    @Test
+    fun `anonymisoitu merkinta ei nay listalla, laskureissa eika Solki-lahetysjonossa`() {
+        tallenna(kaudenPaattymispaiva = umpeutunut)
+        val sailyvaId =
+            repository.tallenna(
+                arvioija(
+                    oid = arvioijaOid(2),
+                    oikeudet = listOf(oikeus(Tutkintokieli.SWE, sailyva)),
+                ),
+                tanaan = tanaan,
+            )
+
+        anonymisoi()
+
+        assertEquals(
+            listOf(sailyvaId),
+            repository.findForListView(YkiArvioijaParams(), tanaan).map { it.arvioijaId },
+        )
+        assertEquals(1, repository.countForListView(YkiArvioijaParams(), tanaan))
+        assertEquals(1, repository.countAnonymisoimattomat())
+        assertEquals(listOf(sailyvaId), repository.findAnonymisoimattomat().map { it.id!!.toInt() })
+        assertEquals(listOf(sailyvaId), repository.findLahetettavat().map { it.id!!.toInt() })
+    }
+
+    @Test
+    fun `samalla oppijanumerolla uudelleen lisatty arvioija saa uuden merkinnan`() {
+        val vanhaId = tallenna(kaudenPaattymispaiva = umpeutunut)
+        anonymisoi()
+
+        val uusiId = repository.tallenna(arvioija(oid = oid, oikeudet = listOf(oikeus(Tutkintokieli.FIN, null))))
+
+        assertNotEquals(vanhaId, uusiId)
+        assertNotNull(rivi(vanhaId)["anonymisoitu"])
+        assertEquals(oid, repository.findByArvioijaOid(oid)?.arvioijaOid)
+        assertEquals(1, poistoRepository.poistaUudelleenLisattyjenIlmoitukset(), "lahtematon ilmoitus pudotetaan")
+    }
+
+    @Test
+    fun `hakemuksen kirjanpidosta tyhjennetaan vain anonymisoidun henkilon oppijanumero`() {
+        val anonymisoitavaId = tallenna(kaudenPaattymispaiva = umpeutunut)
+        val sailyvaOid = arvioijaOid(2)
+        val sailyvaId =
+            repository.tallenna(
+                arvioija(oid = sailyvaOid, oikeudet = listOf(oikeus(Tutkintokieli.SWE, sailyva))),
+                tanaan = tanaan,
+            )
+        kirjaaHakemus("1.2.246.562.11.00000000001", oid, anonymisoitavaId)
+        kirjaaHakemus("1.2.246.562.11.00000000002", sailyvaOid, sailyvaId)
+
+        anonymisoi()
+
+        assertEquals(
+            mapOf("1.2.246.562.11.00000000001" to null, "1.2.246.562.11.00000000002" to sailyvaOid.toString()),
+            jdbcTemplate
+                .query("SELECT hakemus_oid, henkilo_oid FROM yki_arvioijahakemus") { rs, _ ->
+                    rs.getString("hakemus_oid") to rs.getString("henkilo_oid")
+                }.toMap(),
+        )
+    }
+
+    @Test
+    fun `henkilotietoja ei voi tyhjentaa merkitsematta merkintaa anonymisoiduksi`() {
+        val id = tallenna(kaudenPaattymispaiva = sailyva)
+
+        assertFailsWith<DataIntegrityViolationException> {
+            jdbcTemplate.update("UPDATE yki_arvioija SET sukunimi = NULL WHERE id = ?", id)
+        }
+        assertFailsWith<DataIntegrityViolationException> {
+            jdbcTemplate.update("UPDATE yki_arvioija SET anonymisoitu = now() WHERE id = ?", id)
+        }
+    }
+
+    private fun kirjaaHakemus(
+        hakemusOid: String,
+        henkiloOid: Oid,
+        arvioijaId: Int,
+    ) {
+        jdbcTemplate.update(
+            "INSERT INTO yki_arvioijahakemus (hakemus_oid, henkilo_oid, tila, arvioija_id, kasitelty) " +
+                "VALUES (?, ?, 'KASITELTY', ?, now())",
+            hakemusOid,
+            henkiloOid.toString(),
+            arvioijaId,
+        )
     }
 
     private fun tallenna(
         kaudenPaattymispaiva: LocalDate?,
         toinenOikeus: LocalDate? = null,
         passivoitu: OffsetDateTime? = null,
+        ashaNumero: String? = null,
     ): Int {
         val arvioija =
             arvioija(
-                oid = Oid.parse("1.2.246.562.24.20281155246").getOrThrow(),
-                sahkopostiosoite = null,
+                oid = oid,
+                sahkopostiosoite = "arvioija@example.com",
                 oikeudet =
                     listOfNotNull(
-                        oikeus(Tutkintokieli.FIN, kaudenPaattymispaiva),
+                        oikeus(Tutkintokieli.FIN, kaudenPaattymispaiva, ashaNumero),
                         toinenOikeus?.let { oikeus(Tutkintokieli.SWE, it) },
                     ),
             )
@@ -160,10 +311,12 @@ class YkiArvioijaSailytysaikaTest(
     private fun oikeus(
         kieli: Tutkintokieli,
         paattyy: LocalDate?,
+        ashaNumero: String? = null,
     ) = arviointioikeus(
         kieli = kieli,
         tasot = setOf(Tutkintotaso.PT),
         kaudenAlkupaiva = paattyy?.minusYears(5) ?: LocalDate.of(2010, 1, 1),
         kaudenPaattymispaiva = paattyy,
+        ashaNumero = ashaNumero,
     )
 }

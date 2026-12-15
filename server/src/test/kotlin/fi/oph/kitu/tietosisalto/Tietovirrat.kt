@@ -184,7 +184,7 @@ object Tietovirrat {
             otsikko = "Poistetut YKI-arvioijat Solki-järjestelmään",
             vastaanottaja = "Jyväskylän yliopiston Solki-järjestelmä",
             milloin =
-                "Kun arvioijan merkintä poistetaan Kielitutkintorekisteristä säilytysajan päätyttyä. " +
+                "Kun arvioijan henkilötiedot poistetaan Kielitutkintorekisteristä säilytysajan päätyttyä. " +
                     "Epäonnistunut lähetys yritetään ajastetusti uudelleen.",
             miksi = "Solki saa tiedon, ettei henkilö ole enää arvioijarekisterissä.",
             juuri = SolkiArvioijaPoistoRequest::class,

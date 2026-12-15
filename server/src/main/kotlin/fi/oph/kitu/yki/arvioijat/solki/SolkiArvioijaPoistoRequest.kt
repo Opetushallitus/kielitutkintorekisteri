@@ -12,7 +12,7 @@ import java.time.OffsetDateTime
 data class SolkiArvioijaPoistoRequest(
     @Kuvaus("Poistetun arvioijan oppijanumero")
     val arvioijaOid: String,
-    @Kuvaus("Hetki, jona arvioija poistettiin Kielitutkintorekisteristä")
+    @Kuvaus("Hetki, jona arvioijan henkilötiedot poistettiin Kielitutkintorekisteristä")
     @param:JsonFormat(shape = JsonFormat.Shape.STRING)
     val versio: OffsetDateTime,
     @Kuvaus("Arvioijan tila")

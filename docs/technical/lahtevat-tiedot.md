@@ -334,7 +334,7 @@ Jokaisesta kielestä on oma arviointioikeutensa. Tietoryhmän tekninen nimi sano
 ## Poistetut YKI-arvioijat Solki-järjestelmään
 
 - **Vastaanottaja:** Jyväskylän yliopiston Solki-järjestelmä
-- **Milloin:** Kun arvioijan merkintä poistetaan Kielitutkintorekisteristä säilytysajan päätyttyä. Epäonnistunut lähetys yritetään ajastetusti uudelleen.
+- **Milloin:** Kun arvioijan henkilötiedot poistetaan Kielitutkintorekisteristä säilytysajan päätyttyä. Epäonnistunut lähetys yritetään ajastetusti uudelleen.
 - **Miksi:** Solki saa tiedon, ettei henkilö ole enää arvioijarekisterissä.
 - **Huomio:** Poistetusta arvioijasta ei lähetetä nimeä, yhteystietoja eikä arviointioikeuksia.
 - **Huomio:** Ilmoitus lähetetään samaan osoitteeseen kuin arvioijan tiedot.
@@ -342,7 +342,7 @@ Jokaisesta kielestä on oma arviointioikeutensa. Tietoryhmän tekninen nimi sano
 | Tieto | Pakollinen | Muoto ja sallitut arvot | Tekninen nimi |
 | --- | --- | --- | --- |
 | Poistetun arvioijan oppijanumero | kyllä | teksti | `arvioijaOid` |
-| Hetki, jona arvioija poistettiin Kielitutkintorekisteristä | kyllä | päivämäärä ja kellonaika | `versio` |
+| Hetki, jona arvioijan henkilötiedot poistettiin Kielitutkintorekisteristä | kyllä | päivämäärä ja kellonaika | `versio` |
 | Arvioijan tila | kyllä | `POISTETTU` | `tila` |
 
 <a id="ilmoittautumisjarjestelma-arviointitila"></a>

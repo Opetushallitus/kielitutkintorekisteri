@@ -119,10 +119,14 @@ välein ja uusii vain rivit, joilla on yrityksiä jäljellä (enintään 3).
 
 Yöllinen ajo (02:15), joka poimii kaikki lähettämättömät rivit yrityslaskurista välittämättä.
 
-### Poista sailytysajan ylittaneet YKI-arvioijamerkinnat
+### Anonymisoi sailytysajan ylittaneet YKI-arvioijamerkinnat
 
-Poistaa arvioijamerkinnät, joiden säilytysaika on täyttynyt. Ei poista arvioijaa, jolla on yhä
-voimassa oleva tai tuleva kausi.
+Tyhjentää henkilötiedot arvioijamerkinnöiltä, joiden viimeisen arviointikauden päättymisestä on
+kulunut säilytysaika (`kitu.yki.arvioijarekisteri.sailytysaika`: 5 vuotta, untuvassa tunti).
+Kaudet, kielet, tasot ja päivät säilyvät tilastointia varten, mutta merkintä ei enää näy
+käyttöliittymässä, ja Solkille lähetetään poistoilmoitus. Ei koske arvioijaa, jolla on yhä
+voimassa oleva tai tuleva kausi. Ajetaan öisin (04:15), untuvassa tunnin välein. Sääntö on
+arvaus: OPH ei ole vielä päättänyt arvioijarekisterin säilytysajasta.
 
 ### Hae YKI-arvioijahakemukset atarusta
 

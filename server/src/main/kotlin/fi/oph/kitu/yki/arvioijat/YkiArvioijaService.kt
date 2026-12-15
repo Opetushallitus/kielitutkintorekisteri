@@ -31,6 +31,7 @@ class YkiArvioijaService(
     private val auditLogger: AuditLogger,
     private val timeService: TimeService,
     private val solki: SolkiArvioijaService,
+    private val asetukset: ArvioijarekisteriAsetukset,
 ) {
     @WithSpan
     fun haeSivullinen(params: YkiArvioijaParams): List<YkiArvioijaListRow> =
@@ -127,23 +128,23 @@ class YkiArvioijaService(
         return lahetaSolkiin(id)
     }
 
-    /**
-     * Ajastettu (§6.2). Poisto on peruuttamaton, joten tehtava on oletuksena kaytannossa pois
-     * paalta ja otetaan kayttoon vasta kun poistuvien maara on tarkistettu untuvassa.
-     */
     @WithSpan
-    fun poistaSailytysajanYlittaneet(): Int {
-        val tanaan = timeService.today()
-        val poistetut = repository.poistaSailytysajanYlittaneet(tanaan, tanaan.minusYears(Sailytysaika.VUOSIA))
+    fun anonymisoiSailytysajanYlittaneet(): Int {
+        val nyt = timeService.now()
+        val anonymisoidut =
+            repository.anonymisoiSailytysajanYlittaneet(
+                tanaan = nyt.atZone(TimeService.zoneId).toLocalDate(),
+                raja = asetukset.sailytysaika.raja(nyt),
+            )
 
         // Ajastetussa tehtavassa ei ole AuditContextia, joten auditLogger.log ei toimi.
-        auditLogger.logAllInternalOnly("Yki arvioija poistettu sailytysajan umpeuduttua", poistetut) { oid ->
+        auditLogger.logAllInternalOnly("Yki arvioija anonymisoitu sailytysajan umpeuduttua", anonymisoidut) { oid ->
             arrayOf("arvioija.oid" to oid.toString())
         }
 
-        if (poistetut.isNotEmpty()) solki.lahetaPoistot()
+        if (anonymisoidut.isNotEmpty()) solki.lahetaPoistot()
 
-        return poistetut.size
+        return anonymisoidut.size
     }
 
     /**

@@ -82,7 +82,7 @@ class DashboardService(
 
     private fun computeYkiArvioijat(): YkiArvioijaStats =
         YkiArvioijaStats(
-            arvioijaCount = ykiArvioijaRepository.count(),
+            arvioijaCount = ykiArvioijaRepository.countAnonymisoimattomat(),
             arvioijaSolkiErrorCount = ykiArvioijaRepository.countSolkiLahetysvirheet(),
             arvioijahakemusVirheCount =
                 arvioijahakemusVirheRepository.takeIf { arvioijarekisteriAsetukset.hakemustenTuontiKaytossa }?.count(),
