@@ -1,130 +1,73 @@
 # Operations: hälytykset, päivitykset ja jatkuva ylläpito
 
-_Päivitetty viimeksi 8.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 15.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
-| Agenda                 |
-| ---------------------- |
-| 1. Vastuualueet        |
-| 2. Sanasto             |
-| 3. Signaalin elinkaari |
-| 4. Tekninen yleiskuva  |
-| 5. Ansat ja päätökset  |
-| 6. Ylläpito            |
-| 7. Kokeile itse        |
-| Kysymykset             |
-| 8. Lisälukemista       |
+Tämä sivu poikkeaa sarjan muista sivuista: se on käsikirja. Ensin kerrotaan, mikä hoituu ilman
+ihmistä. Sen jälkeen jokaiselle tavalliselle syylle tarttua ylläpitoon on oma osionsa, jossa on
+vaiheet sekä AWS-konsolissa että Claude Codella.
 
-## 1. Vastuualueet
+| Agenda                             |
+| ---------------------------------- |
+| 1. Mikä hoituu itsestään           |
+| 2. Ennen kuin aloitat              |
+| 3. Hälytys Slackissa               |
+| 4. Renovaten PR ei mergeydy        |
+| 5. Tietokantakysely                |
+| 6. Konfiguraation muutos           |
+| 7. Pääsyloki: onko polkua kutsuttu |
+| 8. Kokeile itse: eräajon vika      |
+| Kysymykset                         |
+| 9. Lisälukemista                   |
 
-Jatkuva ylläpito on neljä asiaa: hälytyksiin reagointi, integraatioiden virheiden seuranta,
-riippuvuuspäivitykset ja varmuuskopiot. Suurin osa niistä hoituu itsestään, ja kehittäjän työ on
-reagoida siihen, mikä ei hoitunut.
-
-| Osapuoli       | Rooli                                                                                                |
-| -------------- | ---------------------------------------------------------------------------------------------------- |
-| Kehittäjä      | Seuraa Slack-kanavia, selvittää hälytykset, hyväksyy isot päivitykset ja korjaa epäonnistuneet ajot. |
-| OPH-virkailija | Näkee etusivulta integraatioiden virheet ja korjaa ne, jotka johtuvat datasta.                       |
-| CloudWatch     | Kerää lokit, tracet ja mittarit ja laukaisee hälytykset.                                             |
-| AWS Chatbot    | Välittää hälytykset ja AWS:n ilmoitukset Slackiin.                                                   |
-| Renovate       | Avaa riippuvuuspäivitysten PR:t ja vie pienet päivitykset tuotantoon itse.                           |
-| GitHub Actions | Ilmoittaa epäonnistuneesta putkesta, ajaa CodeQL-analyysin ja viikoittaisen AWS-tarkistuksen.        |
-| AWS Backup     | Ottaa tietokannasta varmuuskopiot.                                                                   |
+## 1. Mikä hoituu itsestään
 
 [![Operations — mistä viat ja virheet näkee](../technical/kaaviot/operations-signaalit.svg)](https://raw.githubusercontent.com/Opetushallitus/kielitutkintorekisteri/refs/heads/main/docs/technical/kaaviot/operations-signaalit.svg)
 
-Kolme asiaa, jotka kannattaa panna merkille:
+| Mikä                            | Miten se hoituu                                                                                                                                                               |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deploy                          | Mainiin yhdistetty muutos kulkee putkessa untuvalle, QA:lle ja tuotantoon. Ks. [Infra ja CI/CD](./infra-ja-cicd.md).                                                          |
+| Riippuvuuspäivitykset           | Renovate avaa PR:n kolme päivää julkaisun jälkeen. Minor-, patch- ja actionien digest-päivitykset se lisää merge queueen itse, ja ne menevät tuotantoon.                      |
+| Käyttöjärjestelmän paketit      | Jokainen imagen rakennus hakee uusimmat paketit.                                                                                                                              |
+| Lambda-runtimet                 | Seuraavat `aws-cdk-lib`-kirjaston versiota, jonka Renovate päivittää.                                                                                                         |
+| Varmuuskopiot                   | AWS Backup ottaa tietokannasta tilannekuvan päivittäin, viikoittain ja kuukausittain ja säilyttää ne viisi vuotta. Aurora palauttaa mihin tahansa hetkeen vuorokauden ajalta. |
+| Eräajon kaatuminen              | Eräajo ajetaan uudelleen aikataulunsa mukaan. Jos syy oli ohimenevä, seuraava ajo onnistuu.                                                                                   |
+| Integraatioiden uudelleenyritys | Epäonnistunut lähetys KOSKI-järjestelmään, KIOSiin ja Solkiin yritetään uudelleen seuraavalla ajolla.                                                                         |
+| Datavirheet                     | KOSKI-järjestelmän hylkäämät suoritukset ja tuonnin virheet näkyvät etusivulla OPH:n virkailijalle, joka korjaa ne. Ne eivät hälytä.                                          |
+| Hälytyksen päättyminen          | Alarm palaa tilaan `OK`, kun mittari palaa rajan alle. Hälytystä ei kuitata.                                                                                                  |
+| Tietoturvatarkistukset          | CodeQL analysoi koodin PR:issä ja viikoittain, ECR skannaa jokaisen imagen ja AWS audit etsii viikoittain orvot stackit. Ne raportoivat, eivät korjaa.                        |
 
-- **Virheitä on kahta lajia.** Tekninen vika (sovellus ei vastaa, eräajo kaatuu, poikkeus lokissa)
-  tulee hälytyksenä Slackiin. Datasta johtuva virhe (KOSKI-järjestelmä hylkää suorituksen,
-  henkilöä ei löydy) ei hälytä, vaan näkyy sovelluksen etusivulla ja virhenäkymissä.
-- **Slack:** Hälytykset, AWS:n ennakkoilmoitukset, haavoittuvuudet ja
-  epäonnistuneet putket tulevat samoille kanaville. Konsoliin mennään vasta selvittämään.
-- **Päivitykset menevät tuotantoon ilman ihmistä.** Renovate yhdistää pienet päivitykset itse.
-  Ihmistä tarvitaan isoihin versiopäivityksiin ja PR:iin, joiden tarkistukset eivät mene läpi.
+Ihmistä tarvitaan, kun
 
-## 2. Sanasto
+- Slackiin tulee hälytys (osio 3)
+- Renovaten PR jää auki (osio 4)
+- dataa pitää tarkistaa tai korjata tietokannasta (osio 5)
+- asetusta, feature flagia tai salaisuutta pitää muuttaa (osio 6)
+- joku kysyy, onko jotain polkua kutsuttu (osio 7).
 
-| Termi                | Merkitys                                                                                | Koodissa                                            |
-| -------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Alarm                | CloudWatchin hälytys: mittari ja raja, jonka ylitys lähettää ilmoituksen.               | `createAlarm` tiedostoissa `infra/lib/*-stack.ts`   |
-| Metric filter        | Sääntö, joka laskee log groupin rivejä mittariksi.                                      | `LogErrors`, `LogWarnings` (`log-groups-stack.ts`)  |
-| SNS topic            | Kanava, johon alarm julkaisee. Chatbot tilaa sen ja kirjoittaa Slackiin.                | `alarmSnsTopic`, `infoSnsTopic` (`alarms-stack.ts`) |
-| Log group            | CloudWatch Logsin säiliö yhden lähteen lokeille.                                        | `KituService`, `KituServiceAudit`                   |
-| Logs Insights        | CloudWatchin kyselytyökalu lokeille.                                                    | —                                                   |
-| Trace ja span        | Yhden pyynnön tai eräajon kulku vaiheineen. Span on yksi vaihe.                         | `@WithSpan`, paketti `observability/`               |
-| Application Signals  | CloudWatchin näkymä, joka laskee pyyntöjen määrät, viiveet ja virheet traceista.        | —                                                   |
-| Auditloki            | Loki siitä, kuka katsoi tai muutti henkilötietoja. Välitetään myös KOSKI-järjestelmään. | paketti `auditlogs/`, log group `KituServiceAudit`  |
-| Eräajo               | Ajastettu tehtävä. Ajetaan sovelluksen sisällä.                                         | `*ScheduledTasks`, db-scheduler                     |
-| Integraation virhe   | Virhe, jonka toinen järjestelmä palautti yhdestä tietueesta. Tallennetaan tietokantaan. | esim. `KoskiErrorService`, `KielitestiErrorService` |
-| Automerge            | Renovate lisää PR:n merge queueen itse, kun tarkistukset ovat vihreät.                  | `.github/renovate.json`                             |
-| AWS Health -ilmoitus | AWS:n ennakkoilmoitus tulevasta muutoksesta, esimerkiksi runtimen tuen päättymisestä.   | `AwsHealthScheduledChanges` (`alarms-stack.ts`)     |
-| Recovery point       | AWS Backupin yksi varmuuskopio.                                                         | `backups-stack.ts`                                  |
+## 2. Ennen kuin aloitat
 
-## 3. Signaalin elinkaari
+### AWS-tilit
 
-### Hälytys
+Kirjautuminen tapahtuu OPH:n AWS-portaalissa `https://oph-aws-sso.awsapps.com/start`. Valitse
+tili ja rooli `AdministratorAccess`. Kaikki resurssit ovat alueella `eu-west-1` (Ireland), paitsi
+Route53:n health checkit.
 
-1. Mittari ylittää rajan viiden minuutin jaksolla, ja alarm siirtyy tilaan `ALARM`.
-2. Alarm julkaisee SNS topiciin, ja Chatbot kirjoittaa viestin ympäristön Slack-kanavalle.
-3. Kehittäjä selvittää syyn lokeista ja traceista.
-4. Kun mittari palaa rajan alle, alarm palaa tilaan `OK`. Tilaa ei kuitata käsin.
+| Ympäristö | Tili           | CLI-profiili   | Osoite                                                   |
+| --------- | -------------- | -------------- | -------------------------------------------------------- |
+| untuva    | `682033502734` | `oph-ktr-dev`  | `https://virkailija.untuvaopintopolku.fi/kielitutkinnot` |
+| QA        | `961341546901` | `oph-ktr-test` | `https://virkailija.testiopintopolku.fi/kielitutkinnot`  |
+| tuotanto  | `515966535475` | `oph-ktr-prod` | `https://virkailija.opintopolku.fi/kielitutkinnot`       |
+| Util      | `961341524988` | `oph-ktr-util` | ECR ja GitHub Actionsin roolit                           |
 
-| Alarm                        | Laukeaa, kun                                                | Tavallinen syy                                               |
-| ---------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
-| `ErrorsAlarm`                | lokissa on vähintään 3 `ERROR`-riviä 5 minuutissa           | Odottamaton poikkeus näkymässä tai rajapinnassa              |
-| `WarningsAlarm`              | lokissa on vähintään 5 `WARN`-riviä 5 minuutissa            | Eräajo kaatuu toistuvasti tai ulkoinen järjestelmä ei vastaa |
-| `LoadBalancer5xxAlarm`       | sovellus vastaa vähintään 4 kertaa 5xx-tilalla 5 minuutissa | Sama kuin edellä, tai task ei vastaa                         |
-| `CpuUtilization`             | servicen CPU-käyttö on vähintään 50 %                       | Raskas eräajo tai kysely                                     |
-| `MemoryUtilization`          | servicen muistinkäyttö on vähintään 90 %                    | Ei tavallista syytä: raja on JVM:n keon katon yläpuolella    |
-| `HealthCheckAlarm`           | julkinen osoite ei vastaa Route53 health checkiin           | Sovellus on alhaalla tai deploy on kesken                    |
-| `SendAuditLogsToKoskiErrors` | auditlokia välittävä Lambda epäonnistuu                     | KOSKI-järjestelmän jono tai rooli ei ole käytettävissä       |
+CLI-profiilit luodaan komennolla `./scripts/ensure_aws_profiles.sh`, ja istunto avataan
+komennolla `aws sso login --profile oph-ktr-dev`.
 
-### Muut ilmoitukset
+### Claude Code
 
-| Ilmoitus                                              | Mistä tulee                                                                               | Mitä tehdään                                                                     |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| "YKI-suorituksia saapuu" ja yhteenveto                | Solki lähettää erän arvioituja suorituksia tuotantoon; yksittäiset tulevat päiväkoosteena | Ei mitään. Tieto menee myös sähköpostilla OPH:lle.                               |
-| "YKI-arvioija on passivoitu oppijanumerorekisterissä" | Viikoittainen eräajo löysi oppijanumerorekisteristä menehtyneen tai passivoidun arvioijan | Ei mitään. OPH:n virkailija saa saman sähköpostilla ja passivoi arviointikaudet. |
-| AWS Health                                            | AWS ilmoittaa tulevasta muutoksesta                                                       | Lue ilmoitus ja tee muutos ennen määräpäivää.                                    |
-| ECR-skannaus                                          | Uudessa imagessa on `CRITICAL`- tai `HIGH`-haavoittuvuus                                  | Päivitä riippuvuus tai pohjaimage.                                               |
-| AWS Backup                                            | Varmuuskopio tai palautus valmistui tai epäonnistui                                       | Onnistunut: ei mitään. Epäonnistunut: selvitä AWS Backup -konsolista.            |
-| Build tai AWS audit epäonnistui                       | GitHub Actions, mainin ajo                                                                | Avaa ajo linkistä. Ks. [Infra ja CI/CD](./infra-ja-cicd.md).                     |
-
-### Eräajon virhe
-
-| Tilanne                        | Mitä tapahtuu                                                                                   |
-| ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Eräajo heittää poikkeuksen     | Ajo kirjataan epäonnistuneeksi ajohistoriaan, ja lokiin tulee `WARN`-rivi pinojälkineen.        |
-| Etusivu                        | Rivin "Eräajot virhetilassa" luku kasvaa.                                                       |
-| Seuraava ajo                   | Eräajo ajetaan uudelleen aikataulunsa mukaan. Kun ajo onnistuu, luku palaa nollaan.             |
-| Yksittäinen tietue epäonnistuu | Useimmat ajot jatkavat muihin tietueisiin ja kirjaavat virheen tietokantaan. Ajo itse onnistuu. |
-
-### Riippuvuuspäivitys
-
-| Tilanne                                        | Mitä tapahtuu                                                                   |
-| ---------------------------------------------- | ------------------------------------------------------------------------------- |
-| Riippuvuudesta julkaistaan uusi versio         | Renovate avaa PR:n, kun julkaisusta on kulunut kolme päivää.                    |
-| Pieni päivitys (minor, patch, actionin digest) | Renovate lisää PR:n merge queueen, ja päivitys kulkee putken läpi tuotantoon.   |
-| Iso päivitys (major)                           | PR jää auki. Kehittäjä lukee muutokset, korjaa koodin tarvittaessa ja yhdistää. |
-| Tarkistus epäonnistuu                          | PR jää auki, kunnes kehittäjä korjaa sen.                                       |
-| PR on ristiriidassa mainin kanssa              | Renovate päivittää haaran itse.                                                 |
-
-## 4. Tekninen yleiskuva
-
-### Lokit, tracet ja mittarit
-
-| Mitä                 | Missä                          | Sisältö                                                                                 |
-| -------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
-| Sovelluksen loki     | log group `KituService`        | JSON-rivejä (ECS-muoto): `@timestamp`, `log.level`, `log.logger`, `message`, `error.*`  |
-| Auditloki            | log group `KituServiceAudit`   | Henkilötietojen katselut ja muutokset sekä kirjautumiset                                |
-| Tracet               | log group `aws/spans`, X-Ray   | Jokainen pyyntö ja eräajo spaneineen                                                    |
-| Pyyntöjen mittarit   | CloudWatch Application Signals | Määrät, viiveet ja virheet poluittain, laskettu traceista                               |
-| Sovelluksen mittarit | CloudWatch, namespace `kitu`   | Vain muutama valittu: muisti, tietokantayhteydet ja eräajojen valmistumiset             |
-| Alarmien mittarit    | CloudWatch, namespace `Kitu`   | `LogErrors`, `LogWarnings`, `PostYkiSuoritusYleisetKielet`, `PostYkiSuoritusMuutKielet` |
-
-Sovellus kirjoittaa lokin stdoutiin, ja ECS vie sen log groupiin. Tracet ja mittarit vie taskin
-toinen kontti, OpenTelemetry-kerääjä. Virhesivulla näkyy pyynnön trace id, jolla pyynnön löytää
-traceista.
+Käynnistä Claude Code repositorion juuressa, jolloin se lukee `CLAUDE.md`:n. Claude käyttää
+AWS:ää samoilla CLI-profiileilla ja GitHubia `gh`-komennolla, joten kirjaudu molempiin ensin.
+Kerro Claudelle aina ympäristö ja pyydä sitä näyttämään komento ennen kuin se kirjoittaa mitään
+tuotantoon. Älä anna Claudelle tuotannon henkilötietoja: rajaa kyselyt määriin ja tunnisteisiin.
 
 ### Slack-kanavat
 
@@ -134,173 +77,240 @@ traceista.
 | `kielitutkintorekisteri-alerts-dev-test` | Untuvan ja QA:n hälytykset ja ilmoitukset                         |
 | `kielitutkintorekisteri-yki-ilmoitukset` | Tuotannon YKI-suoritusilmoitukset ja arvioijarekisterin herätteet |
 
-### Etusivu ja virhenäkymät
+## 3. Hälytys Slackissa
 
-Etusivun kortit näyttävät integraatioiden virheiden määrät, ja jokainen rivi on linkki näkymään.
-Luvut ovat välimuistissa minuutin.
+### Mikä hälytti
 
-| Etusivun rivi                        | Mitä se kertoo                                   |
-| ------------------------------------ | ------------------------------------------------ |
-| Koski-siirron virheet (YKI ja VKT)   | KOSKI-järjestelmä hylkäsi suorituksen            |
-| Arvioijien Solki-lähetyksen virheet  | Arvioijan lähetys Solkiin epäonnistui            |
-| Virheelliset arvioijahakemukset      | Atarun hakemusta ei voitu ottaa tarkistettavaksi |
-| Tuonnin virheet (kotoutumiskoulutus) | Koealustan suoritusta ei voitu tallentaa         |
-| Eräajot virhetilassa                 | Eräajon viimeisin ajo epäonnistui                |
+Kanava kertoo, onko kyse tuotannosta, ja viestin tilinumero kertoo ympäristön.
 
-Eräajojen tilan, ajohistorian ja käsin käynnistyksen näkee osoitteesta `/db-scheduler`. Ajot on
-kuvattu sivulla [Eräajot](../db-scheduler).
+| Alarm                        | Laukeaa, kun                                                | Ensimmäinen askel                                        |
+| ---------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- |
+| `ErrorsAlarm`                | lokissa on vähintään 3 `ERROR`-riviä 5 minuutissa           | Lue virheet lokista (kysely A)                           |
+| `WarningsAlarm`              | lokissa on vähintään 5 `WARN`-riviä 5 minuutissa            | Katso, mikä logger varoittaa (kysely B)                  |
+| `LoadBalancer5xxAlarm`       | sovellus vastaa vähintään 4 kertaa 5xx-tilalla 5 minuutissa | Lue virheet lokista (kysely A)                           |
+| `HealthCheckAlarm`           | julkinen osoite ei vastaa Route53 health checkiin           | Katso ECS:stä, onko task käynnissä ja onko deploy kesken |
+| `CpuUtilization`             | servicen CPU-käyttö on vähintään 50 %                       | Katso, mikä eräajo tai polku oli silloin käynnissä       |
+| `MemoryUtilization`          | servicen muistinkäyttö on vähintään 90 %                    | Käynnistä sovellus uudelleen, jos tilanne ei palaa       |
+| `SendAuditLogsToKoskiErrors` | auditlokia KOSKI-järjestelmään välittävä Lambda epäonnistuu | Lue Lambdan loki                                         |
 
-### Päivitykset ja tietoturvatarkistukset
+Kaikki Slackin viestit eivät ole hälytyksiä:
 
-| Mekanismi                  | Mitä tekee                                                                          | Määritelty                        |
-| -------------------------- | ----------------------------------------------------------------------------------- | --------------------------------- |
-| Renovate                   | Päivittää Maven-, npm-, Docker- ja mise-riippuvuudet sekä GitHub Actionsin actionit | `.github/renovate.json`           |
-| Käyttöjärjestelmän paketit | Päivitykset haetaan imagea rakennettaessa                                           | `Dockerfile`                      |
-| Lambda-runtimet            | Seuraavat `aws-cdk-lib`-kirjaston versiota                                          | `Runtime.NODEJS_LATEST`           |
-| CodeQL                     | Analysoi Kotlin- ja TypeScript-koodin PR:ssä, mainissa ja viikoittain               | `.github/workflows/codeql.yml`    |
-| ECR-skannaus               | Skannaa jokaisen ECR:ään viedyn imagen                                              | `container-repository-stack.ts`   |
-| `npm audit signatures`     | Tarkistaa npm-pakettien allekirjoitukset ennen deployta ja selaintestejä            | `build.yml`                       |
-| AWS audit                  | Etsii viikoittain orvot stackit ja vanhentuneet Lambda-runtimet                     | `.github/workflows/aws-audit.yml` |
+| Viesti                                                | Mitä tehdään                                                                                                               |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| "YKI-suorituksia saapuu" ja yhteenveto                | Ei mitään. Tieto menee myös OPH:lle sähköpostilla.                                                                         |
+| "YKI-arvioija on passivoitu oppijanumerorekisterissä" | Ei mitään. OPH:n virkailija saa saman sähköpostilla ja passivoi kaudet.                                                    |
+| "Uusi YKI-arvioijahakemus odottaa tarkistusta"        | Ei mitään. Virkailija tarkistaa hakemukset.                                                                                |
+| AWS Health                                            | Tee muutos ennen määräpäivää. Vanheneva Lambda-runtime tarkoittaa orpoa stackia: ks. [Infra ja CI/CD](./infra-ja-cicd.md). |
+| ECR-skannaus                                          | Päivitä riippuvuus tai pohjaimage.                                                                                         |
+| AWS Backup                                            | Onnistunut: ei mitään. Epäonnistunut: selvitä AWS Backup -konsolista.                                                      |
+| Build tai AWS audit epäonnistui                       | Avaa ajo linkistä. Ks. [Infra ja CI/CD](./infra-ja-cicd.md).                                                               |
 
-### Varmuuskopiot
+### AWS-konsolissa
 
-| Varmuuskopio                       | Mitä                                                             | Säilytys     |
-| ---------------------------------- | ---------------------------------------------------------------- | ------------ |
-| AWS Backup                         | Tietokannan tilannekuva päivittäin, viikoittain ja kuukausittain | viisi vuotta |
-| Auroran automaattinen varmuuskopio | Palautus mihin tahansa hetkeen                                   | vuorokausi   |
-| S3-bucketin versiointi             | Tehtäväpankin poistetun tai korvatun tiedoston aiempi versio     | 30 päivää    |
-
-## 5. Ansat ja päätökset
-
-Jokaisesta kohdasta kerrotaan, mitä ei saa rikkoa ja miksi, sekä tarvittaessa, miten toimitaan.
-
-### `WARN` ja `ERROR` ovat hälytyksiä
-
-- **Sääntö:** kirjaa `WARN` tai `ERROR` vain, kun kehittäjän pitää reagoida. Tavallinen tapahtuma
-  on `INFO`.
-- **Miksi:** alarmit laskevat rivejä tasosta, eivät sisällöstä. Viisi varoitusta viidessä
-  minuutissa hälyttää, ja toistuva turha hälytys opettaa ohittamaan kanavan.
-- **Miten:** jos kirjasto tuottaa toistuvan aiheettoman varoituksen, laske sen loggerin tasoa
-  asetuksella `logging.level.<logger>` tiedostossa `application.properties`.
-
-### Mittarit ovat sallittujen lista
-
-- **Sääntö:** sovellus vie CloudWatchiin vain erikseen sallitut mittarit. Älä poista asetusta
-  `management.metrics.enable.all=false`.
-- **Miksi:** CloudWatch laskuttaa jokaisesta mittarin ja tunnisteyhdistelmän sarjasta. Kaikkien
-  mittarien vienti oli ympäristöjen suurin yksittäinen kustannus.
-- **Miten:** uusi mittari sallitaan rivillä `management.metrics.enable.<nimi>=true`. Tarkista
-  ensin, montako tunnisteyhdistelmää sillä on. Pyyntöjen viiveet ja virheet saa Application
-  Signalsista ilman omaa mittaria.
-
-### Metric filter näkee yhden rivin kerrallaan
-
-- **Sääntö:** kun muutat metric filteriä, testaa lauseke oikeilla riveillä ennen deployta.
-- **Miksi:** virheellinen lauseke ei tuota virhettä, vaan mittari jää tyhjäksi ja alarm
-  pysyy tilassa `OK`. Lauseke ei voi viitata JSON-avaimeen, jossa on piste, eikä yhdistää kahden
-  rivin kenttiä.
-- **Miten:** hae Logs Insightsilla muutama rivi tiedostoon ja aja
-  `aws logs test-metric-filter --filter-pattern '<lauseke>' --log-event-messages file://rivit.json`.
-
-### Lokiin ei kirjoiteta henkilötietoja eikä salaisuuksia
-
-- **Sääntö:** älä kirjaa lokiin tai spaniin henkilötunnuksia, nimiä, pyyntöjen runkoja tai
-  ulkoisten järjestelmien osoitteita kyselyparametreineen.
-- **Miksi:** lokit ja tracet säilyvät AWS:ssä pitkään ja näkyvät kaikille, joilla on pääsy
-  tilille. Koealustan tunniste kulkee osoitteen kyselyparametrina.
-- **Miten:** kirjaa tunniste (oppijanumero, suorituksen id), ei sisältöä. Pääsyloki kirjaa
-  kyselyparametreista vain nimet, ja `SalaisuudetPiilottavaSpanExporter` peittää tunnisteet
-  spaneista.
-
-### Käsin käynnistettävä eräajo tarvitsee aikataulun
-
-- **Sääntö:** anna vain käsin ajettavalle eräajolle aikataulu `0 0 0 29 2 ?`, älä arvoa `-`.
-- **Miksi:** pois kytketty eräajo ei näy eräajojen hallinnassa, joten sitä ei voi käynnistää.
-
-### Eräajojen hallinta on auki kaikille virkailijoille
-
-- **Sääntö:** älä rajaa eräajojen hallinnan käynnistys- ja poistotoimintoja.
-- **Miksi:** käsin ajettavat eräajot nojaavat siihen, että virkailija voi käynnistää ne.
-  Ratkaisu on katselmoitu ja hyväksytty.
-
-### Automaattiset tutkimukset ovat pois päältä
-
-- **Sääntö:** `automaticInvestigations` on `false` kaikissa ympäristöissä.
-- **Miksi:** jokainen hälytyksestä käynnistyvä Amazon Q -tutkimus ajaa laskutettavia kyselyitä,
-  ja kustannus oli hyötyyn nähden suuri.
-- **Miten:** tutkimuksen voi käynnistää käsin CloudWatch-konsolista alarmin sivulta.
-
-## 6. Ylläpito
-
-### Mistä näkee, mitä tapahtuu
-
-| Mitä haluat tietää                          | Mistä                                                       |
-| ------------------------------------------- | ----------------------------------------------------------- |
-| Onko jokin hälyttänyt                       | Slack-kanavat. Alarmien nykytila: CloudWatch → Alarms.      |
-| Mitä lokissa on                             | CloudWatch → Logs Insights, log group `KituService`         |
-| Mitä yhdessä pyynnössä tapahtui             | CloudWatch → X-Ray traces: hae virhesivun trace id:llä      |
-| Mikä polku on hidas tai virheilee           | CloudWatch → Application Signals → Services → `kitu`        |
-| Onko eräajo mennyt läpi                     | `/db-scheduler`: tila ja ajohistoria virheviesteineen       |
-| Onko integraatioissa virheitä               | Etusivu                                                     |
-| Kuka katsoi henkilön tietoja                | Logs Insights, log group `KituServiceAudit`                 |
-| Mitä päivityksiä odottaa                    | GitHub: Renovaten avoimet PR:t                              |
-| Onko koodissa tai imagessa haavoittuvuuksia | GitHub → Security → Code scanning, ECR-konsoli Util-tilillä |
-
-Logs Insights -kyselyjä:
+1. Kirjaudu viestin tilille. Avaa **CloudWatch → Alarms** ja alarm. Kuvaajasta näkee, milloin
+   raja ylittyi ja onko tilanne ohi.
+2. Avaa **CloudWatch → Logs Insights**, valitse log group `KituService` ja aikaväliksi
+   hälytyksen ympärys. Aja kysely A tai B alta.
+3. Pinojälki kertoo luokan. Jos virhe tuli pyynnöstä, rivin `traceId`llä löytää koko pyynnön
+   CloudWatchin traces-näkymästä (X-Ray). Sama tunniste näkyy käyttäjälle virhesivulla
+   "Jäljitystunnisteena".
+4. Jos logger on `com.github.kagkarlsson.scheduler.Scheduler`, eräajo kaatui. Avaa ympäristön
+   `/db-scheduler`-sivu ja lue ajohistoriasta virheviesti.
+5. `HealthCheckAlarm`issa avaa **ECS → Clusters → service**: välilehdeltä Tasks näkee, onko task
+   käynnissä, ja Events-välilehdeltä, miksi se pysähtyi.
 
 ```
-# Viimeisimmät virheet ja varoitukset
-fields @timestamp, log.level, log.logger, message
-| filter log.level in ["ERROR", "WARN"]
-| sort @timestamp desc
-| limit 50
-
-# Yhden virheen pinojälki
-fields @timestamp, message, error.type, error.stack_trace
+# Kysely A: viimeisimmät virheet pinojälkineen
+fields @timestamp, log.logger, message, error.type, error.stack_trace, traceId
 | filter log.level = "ERROR"
 | sort @timestamp desc
-| limit 5
+| limit 20
 
-# Mikä logger tuottaa varoitukset
+# Kysely B: mikä logger tuottaa varoitukset
 filter log.level = "WARN"
 | stats count() by log.logger
 | sort count() desc
 ```
 
-### Tavalliset tilanteet
+### Claude Codella
 
-- **`ErrorsAlarm` tai `LoadBalancer5xxAlarm` hälyttää.** Aja ensimmäinen kysely hälytyksen
-  ajalta. Pinojälki kertoo luokan. Jos virhe tuli käyttäjän pyynnöstä, katso sen trace.
-- **`WarningsAlarm` hälyttää.** Aja kolmas kysely. Jos logger on `…scheduler.Scheduler`, eräajo
-  kaatuu: avaa `/db-scheduler` ja lue virheviesti. Useimmiten ulkoinen järjestelmä ei vastaa, ja
-  ajo onnistuu seuraavalla kerralla.
-- **`HealthCheckAlarm` hälyttää.** Katso ECS-konsolista, onko servicellä käynnissä oleva task ja
-  mitä servicen eventit kertovat. Katso myös, onko deploy kesken.
-- **"Eräajot virhetilassa" ei ole nolla.** Avaa `/db-scheduler`, lue virheviesti ja käynnistä ajo
-  uudelleen, kun syy on korjattu.
-- **Virkailija kysyy, miksi suoritus ei näy Oma Opintopolussa.** Katso etusivulta Koski-siirron
-  virheet. Virhenäkymä näyttää KOSKI-järjestelmän vastauksen.
-- **Renovaten PR on punainen.** Lue epäonnistunut tarkistus. Korjaa koodi samaan haaraan tai
-  sulje PR, jos päivitystä ei voi vielä ottaa.
-- **AWS Health ilmoittaa vanhenevasta Lambda-runtimesta.** Syy on yleensä orpo stack. Aja `AWS
-audit` ja poista stack ohjeen [Infra ja CI/CD](./infra-ja-cicd.md) mukaan.
+> Slackiin tuli `ErrorsAlarm` tuotannosta tänään klo 14.05. Selvitä Logs Insightsilla log
+> groupista `KituService` profiililla `oph-ktr-prod`, mitkä virheet sen laukaisivat, ja kerro
+> todennäköinen syy koodista. Älä muuta mitään.
 
-### Käsin tehtävät toimet
+> Tuotannon eräajo "Hae kotoutumiskoulutuksen kielitaidon päättötestit" on virhetilassa. Hae
+> virheviesti lokista ja kerro, onko vika meillä vai ulkoisessa järjestelmässä.
 
-| Toimi                             | Miten                                                                                                     |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Eräajon käynnistys                | `/db-scheduler`: valitse ajo ja Run now                                                                   |
-| Käännösten päivitys heti          | Etusivu → Ylläpito → Tyhjennä käännösvälimuisti                                                           |
-| Sovelluksen uudelleenkäynnistys   | ECS-konsoli: service → Update service → Force new deployment                                              |
-| Salaisuuden vaihto                | Päivitä arvo Secrets Managerissa ja käynnistä sovellus uudelleen. Task lukee salaisuudet käynnistyessään. |
-| Varmuuskopion palautustesti       | Ohje sivulla [Ylläpito ja havainnointi](../technical/yllapito.md)                                         |
-| SQL-kysely tuotannon tietokantaan | RDS Data API: `aws rds-data execute-statement`. Tietokantaan ei ole verkkoyhteyttä kehittäjän koneelta.   |
+### Mitä sitten
 
-## 7. Kokeile itse
+| Syy                                     | Toimi                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------- |
+| Ulkoinen järjestelmä ei vastannut       | Ei mitään, jos seuraava ajo onnistuu. Muuten ota yhteyttä järjestelmän ylläpitoon. |
+| Bugi                                    | Korjaa PR:llä. Putki vie korjauksen tuotantoon.                                    |
+| Kirjasto varoittaa aiheetta toistuvasti | Laske loggerin tasoa asetuksella `logging.level.<logger>=ERROR` (osio 6).          |
+| Task jumissa tai muisti täynnä          | **ECS → service → Update service → Force new deployment** käynnistää uuden taskin. |
+
+Kirjaa koodissa `WARN` tai `ERROR` vain silloin, kun kehittäjän pitää reagoida. Alarmit
+laskevat rivejä tasosta, eivät sisällöstä.
+
+## 4. Renovaten PR ei mergeydy
+
+Renovaten avoimet PR:t näkyvät GitHubissa, ja Renovaten "Dependency Dashboard" -issue listaa
+kaikki odottavat päivitykset.
+
+| Mitä PR:ssä näkyy                                                                            | Syy                                                      | Toimi                                                                                                        |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Kaikki tarkistukset vihreät, ei automergeä                                                   | Iso päivitys (major), joita ei yhdistetä automaattisesti | Lue julkaisutiedot, korjaa koodi tarvittaessa samaan haaraan ja valitse **Merge when ready**.                |
+| Punainen tarkistus, esimerkiksi `Server tests` tai `Check code formatting`                   | Päivitys rikkoo jotain                                   | Lue tarkistuksen loki, korjaa samaan haaraan tai sulje PR, jos päivitystä ei voi vielä ottaa.                |
+| `Infra lockfile in sync` ja `renovate/artifacts` punaisia, vain `infra/package.json` muuttui | Renovate ei osaa päivittää lockia `aws-cdk-lib`ille      | Päivitä lock haarassa: `gh pr checkout <numero>`, `cd infra && npm install`, commit ja push.                 |
+| PR poistui merge queuesta                                                                    | Jonon ajo epäonnistui                                    | Katso jonon ajon loki. Jos vika oli satunnainen, lisää PR uudelleen jonoon (**Merge when ready**).           |
+| Ristiriita mainin kanssa                                                                     | Toinen päivitys muutti samaa tiedostoa                   | Ei mitään: Renovate päivittää haaran itse. Jos haaraan on tehty käsin committeja, valitse PR:n rebase-ruutu. |
+
+Kun haaraan tehdään käsin commit, Renovate ei enää päivitä sitä itse.
+
+### GitHubissa
+
+1. Avaa PR ja sen **Checks**-välilehti. Punaisen tarkistuksen loki kertoo syyn.
+2. Korjaa haarassa paikallisesti (`gh pr checkout <numero>`) ja aja `./mvnw test` tai
+   `./scripts/check-formatting.sh` sen mukaan, mikä kaatui.
+3. Pushaa haaraan ja valitse **Merge when ready**.
+
+### Claude Codella
+
+> Renovaten PR #1234 ei mergeydy. Selvitä `gh`:lla, mikä tarkistus kaatuu ja miksi. Korjaa vika
+> PR:n haaraan ja aja vastaavat tarkistukset paikallisesti, mutta älä pushaa ennen kuin olen
+> katsonut muutoksen.
+
+> Käy läpi Renovaten avoimet PR:t ja kerro jokaisesta, miksi se on yhä auki.
+
+## 5. Tietokantakysely
+
+Tietokanta on Aurora PostgreSQL, ja sen nimi on joka ympäristössä `kios`. Kehittäjän koneelta ei
+ole verkkoyhteyttä tietokantaan, joten kyselyt kulkevat RDS Data API:n kautta: konsolissa Query
+editorilla ja komentorivillä `aws rds-data`-komennolla. Taulut on kuvattu
+[tietokantadokumentaatiossa](../db/).
+
+Lukemiseen on joka ympäristössä käsin luotu tunnus `readonly_user`, jolla ei voi muuttaa
+mitään. Muutoksiin tarvittavat pääkäyttäjän tunnukset ovat Secrets Managerissa salaisuudessa,
+jonka nimessä on `DbStackSecret`.
+
+### AWS-konsolissa
+
+1. Kirjaudu ympäristön tilille ja avaa **RDS → Query editor**.
+2. Valitse klusteri ja tunnus:
+   - Lukemiseen valitse **Database username** -valikosta `readonly_user`.
+   - Muutoksiin tarvitset pääkäyttäjän tunnukset. Avaa toisessa välilehdessä **Secrets Manager**,
+     avaa salaisuus, jonka nimi alkaa `DbStackSecret` (esimerkiksi `DbStackSecretXXXXXX`), ja
+     kopioi sen **Secret ARN**. Valitse Query editorin **Database username** -valikosta
+     **Connect with a Secrets Manager ARN** ja liitä ARN kenttään **Secrets manager ARN**.
+3. Kirjoita tietokannan nimeksi `kios`.
+4. Kirjoita kysely ja valitse **Run**.
+
+Query editor tallentaa muutoksen heti, eikä sitä voi perua. Aja ensin `SELECT`
+samalla `WHERE`-ehdolla ja tarkista rivien määrä. Jos sama korjaus tarvitaan kaikissa
+ympäristöissä tai se koskee monta riviä, tee se Flyway-migraationa PR:llä.
+
+### Claude Codella
+
+Query editor hakee valikon tunnukset Secrets Managerista, joten Claude voi käyttää samaa
+`readonly_user`-tunnusta Data API:n kautta.
+
+> Laske QA:n tietokannasta, montako YKI-suoritusta on tullut tilaan `ARVIOITU` tällä viikolla.
+> Käytä RDS Data API:a profiililla `oph-ktr-test` ja tunnuksen `readonly_user` salaisuutta. Vain `SELECT`.
+
+### Muista versiot
+
+YKI- ja VKT-suorituksista tallennetaan jokainen saapunut versio omaksi rivikseen. Hae
+viimeisin versio, muuten sama suoritus lasketaan monta kertaa:
+
+```sql
+SELECT DISTINCT ON (solki_id) solki_id, tutkintokieli, tutkintotaso, arviointitila, last_modified
+FROM yki_suoritus
+ORDER BY solki_id, last_modified DESC, id DESC;
+```
+
+## 6. Konfiguraation muutos
+
+| Mitä muutetaan                                                | Missä                                                                                                    | Miten tulee voimaan                                      |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Sovelluksen asetus, feature flag tai eräajon aikataulu        | `server/src/main/resources/application.properties` (kaikki) ja `application-{untuva,qa,prod}.properties` | PR → main → putki deployaa ympäristöt järjestyksessä     |
+| Salaisuus (tunnus, salasana, token)                           | Secrets Manager, ympäristön tilillä                                                                      | Uusi task: **Force new deployment**                      |
+| Infra: Slack-kanava, alarmin raja, sähköpostin vastaanottajat | `infra/lib/accounts.ts` ja `infra/lib/*-stack.ts`                                                        | PR, jossa on jokaisen ympäristön CDK-diff → main → putki |
+| Käyttöliittymän teksti tai ohjelinkki                         | Tolgee                                                                                                   | Etusivu → Ylläpito → **Tyhjennä käännösvälimuisti**      |
+
+Ympäristön oma tiedosto voittaa yhteisen. Feature flagit ovat tavallisia asetuksia, esimerkiksi
+`kitu.yki.arvioijarekisteri.integraatio.enabled=true`. Eräajon aikataulu on muotoa
+`DAILY|04:00`, `FIXED_DELAY|900s` tai cron (`0 0 7 ? * MON`).
+
+### Asetus tai feature flag
+
+1. Muuta ympäristön tiedostoa, esimerkiksi `application-qa.properties`.
+2. Avaa PR ja yhdistä se. Putki vie saman version untuvalle, QA:lle ja tuotantoon.
+3. Tarkista ympäristössä, että muutos näkyy.
+
+> Ota QA:ssa käyttöön `kitu.yki.arvioijarekisteri.integraatio.enabled`. Muuta
+> `application-qa.properties`, kerro mitä flag ohjaa ja avaa PR.
+
+### Salaisuus AWS-konsolissa
+
+1. Avaa ympäristön tilillä **Secrets Manager** ja salaisuus (`kielitesti-token`,
+   `palvelukayttaja-password`, `palvelukayttaja-oauth-password`, `yki-api-user` tai
+   `yki-api-password`).
+2. **Retrieve secret value → Edit**, vaihda arvo ja tallenna.
+3. Avaa **ECS → Clusters → service → Update service**, valitse **Force new deployment** ja
+   päivitä. Task lukee salaisuudet käynnistyessään.
+
+Älä muuta ECS-taskin ympäristömuuttujia tai muita CDK:n luomia resursseja konsolissa: seuraava
+deploy palauttaa ne koodin mukaisiksi.
+
+## 7. Pääsyloki: onko polkua kutsuttu
+
+Sovellus kirjaa jokaisesta pyynnöstä rivin log groupiin `KituService`, paitsi health checkistä.
+Rivit säilyvät kaksi vuotta.
+
+| Kenttä                      | Sisältö                                                              |
+| --------------------------- | -------------------------------------------------------------------- |
+| `url.path`                  | Polku etuliitteineen, esimerkiksi `/kielitutkinnot/yki/api/suoritus` |
+| `url.query`                 | Vain kyselyparametrien nimet, esimerkiksi `search=*&page=*`          |
+| `http.request.method`       | `GET`, `POST`, …                                                     |
+| `http.response.status_code` | Vastauksen tila                                                      |
+| `user_agent.original`       | Kutsujan user agent                                                  |
+| `traceId`                   | Pyynnön trace                                                        |
+
+Rivillä ei ole kutsujan tunnusta. Sen, kuka virkailija katsoi tai muutti henkilön tietoja,
+näkee auditlokista (log group `KituServiceAudit`). Pyyntö, jonka Opintopolun nginx hylkäsi, ei
+näy lokissa lainkaan.
+
+### AWS-konsolissa
+
+1. Avaa ympäristön tilillä **CloudWatch → Logs Insights** ja valitse log group `KituService`.
+2. Valitse aikaväli. Kysely laskutetaan luetun datan mukaan, joten älä valitse pidempää kuin
+   tarvitset.
+3. Aja kysely ja vaihda polku:
+
+```
+# Kutsujen määrä päivittäin ja tiloittain
+filter url.path like "/kielitutkinnot/api/vkt/kios"
+| stats count() by bin(1d), http.request.method, http.response.status_code
+
+# Viimeisimmät kutsut
+fields @timestamp, http.request.method, url.path, http.response.status_code, user_agent.original
+| filter url.path like "/kielitutkinnot/api/vkt/kios"
+| sort @timestamp desc
+| limit 50
+```
+
+### Claude Codella
+
+> Onko tuotannossa kutsuttu polkua `/kielitutkinnot/api/vkt/kios` viimeisen 30 päivän aikana?
+> Käytä Logs Insightsia log groupissa `KituService` profiililla `oph-ktr-prod` ja kerro määrät
+> päivittäin, metodeittain ja tilakoodeittain.
+
+## 8. Kokeile itse: eräajon vika
 
 Harjoitus ajetaan paikallisesti ilman AWS-tunnuksia. Siinä eräajo kaatuu, koska ulkoinen
-järjestelmä ei vastaa, ja sama virhe etsitään neljästä paikasta: eräajojen hallinnasta,
-etusivulta, lokista ja traceista. Lopuksi vika korjataan.
+järjestelmä ei vastaa, ja sama virhe etsitään samoista paikoista kuin hälytyksen jälkeen. Lopuksi
+vika korjataan.
 
 ### Käynnistys
 
@@ -308,7 +318,7 @@ Sovellus käynnistetään ilman `humanlog`ia, jotta loki näkyy samassa JSON-muo
 CloudWatchissa:
 
 ```shell
-docker compose up -d db jaeger
+docker compose up -d db jaeger localstack
 
 cd server
 KITU_KOTOUTUMISKOULUTUS_KOEALUSTA_BASEURL=http://localhost:9999 \
@@ -316,8 +326,9 @@ KITU_KOTOUTUMISKOULUTUS_KOEALUSTA_SCHEDULING_IMPORT_SCHEDULE='0 0 0 29 2 ?' \
   ../scripts/start_offline_dev.sh ./mvnw spring-boot:run | tee /tmp/kitu.log
 ```
 
-Ensimmäinen asetus ohjaa Koealustan haun porttiin, jossa ei vielä ole mitään. Toinen antaa
-eräajolle aikataulun, jotta sen voi käynnistää käsin.
+Jaeger kerää tracet ja LocalStack tarjoaa S3:n, josta etusivun kotoutumiskoulutuksen kortti
+laskee tehtäväpaketit. Ensimmäinen asetus ohjaa Koealustan haun porttiin, jossa ei vielä ole
+mitään. Toinen antaa eräajolle aikataulun, jotta sen voi käynnistää käsin.
 
 Avaa `http://localhost:8080/kielitutkinnot` ja valitse testikirjautumissivulta käyttäjä.
 
@@ -337,8 +348,8 @@ päättötestit" (Run now). Etsi virhe:
   ```
 
   Tuloksessa on kolme käynnistyksen varoitusta ja yksi rivi loggerilta
-  `com.github.kagkarlsson.scheduler.Scheduler`. Ehto on sama kuin `LogWarnings`- ja
-  `LogErrors`-metric filtereillä. Rivejä on neljä, eli `WarningsAlarm` ei vielä laukeaisi.
+  `com.github.kagkarlsson.scheduler.Scheduler`. Ehto on sama kuin `WarningsAlarm`illa ja
+  `ErrorsAlarm`illa. Rivejä on neljä, eli `WarningsAlarm` ei vielä laukeaisi.
 
 - **Trace:** avaa Jaeger osoitteessa `http://localhost:16686`, valitse palvelu `kitu` ja
   operaatio "Hae kotoutumiskoulutuksen kielitaidon päättötestit". Tracessa on virheeksi merkitty
@@ -365,27 +376,20 @@ Kaksi tuonnin virhettä ovat datavirheitä (väärä kutsumanimi ja puuttuva hen
 hälytä, vaan niiden korjaaminen kuuluu oppilaitokselle. Tarkemmin sivulla
 [Kotoutumiskoulutuksen päättötesti](./koto-paattotesti.md).
 
-## 8. Lisälukemista
-
-Dokumentaatio:
+## 9. Lisälukemista
 
 - [Ylläpito ja havainnointi](../technical/yllapito.md): lokit, hälytykset, varmuuskopiot ja
-  palautustesti
-- `infra/README.md`, luku "Monitoring, alarms, investigations, Slack": hälytysten kulku ja roolit
-  tarkasti
+  varmuuskopion palautustesti
+- [Infra ja CI/CD](./infra-ja-cicd.md): putki, stackit ja orpojen stackien poisto
 - [Eräajot](../db-scheduler): jokaisen eräajon kuvaus
-- `CLAUDE.md`, kohdat "Observability" ja "Scheduled work"
+- `infra/README.md`, luku "Monitoring, alarms, investigations, Slack": hälytysten kulku
+- `CLAUDE.md`, kohdat "Observability", "Scheduled work" ja "Deployments"
 
-Tiedostot, joista näkee toiminnan:
-
-| Aihe                              | Tiedosto                                                   |
-| --------------------------------- | ---------------------------------------------------------- |
-| Lokien metric filterit ja alarmit | `infra/lib/log-groups-stack.ts`                            |
-| SNS topicit, Slack ja AWS Health  | `infra/lib/alarms-stack.ts`                                |
-| Servicen alarmit                  | `infra/lib/service-stack.ts`                               |
-| Slack-kanavat ympäristöittäin     | `infra/lib/accounts.ts`                                    |
-| Lokin muoto ja sallitut mittarit  | `server/src/main/resources/application.properties`         |
-| Etusivun luvut                    | `etusivu/DashboardService`                                 |
-| Renovaten säännöt                 | `.github/renovate.json`                                    |
-| Lokirivin kokorajat               | `observability/LogLineSizeLimits`, `LogLineSizeLimitsTest` |
-| Ajohistorian kirjaus              | `SuorituslokiTest`                                         |
+| Aihe                              | Tiedosto                                   |
+| --------------------------------- | ------------------------------------------ |
+| Lokien metric filterit ja alarmit | `infra/lib/log-groups-stack.ts`            |
+| SNS topicit, Slack ja AWS Health  | `infra/lib/alarms-stack.ts`                |
+| Servicen alarmit ja salaisuudet   | `infra/lib/service-stack.ts`               |
+| Tilit ja Slack-kanavat            | `infra/lib/accounts.ts`                    |
+| Pääsyloki                         | `observability/AccessLoggingConfiguration` |
+| Renovaten säännöt                 | `.github/renovate.json`                    |

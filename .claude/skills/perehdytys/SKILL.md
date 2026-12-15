@@ -25,6 +25,10 @@ so the series dropped two parts it used to have (Ilkka, 24.11.2026):
 7. **Kokeile itse** — the demo
 8. **Lisälukemista** — docs and a table of tests to read; not covered in the session
 
+`operations.md` is the one exception: a runbook whose sections are maintenance tasks, each with
+AWS console steps and example Claude Code prompts (Ilkka, 15.12.2026). Don't use it as the model
+for a new tutorial.
+
 The agenda table at the top lists these headings as they are, with "Kysymykset" before the last
 one. No "(demo)" or "(ei käydä läpi)" markers (Ilkka, 1.12.2026).
 

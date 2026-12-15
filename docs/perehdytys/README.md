@@ -24,8 +24,9 @@ Suositeltu lukujärjestys:
    haku Koealustalta, versiot S3:ssa ja tietokannassa sekä sisällön selaus
 6. [Infra ja CI/CD](./infra-ja-cicd.md) — AWS-ympäristöt CDK-koodina ja putki, joka vie mainin
    muutokset untuvalle, QA:lle ja tuotantoon
-7. [Operations: hälytykset, päivitykset ja jatkuva ylläpito](./operations.md) — mistä viat ja
-   virheet näkee, miten hälytyksiin reagoidaan ja miten päivitykset kulkevat
+7. [Operations: hälytykset, päivitykset ja jatkuva ylläpito](./operations.md) — käsikirja:
+   mikä hoituu itsestään ja vaiheet hälytykseen, jumittuneeseen Renovate-PR:ään,
+   tietokantakyselyyn, konfiguraation muutokseen ja pääsylokin tarkistukseen
 
 ## Tutoriaalin rakenne
 
@@ -40,6 +41,8 @@ ylläpitoon:
 6. **Ylläpito** — mistä näkee mitä tapahtuu, tavalliset tukipyynnöt ja käsin tehtävät toimet
 7. **Kokeile itse** — paikallinen ajo ja demo
 8. **Lisälukemista** — muu dokumentaatio ja testit, joista näkee toiminnan esimerkkeinä
+
+Operations-sivu on poikkeus: se on käsikirja, jonka osiot ovat ylläpidon tavallisia tehtäviä.
 
 Sessiossa käydään läpi osiot 1–7. Koodin yksityiskohtiin, kuten luokasta luokkaan eteneviin
 polkuihin, ei sessiossa ehditä, joten ne jäävät koodin ja testien luettaviksi.
