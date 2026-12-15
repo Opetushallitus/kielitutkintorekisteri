@@ -8,7 +8,7 @@ Kielitutkintorekisteri (kitu) — OPH's register for language-exam data. Virkail
 
 ## Toolchain
 
-Tool versions live in `.mise.toml` and are installed automatically by `scripts/start_local_env.sh`: Java (corretto), Node, Maven, ktlint, prettier, shellcheck, actionlint, aws-cli, go, `cdk-notifier` (PR diff comments in `_deploy-env.yml`), humanlog. **Kotlin and the Java release are _not_ in `.mise.toml`** — they live in `server/pom.xml` as `kotlin.version`/`java.version`. Read exact versions from those two files rather than restating them here; Renovate bumps them continuously. `AWS_PROFILE=oph-ktr-dev` and `SPRING_PROFILES_ACTIVE=local` are set by mise.
+Tool versions live in `.mise.toml` and are installed automatically by `scripts/start_local_env.sh`: Java (corretto), Node, Maven, ktlint, prettier, shellcheck, actionlint, aws-cli, gh (GitHub CLI), go, `cdk-notifier` (PR diff comments in `_deploy-env.yml`), humanlog. **Kotlin and the Java release are _not_ in `.mise.toml`** — they live in `server/pom.xml` as `kotlin.version`/`java.version`. Read exact versions from those two files rather than restating them here; Renovate bumps them continuously. `AWS_PROFILE=oph-ktr-dev` and `SPRING_PROFILES_ACTIVE=local` are set by mise.
 
 ## Common commands
 
