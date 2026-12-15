@@ -65,9 +65,25 @@ komennolla `aws sso login --profile oph-ktr-dev`.
 ### Claude Code
 
 Käynnistä Claude Code repositorion juuressa, jolloin se lukee `CLAUDE.md`:n. Claude käyttää
-AWS:ää samoilla CLI-profiileilla ja GitHubia `gh`-komennolla, joten kirjaudu molempiin ensin.
-Kerro Claudelle aina ympäristö ja pyydä sitä näyttämään komento ennen kuin se kirjoittaa mitään
-tuotantoon. Älä anna Claudelle tuotannon henkilötietoja: rajaa kyselyt määriin ja tunnisteisiin.
+AWS:ää samoilla CLI-profiileilla ja GitHubia `gh`-komennolla. Kerro Claudelle aina ympäristö ja
+pyydä sitä näyttämään komento ennen kuin se kirjoittaa mitään ympäristöön.
+
+**Untuva ja QA:** Claude saa selvittää ongelman itse. Avaa sille AWS-yhteys:
+
+```shell
+aws sso login --profile oph-ktr-dev    # untuva
+aws sso login --profile oph-ktr-test   # QA
+```
+
+**Tuotanto:** älä anna Claudelle pääsyä tuotantoon, koska siellä on oikeita henkilötietoja.
+Claude antaa ohjeet ja kyselyt, ja sinä ajat ne itse AWS-konsolissa:
+
+1. Kerro Claudelle ongelma ja pyydä siltä kysely tai ohje, älä pyydä sitä ajamaan mitään.
+2. Aja kysely itse AWS-konsolissa.
+3. Tarkista, ettei tuloksessa ole salaisuuksia eikä henkilötietoja (henkilötunnuksia, nimiä,
+   yhteystietoja). Poista ne tai rajaa kysely niin, että se palauttaa vain määriä ja
+   tunnisteita.
+4. Liitä tulos Claudelle, joka jatkaa selvitystä.
 
 ### Slack-kanavat
 
@@ -134,12 +150,17 @@ filter log.level = "WARN"
 
 ### Claude Codella
 
-> Slackiin tuli `ErrorsAlarm` tuotannosta tänään klo 14.05. Selvitä Logs Insightsilla log
-> groupista `KituService` profiililla `oph-ktr-prod`, mitkä virheet sen laukaisivat, ja kerro
-> todennäköinen syy koodista. Älä muuta mitään.
+Untuvassa ja QA:ssa Claude selvittää itse:
 
-> Tuotannon eräajo "Hae kotoutumiskoulutuksen kielitaidon päättötestit" on virhetilassa. Hae
-> virheviesti lokista ja kerro, onko vika meillä vai ulkoisessa järjestelmässä.
+> Slackiin tuli `ErrorsAlarm` QA:sta tänään klo 14.05. Selvitä Logs Insightsilla log groupista
+> `KituService` profiililla `oph-ktr-test`, mitkä virheet sen laukaisivat, ja kerro todennäköinen
+> syy koodista. Älä muuta mitään.
+
+Tuotannossa Claude antaa kyselyn, ja sinä ajat sen:
+
+> Slackiin tuli `ErrorsAlarm` tuotannosta tänään klo 14.05. Älä käytä AWS:ää. Anna Logs Insights
+> -kysely log groupille `KituService`, jolla näen hälytyksen laukaisseet virheet. Liitän tuloksen
+> tähän, ja kerro sen jälkeen todennäköinen syy koodista.
 
 ### Mitä sitten
 
@@ -212,11 +233,17 @@ ympäristöissä tai se koskee monta riviä, tee se Flyway-migraationa PR:llä.
 
 ### Claude Codella
 
-Query editor hakee valikon tunnukset Secrets Managerista, joten Claude voi käyttää samaa
-`readonly_user`-tunnusta Data API:n kautta.
+Query editor hakee valikon tunnukset Secrets Managerista, joten untuvassa ja QA:ssa Claude voi
+käyttää samaa `readonly_user`-tunnusta Data API:n kautta.
 
 > Laske QA:n tietokannasta, montako YKI-suoritusta on tullut tilaan `ARVIOITU` tällä viikolla.
-> Käytä RDS Data API:a profiililla `oph-ktr-test` ja tunnuksen `readonly_user` salaisuutta. Vain `SELECT`.
+> Käytä RDS Data API:a profiililla `oph-ktr-test` ja tunnuksen `readonly_user` salaisuutta. Vain
+> `SELECT`.
+
+Tuotannossa pyydä Claudelta pelkkä SQL ja aja se itse Query editorissa:
+
+> Kirjoita SQL-kysely, joka laskee tuotannon tietokannasta, montako YKI-suoritusta on tullut
+> tilaan `ARVIOITU` tällä viikolla. Älä käytä AWS:ää. Kysely saa palauttaa vain määriä.
 
 ### Muista versiot
 
@@ -302,9 +329,17 @@ fields @timestamp, http.request.method, url.path, http.response.status_code, use
 
 ### Claude Codella
 
-> Onko tuotannossa kutsuttu polkua `/kielitutkinnot/api/vkt/kios` viimeisen 30 päivän aikana?
-> Käytä Logs Insightsia log groupissa `KituService` profiililla `oph-ktr-prod` ja kerro määrät
+Untuvassa ja QA:ssa:
+
+> Onko QA:ssa kutsuttu polkua `/kielitutkinnot/api/vkt/kios` viimeisen 30 päivän aikana? Käytä
+> Logs Insightsia log groupissa `KituService` profiililla `oph-ktr-test` ja kerro määrät
 > päivittäin, metodeittain ja tilakoodeittain.
+
+Tuotannossa:
+
+> Haluan tietää, onko tuotannossa kutsuttu polkua `/kielitutkinnot/api/vkt/kios` viimeisen 30
+> päivän aikana. Älä käytä AWS:ää. Anna Logs Insights -kysely, joka laskee kutsut päivittäin,
+> metodeittain ja tilakoodeittain. Liitän tuloksen tähän.
 
 ## 8. Kokeile itse: eräajon vika
 
