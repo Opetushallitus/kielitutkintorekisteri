@@ -223,7 +223,22 @@ class YkiSuoritusPageTest {
         )
         val linkki = html.testId("jarjestelma-koski").selectFirst("a") ?: error("opiskeluoikeuden linkki puuttuu")
         assertEquals(oid.toString(), linkki.text())
-        assertEquals("/koski/oppija/$oid?opiskeluoikeudenTyyppi=kielitutkinto", linkki.attr("href"))
+        assertEquals(
+            "/koski/oppija/${suoritus.suorittajanOID}?opiskeluoikeudenTyyppi=kielitutkinto",
+            linkki.attr("href"),
+        )
+    }
+
+    @Test
+    fun `integraatiokaavio nayttaa opiskeluoikeuden ilman linkkia kun oppijanumeroa ei ole`() {
+        val suoritus = generateRandomYkiSuoritusEntity().copy(suorittajanOID = null)
+        val oid = Oid.parse("1.2.246.562.15.00000000001").getOrThrow()
+
+        val html = kaavio(renderIntegraatiot(suoritus, opiskeluoikeusOid = oid))
+
+        val koski = html.testId("jarjestelma-koski")
+        assertContains(koski.text(), oid.toString())
+        assertEquals(null, koski.selectFirst("a"))
     }
 
     @Test
