@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration
 class YkiArvioijaScheduledTasks(
     private val tracer: Tracer,
 ) {
-    @Value($$"${kitu.yki.scheduling.poistaVanhentuneetArvioijat.schedule}")
+    @Value($$"${kitu.yki.scheduling.anonymisoiVanhentuneetArvioijat.schedule}")
     lateinit var sailytysaikaSchedule: String
 
     @Value($$"${kitu.yki.scheduling.tarkistaMenehtyneetArvioijat.schedule}")
@@ -27,11 +27,11 @@ class YkiArvioijaScheduledTasks(
         }
 
     @Bean
-    fun poistaVanhentuneetArvioijat(arvioijaService: YkiArvioijaService): Task<Void> =
+    fun anonymisoiVanhentuneetArvioijat(arvioijaService: YkiArvioijaService): Task<Void> =
         tracer.recurringTask(
-            "Poista sailytysajan ylittaneet YKI-arvioijamerkinnat",
+            "Anonymisoi sailytysajan ylittaneet YKI-arvioijamerkinnat",
             sailytysaikaSchedule,
         ) {
-            arvioijaService.poistaSailytysajanYlittaneet()
+            arvioijaService.anonymisoiSailytysajanYlittaneet()
         }
 }

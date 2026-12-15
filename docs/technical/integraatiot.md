@@ -288,11 +288,13 @@ rivinsä. Tunnisteet ovat kitun kausitaulujen rivien id:t ja pysyvät samoina, k
 tasoja muokataan. Vanhentuneita tutkintokieliä (`SWE10`, `ENG11`, `ENG12`) ei lähetetä, eikä
 kautta, jolla on vain niitä.
 
-Kun arvioija poistetaan kitusta säilytysajan päätyttyä, kitu lähettää samaan osoitteeseen
+Kun arvioijan henkilötiedot poistetaan kitusta säilytysajan päätyttyä (merkintä anonymisoidaan,
+kaudet jäävät), kitu lähettää samaan osoitteeseen
 [poistoilmoituksen](./lahtevat-tiedot.md#solki-arvioija-poisto) (`SolkiArvioijaPoistoRequest`):
 oppijanumero, poistohetki ja `tila: POISTETTU`. Ilmoitus odottaa taulussa `yki_arvioija_poisto`,
 kunnes Solki on vastaanottanut sen, ja rivi poistetaan sen jälkeen. Jos sama henkilö on ehditty
-lisätä rekisteriin uudelleen, ilmoitusta ei lähetetä.
+lisätä rekisteriin uudelleen, ilmoitusta ei lähetetä. Anonymisoitua merkintää ei lähetetä
+Solkiin muuten.
 
 `syntymapaiva` haetaan ONR:stä lähetyshetkellä (`OppijanumeroService.getHenkiloByMasterOid`). Kolme
 tapausta:

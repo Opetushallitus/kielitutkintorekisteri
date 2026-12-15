@@ -13,9 +13,9 @@ data class YkiArvioijaPoisto(
 )
 
 /**
- * Solkiin lahetettavien poistoilmoitusten jono. Poistetulla arvioijalla ei ole enaa
- * `yki_arvioija`-rivia, joka muuten toimii lahetysjonona, joten ilmoitus odottaa taalla. Rivit
- * kirjaa [YkiArvioijaRepository.poistaSailytysajanYlittaneet].
+ * Solkiin lahetettavien poistoilmoitusten jono. Anonymisoidulla arvioijalla ei ole enaa
+ * oppijanumeroa `yki_arvioija`-rivilla, joka muuten toimii lahetysjonona, joten ilmoitus odottaa
+ * taalla. Rivit kirjaa [YkiArvioijaRepository.anonymisoiSailytysajanYlittaneet].
  */
 @Repository
 class YkiArvioijaPoistoRepository(

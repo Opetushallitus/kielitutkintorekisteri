@@ -32,7 +32,7 @@ class YkiArvioijaMockHenkilolahde(
     override fun run(args: ApplicationArguments) {
         arvioijaHenkilot =
             repository
-                .findAll()
+                .findAnonymisoimattomat()
                 .associate { it.arvioijaOid to henkiloksi(it) }
         logger.info("Ladattiin {} YKI-arvioijaa mock-oppijanumerorekisteriin", arvioijaHenkilot.size)
     }

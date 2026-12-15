@@ -17,6 +17,10 @@ class ArvioijarekisteriAsetukset(
     val integraatioKaytossa: Boolean,
     @param:Value($$"${kitu.ataru.service.url:}")
     private val ataruServiceUrl: String = "",
+    @param:Value($$"${kitu.yki.arvioijarekisteri.sailytysaika:5y}")
+    sailytysaikaAsetus: String = "5y",
 ) {
     val hakemustenTuontiKaytossa: Boolean get() = ataruServiceUrl.isNotBlank()
+
+    val sailytysaika: Sailytysaika = Sailytysaika.parse(sailytysaikaAsetus)
 }

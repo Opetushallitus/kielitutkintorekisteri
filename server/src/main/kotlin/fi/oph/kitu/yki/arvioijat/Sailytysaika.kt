@@ -1,23 +1,36 @@
 package fi.oph.kitu.yki.arvioijat
 
-/**
- * Arvioijarekisterimerkinnan sailytysaika. Laskenta alkaa hetkesta, jona merkinta muuttui
- * passiiviseksi: hallintopaatoksella passivoidulla se on [YkiArvioijaEntity.passivoitu], kauden
- * umpeutumiseen paattyneella kauden viimeinen voimassaolopaiva. Jos kumpaakaan ei ole tiedossa,
- * merkinta ei vanhene lainkaan.
- */
-object Sailytysaika {
-    const val VUOSIA = 5L
+import fi.oph.kitu.util.TimeService
+import org.springframework.boot.convert.DurationStyle
+import org.springframework.boot.convert.PeriodStyle
+import java.time.Duration
+import java.time.Instant
+import java.time.Period
 
-    /** Alkuhetki SQL:na: passivointihetki tai, jos sita ei ole, viimeisen kauden paattymispaiva. */
-    const val ALKUHETKI_SQL = """
-        COALESCE(
-            yki_arvioija.passivoitu::date,
-            (
-                SELECT max(paattymispaiva)
-                FROM yki_arvioija_arviointikausi
-                WHERE yki_arvioija_arviointikausi.arvioija_id = yki_arvioija.id
-            )
-        )
-    """
+/**
+ * Arvioijarekisterimerkinnan sailytysaika viimeisen arviointikauden paattymisesta. Vuodet ovat
+ * kalenterivuosia ([Period]), mutta testiymparistossa riittaa tunti ([Duration]).
+ */
+sealed interface Sailytysaika {
+    /** Hetki, jota ennen paattynyt merkinta on sailytysajan ylittanyt. */
+    fun raja(nyt: Instant): Instant
+
+    data class Kesto(
+        val kesto: Duration,
+    ) : Sailytysaika {
+        override fun raja(nyt: Instant): Instant = nyt.minus(kesto)
+    }
+
+    data class Jakso(
+        val jakso: Period,
+    ) : Sailytysaika {
+        override fun raja(nyt: Instant): Instant = nyt.atZone(TimeService.zoneId).minus(jakso).toInstant()
+    }
+
+    companion object {
+        fun parse(arvo: String): Sailytysaika =
+            runCatching { Kesto(DurationStyle.detectAndParse(arvo)) }
+                .recoverCatching { Jakso(PeriodStyle.detectAndParse(arvo)) }
+                .getOrElse { throw IllegalArgumentException("Virheellinen arvioijien sailytysaika: '$arvo'", it) }
+    }
 }

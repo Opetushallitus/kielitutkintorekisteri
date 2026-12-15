@@ -1,6 +1,6 @@
 # YKI-arvioijarekisteri
 
-_Päivitetty viimeksi 14.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 15.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                          |
 | ----------------------------------------------- |
@@ -84,7 +84,7 @@ arvioijarekisterin master on Kielitutkintorekisterissä, Solki ei enää lähet�
 | Passivointi               | Kauden päättäminen kesken: päättymispäiväksi tulee passivointipäivä.                                                      | `passivoiKausi`, `passivoiArvioija`                                              |
 | Muutosloki                | Tietosivun "Muutoshistoria": kausiin tehdyt toimenpiteet, tekijä ja aika.                                                 | taulu `yki_arvioija_kausi`                                                       |
 | Solki-tunnus              | Solkin arvioijalle antama tunnus, jonka Solki palauttaa lähetyksen vastauksessa.                                          | `yki_arvioija.solki_tunnus`                                                      |
-| Säilytysaika              | Aika, jonka päättyneen tai passivoidun arvioijan merkintä säilytetään ennen poistoa. Säännöstä ei ole vielä päätetty.     | `Sailytysaika`                                                                   |
+| Säilytysaika              | Aika viimeisen kauden päättymisestä siihen, kun merkinnän henkilötiedot poistetaan. Säännöstä ei ole vielä päätetty.      | `Sailytysaika`                                                                   |
 | Koulutettava              | Hakija, jonka hakemus on vielä käsittelyssä ja joka lähetetään Solkiin arvioijakoulutusta varten. Ei ole arvioija.        | `KoulutettavienLahetysService`, `SolkiArvioijaRequest.koulutettava`              |
 | Hakemusten kirjanpito     | Tieto siitä, mitkä hakemukset on jo käsitelty, jottei niitä haeta uudelleen.                                              | `ArvioijahakemuksenTila`, taulu `yki_arvioijahakemus`                            |
 | Lomakkeen kartoitus       | Asetus, joka kertoo, mikä hakemuslomakkeen kysymys ja vastausvaihtoehto vastaa mitäkin kieltä ja tasoa.                   | `ArvioijahakemusLomake`, `arvioijahakemuslomake.yml`                             |
@@ -194,12 +194,18 @@ yhden arvioijan silloinkin.
 | Tilanne                                                                 | Mitä tapahtuu                                                                                        |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Arvioijan kaudet ovat päättyneet tai arvioija on passivoitu             | Merkintä säilyy säilytysajan.                                                                        |
-| Säilytysaika on täyttynyt ja poistoajo käynnistetään                    | Arvioija poistetaan, ja Solkille lähetetään poistoilmoitus.                                          |
+| Säilytysaika on täyttynyt                                               | Yöllinen eräajo poistaa merkinnän henkilötiedot, ja Solkille lähetetään poistoilmoitus.              |
 | Arvioija on merkitty kuolleeksi tai passivoitu oppijanumerorekisterissä | Viikoittainen eräajo lähettää ilmoituksen Slackiin ja sähköpostiin. Virkailija passivoi kaudet itse. |
 
-Säilytysajan säännöstä ei ole vielä päätetty. Koodissa säilytysaika on nyt viisi vuotta siitä, kun
-arvioijan viimeinen kausi päättyi tai arvioija passivoitiin (`Sailytysaika`), mutta tämä voi
-muuttua.
+Säilytysajan säännöstä ei ole vielä päätetty, joten nykyinen toteutus on arvaus, joka voi muuttua.
+Säilytysaika on asetus, joka on viisi vuotta viimeisen kauden päättymisestä, untuvassa tunti, jotta
+sen voi kokeilla. Passivointi päättää kaudet, joten se aloittaa säilytysajan samalla tavalla.
+
+Säilytysajan jälkeen merkintää ei poisteta. Eräajo tyhjentää oppijanumeron, nimet, yhteystiedot,
+Solki-tunnuksen ja kausien ASHA-numerot sekä hakemuksen kirjanpidosta henkilön oppijanumeron.
+Kaudet, kielet, tasot ja päivät jäävät tilastointia varten. Anonymisoitu merkintä ei näy listalla,
+CSV:ssä, laskureissa eikä tietosivulla, ja sen tiedot luetaan tarvittaessa SQL:llä. Jos sama henkilö
+lisätään myöhemmin uudelleen, hänelle syntyy uusi merkintä.
 
 ## 4. Tekninen yleiskuva
 
@@ -270,16 +276,13 @@ Etusivun kortissa "Yleinen kielitutkinto: arvioijat" on arvioijien määrä sek�
 
 ### Eräajot
 
-| Eräajo                                                | Aikataulu             | Tehtävä                                                                                                                                                                                   |
-| ----------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hae YKI-arvioijahakemukset atarusta                   | öisin klo 4.00        | Hakee hakemukset tarkistettaviksi ja ilmoittaa uusista Slackiin. Lähettää koulutettavat Solkiin, jos niiden osoite on asetettu. On olemassa vain, kun Hakemuspalvelun osoite on asetettu. |
-| Laheta YKI-arvioijat Solkiin                          | 15 minuutin välein    | Lähettää jonon. On olemassa vain, kun integraation feature flag on päällä.                                                                                                                |
-| Laheta epaonnistuneet YKI-arvioijat Solkiin           | öisin klo 2.15        | Yrittää kaikkia lähettämättömiä. On olemassa vain, kun integraation feature flag on päällä.                                                                                               |
-| Tarkista YKI-arvioijien tila oppijanumerorekisterista | maanantaisin klo 7.00 | Ilmoittaa arvioijista, jotka on merkitty kuolleiksi tai passivoitu.                                                                                                                       |
-| Poista sailytysajan ylittaneet YKI-arvioijamerkinnat  | vain käsin            | Poistaa arvioijat, joiden säilytysaika on täyttynyt.                                                                                                                                      |
-
-Käsin ajettavalla eräajolla on aikatauluna karkausvuoden 29.2., jotta se näkyy eräajojen
-hallinnassa ja sen voi käynnistää sieltä.
+| Eräajo                                                   | Aikataulu                               | Tehtävä                                                                                                                                                                                   |
+| -------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hae YKI-arvioijahakemukset atarusta                      | öisin klo 4.00                          | Hakee hakemukset tarkistettaviksi ja ilmoittaa uusista Slackiin. Lähettää koulutettavat Solkiin, jos niiden osoite on asetettu. On olemassa vain, kun Hakemuspalvelun osoite on asetettu. |
+| Laheta YKI-arvioijat Solkiin                             | 15 minuutin välein                      | Lähettää jonon. On olemassa vain, kun integraation feature flag on päällä.                                                                                                                |
+| Laheta epaonnistuneet YKI-arvioijat Solkiin              | öisin klo 2.15                          | Yrittää kaikkia lähettämättömiä. On olemassa vain, kun integraation feature flag on päällä.                                                                                               |
+| Tarkista YKI-arvioijien tila oppijanumerorekisterista    | maanantaisin klo 7.00                   | Ilmoittaa arvioijista, jotka on merkitty kuolleiksi tai passivoitu.                                                                                                                       |
+| Anonymisoi sailytysajan ylittaneet YKI-arvioijamerkinnat | öisin klo 4.15, untuvassa tunnin välein | Poistaa henkilötiedot arvioijilta, joiden säilytysaika on täyttynyt.                                                                                                                      |
 
 ### Käyttöoikeudet ja salaisuudet
 
@@ -458,7 +461,7 @@ Testit, joista näkee toiminnan esimerkkeinä (`server/src/test/kotlin/fi/oph/ki
 | Solkin lähettämä arvioija               | `YkiArvioijaSolkinLahetysTest`                                                  |
 | Feature flagit                          | `YkiArvioijaMuokkauskytkinTest`, `YkiArvioijaIntegraatiokytkinTest`             |
 | Lähetys Solkiin                         | `solki/YkiArvioijaSolkiTest`, `YkiArvioijaKausiLahetysTest`                     |
-| Säilytysaika ja poisto                  | `YkiArvioijaSailytysaikaTest`                                                   |
+| Säilytysaika ja anonymisointi           | `YkiArvioijaSailytysaikaTest`, `SailytysaikaTest`                               |
 | Kuolleeksi merkityn arvioijan tarkistus | `MenehtyneidenArvioijienTarkistusTest`                                          |
 | Hakemusten haku ja tilat                | `hakemus/ArvioijahakemusHakuServiceTest`                                        |
 | Koulutettavien lähetys                  | `hakemus/KoulutettavienLahetysServiceTest`, `solki/SolkiKoulutettavaClientTest` |

@@ -19,6 +19,7 @@ import fi.oph.kitu.util.defaultObjectMapper
 import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
+import fi.oph.kitu.yki.arvioijat.ArvioijarekisteriAsetukset
 import fi.oph.kitu.yki.arvioijat.PaivitaArvioijanTiedotValidation
 import fi.oph.kitu.yki.arvioijat.TallennaArvioija
 import fi.oph.kitu.yki.arvioijat.TallennaArvioijaValidation
@@ -567,6 +568,7 @@ class ArvioijahakemusHakuServiceTest(
                 auditLogger,
                 timeService,
                 solki,
+                ArvioijarekisteriAsetukset(muokkausKaytossa = true, integraatioKaytossa = false),
             )
 
         assertEquals(

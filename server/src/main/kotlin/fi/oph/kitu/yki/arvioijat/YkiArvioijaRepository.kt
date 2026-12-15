@@ -13,8 +13,10 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 data class AktiivinenArvioija(
     val id: Int,
@@ -111,16 +113,20 @@ interface CustomYkiArvioijaRepository {
     )
 
     /**
-     * Poistaa merkinnat joiden sailytysaika on umpeutunut ja kirjaa jokaisesta poistoilmoituksen
-     * Solki-lahetysjonoon ([YkiArvioijaPoistoRepository]). Palauttaa poistetut auditlokia varten.
-     * Kaudet ja muutosloki poistuvat ON DELETE CASCADE -saannolla.
+     * Tyhjentaa henkilotiedot merkinnoilta, joiden viimeinen kausi paattyi ennen [raja]a, ja kirjaa
+     * jokaisesta poistoilmoituksen Solki-lahetysjonoon ([YkiArvioijaPoistoRepository]). Kaudet,
+     * kielet ja tasot sailyvat. Palauttaa anonymisoitujen oppijanumerot auditlokia varten.
      */
-    fun poistaSailytysajanYlittaneet(
+    fun anonymisoiSailytysajanYlittaneet(
         tanaan: LocalDate,
-        raja: LocalDate,
+        raja: Instant,
     ): List<Oid>
 
     fun findAktiivisetArvioijat(tanaan: LocalDate): List<AktiivinenArvioija>
+
+    fun findAnonymisoimattomat(): List<YkiArvioijaEntity>
+
+    fun countAnonymisoimattomat(): Long
 }
 
 data class UusiKausi(
@@ -152,6 +158,7 @@ class CustomYkiArvioijaRepositoryImpl(
                    oikeus.asha_numero
             FROM yki_arvioija
             JOIN (${Arviointioikeusnakyma.SQL}) oikeus ON oikeus.arvioija_id = yki_arvioija.id
+            WHERE yki_arvioija.anonymisoitu IS NULL
             """.trimIndent()
 
         private val VANHENTUNEET_KIELET =
@@ -370,7 +377,7 @@ class CustomYkiArvioijaRepositoryImpl(
     override fun findArvioijaById(id: Int): YkiArvioijaEntity? =
         jdbcTemplate
             .query(
-                "SELECT * FROM yki_arvioija WHERE id = ?",
+                "SELECT * FROM yki_arvioija WHERE id = ? AND anonymisoitu IS NULL",
                 YkiArvioijaEntity.fromRow,
                 id,
             ).firstOrNull()
@@ -429,6 +436,7 @@ class CustomYkiArvioijaRepositoryImpl(
             """
             SELECT * FROM yki_arvioija
             WHERE (solkiin_lahetetty IS NULL OR solkiin_lahetetty < muokattu)
+              AND anonymisoitu IS NULL
             ${maxYritykset?.let { "AND solki_lahetysyritykset < :maxYritykset" }.orEmpty()}
             ORDER BY muokattu
             LIMIT :limit
@@ -447,6 +455,7 @@ class CustomYkiArvioijaRepositoryImpl(
             JOIN yki_arvioija_arviointikausi kausi ON kausi.arvioija_id = yki_arvioija.id
             JOIN yki_arvioija_arviointikausi_oikeus oikeus ON oikeus.kausi_id = kausi.id
             WHERE solki_lahetysvirhe IS NOT NULL
+              AND anonymisoitu IS NULL
             """.trimIndent(),
             Long::class.java,
         ) ?: 0
@@ -496,44 +505,104 @@ class CustomYkiArvioijaRepositoryImpl(
         )
     }
 
-    /**
-     * Kolme suojaa poistolta: merkinta jolla on voimassa oleva tai tuleva kausi, merkinta jolla ei
-     * ole yhtaan kautta (NOT EXISTS olisi tyhjalle joukolle tosi), ja merkinta jonka sailytysajan
-     * alkuhetkea ei tiedeta — silloin COALESCE on NULL ja vertailu epatosi.
-     */
     @WithSpan
     @Transactional
-    override fun poistaSailytysajanYlittaneet(
+    override fun anonymisoiSailytysajanYlittaneet(
         tanaan: LocalDate,
-        raja: LocalDate,
-    ): List<Oid> =
-        namedJdbcTemplate.query(
-            """
-            WITH poistetut AS (
-                DELETE FROM yki_arvioija
-                WHERE EXISTS (
+        raja: Instant,
+    ): List<Oid> {
+        val kohteet =
+            namedJdbcTemplate.query(
+                """
+                SELECT id, arvioija_oid
+                FROM yki_arvioija
+                -- Ehto 1: jo anonymisoitua merkintaa ei kasitella uudelleen.
+                WHERE anonymisoitu IS NULL
+                  -- Ehto 2: merkinnalla on ainakin yksi kausi; ilman kausia sailytysaika ei ala.
+                  AND EXISTS (
                           SELECT 1 FROM yki_arvioija_arviointikausi kausi
                           WHERE kausi.arvioija_id = yki_arvioija.id
                       )
+                  -- Ehto 3: yksikaan kausi ei ole avoin, voimassa tanaan tai tuleva.
                   AND NOT EXISTS (
                           SELECT 1 FROM yki_arvioija_arviointikausi kausi
                           WHERE kausi.arvioija_id = yki_arvioija.id
                             AND (kausi.paattymispaiva IS NULL OR kausi.paattymispaiva >= :tanaan)
                       )
-                  AND ${Sailytysaika.ALKUHETKI_SQL} < :raja
-                RETURNING arvioija_oid
-            )
+                  -- Ehto 4: viimeisen kauden paattymisesta on kulunut sailytysaika. Paattymispaiva
+                  -- on inklusiivinen, joten kausi paattyy seuraavana keskiyona Suomen aikaa.
+                  AND (
+                          SELECT (max(kausi.paattymispaiva) + 1)::timestamp AT TIME ZONE 'Europe/Helsinki'
+                          FROM yki_arvioija_arviointikausi kausi
+                          WHERE kausi.arvioija_id = yki_arvioija.id
+                      ) <= :raja
+                ORDER BY id
+                FOR UPDATE
+                """.trimIndent(),
+                mapOf("tanaan" to tanaan, "raja" to raja.atOffset(ZoneOffset.UTC)),
+            ) { rs, _ -> rs.getInt("id") to rs.getOid("arvioija_oid") }
+        if (kohteet.isEmpty()) return emptyList()
+
+        val ids = mapOf("ids" to kohteet.map { it.first })
+        namedJdbcTemplate.update(
+            """
             INSERT INTO yki_arvioija_poisto (arvioija_oid)
-            SELECT arvioija_oid FROM poistetut
+            SELECT arvioija_oid FROM yki_arvioija WHERE id IN (:ids)
             ON CONFLICT ON CONSTRAINT yki_arvioija_poisto_unique_arvioija_oid DO UPDATE
                 SET poistettu = now(),
                     solki_lahetysvirhe = NULL,
                     solki_lahetysyritykset = 0,
                     solki_viimeisin_lahetysyritys = NULL
-            RETURNING arvioija_oid
             """.trimIndent(),
-            mapOf("tanaan" to tanaan, "raja" to raja),
-        ) { rs, _ -> rs.getOid("arvioija_oid") }
+            ids,
+        )
+        namedJdbcTemplate.update(
+            """
+            UPDATE yki_arvioija
+            SET anonymisoitu = now(),
+                arvioija_oid = NULL,
+                henkilotunnus = NULL,
+                sukunimi = NULL,
+                etunimet = NULL,
+                sahkopostiosoite = NULL,
+                katuosoite = NULL,
+                postinumero = NULL,
+                postitoimipaikka = NULL,
+                puhelinnumero = NULL,
+                solki_tunnus = NULL,
+                solki_lahetysvirhe = NULL
+            WHERE id IN (:ids)
+            """.trimIndent(),
+            ids,
+        )
+        namedJdbcTemplate.update(
+            "UPDATE yki_arvioija_arviointikausi SET asha_numero = NULL WHERE arvioija_id IN (:ids)",
+            ids,
+        )
+        namedJdbcTemplate.update(
+            "UPDATE yki_arvioija_kausi SET asha_numero = NULL WHERE arvioija_id IN (:ids)",
+            ids,
+        )
+        namedJdbcTemplate.update(
+            "UPDATE yki_arvioijahakemus SET henkilo_oid = NULL WHERE arvioija_id IN (:ids)",
+            ids,
+        )
+        return kohteet.map { it.second }
+    }
+
+    @WithSpan
+    override fun findAnonymisoimattomat(): List<YkiArvioijaEntity> =
+        jdbcTemplate.query(
+            "SELECT * FROM yki_arvioija WHERE anonymisoitu IS NULL ORDER BY id",
+            YkiArvioijaEntity.fromRow,
+        )
+
+    @WithSpan
+    override fun countAnonymisoimattomat(): Long =
+        jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM yki_arvioija WHERE anonymisoitu IS NULL",
+            Long::class.java,
+        ) ?: 0
 
     /** Vanhentuneen kielen kausi ei tee arvioijasta aktiivista. */
     @WithSpan
@@ -542,7 +611,8 @@ class CustomYkiArvioijaRepositoryImpl(
             """
             SELECT id, arvioija_oid
             FROM yki_arvioija
-            WHERE EXISTS (
+            WHERE anonymisoitu IS NULL
+              AND EXISTS (
                       SELECT 1
                       FROM yki_arvioija_arviointikausi kausi
                       JOIN yki_arvioija_arviointikausi_oikeus oikeus ON oikeus.kausi_id = kausi.id
