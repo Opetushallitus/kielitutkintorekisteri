@@ -36,7 +36,7 @@ class YkiArvioijaService(
     @WithSpan
     fun haeSivullinen(params: YkiArvioijaParams): List<YkiArvioijaListRow> =
         repository.findForListView(params, timeService.today()).also { rows ->
-            auditLogger.logAllInternalOnly("Yki arvioija viewed", rows) {
+            auditLogger.logAllInternalOnly("Yki arvioija viewed", rows.filter { it.arvioijaOid != null }) {
                 arrayOf("arvioija.oid" to it.arvioijaOid.toString())
             }
         }

@@ -203,7 +203,8 @@ arvioija poistuu näkyvistä seuraavana yönä.
 
 Merkintää ei poisteta. Eräajo tyhjentää nimet, yhteystiedot, Solki-tunnuksen ja kausien
 ASHA-numerot. Oppijanumero sekä kaudet, kielet, tasot ja päivät jäävät. Anonymisoitu merkintä ei
-näy listalla, CSV:ssä, laskureissa eikä tietosivulla, ja sen tiedot luetaan tarvittaessa SQL:llä.
+näy laskureissa eikä tietosivulla. Listalla ja CSV:ssä se näkyy vain rajauksella "Näytä
+anonymisoidut arvioijat", jolloin CSV:hen tulee viimeiseksi sarakkeeksi anonymisointihetki.
 Jos sama henkilö lisätään myöhemmin uudelleen, vanha merkintä palaa kausineen, joten ensimmäinen
 rekisteröintipäivä säilyy ja uusi kausi ei saa olla päällekkäin vanhan kanssa.
 

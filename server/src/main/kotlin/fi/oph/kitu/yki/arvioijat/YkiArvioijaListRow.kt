@@ -7,7 +7,7 @@ import fi.oph.kitu.jdbc.getLocalDateOrNull
 import fi.oph.kitu.jdbc.getOffsetDateTimeOrNull
 import fi.oph.kitu.jdbc.getTypedArray
 import fi.oph.kitu.oid.Oid
-import fi.oph.kitu.oid.getOid
+import fi.oph.kitu.oid.getOidOrNull
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
 import org.springframework.jdbc.core.RowMapper
@@ -20,13 +20,13 @@ import java.time.OffsetDateTime
  */
 data class YkiArvioijaListRow(
     val arvioijaId: Int,
-    val arvioijaOid: Oid,
-    val sukunimi: String,
-    val etunimet: String,
+    val arvioijaOid: Oid?,
+    val sukunimi: String?,
+    val etunimet: String?,
     val sahkopostiosoite: String?,
-    val katuosoite: String,
-    val postinumero: String,
-    val postitoimipaikka: String,
+    val katuosoite: String?,
+    val postinumero: String?,
+    val postitoimipaikka: String?,
     val ashaNumero: String?,
     val kieli: Tutkintokieli,
     val tasot: Set<Tutkintotaso>,
@@ -40,8 +40,11 @@ data class YkiArvioijaListRow(
     val solkiLahetysvirhe: String?,
     val solkiLahetysyritykset: Int,
     val puhelinnumero: String?,
+    val anonymisoitu: OffsetDateTime? = null,
 ) {
-    val osoite: String get() = "$katuosoite, $postinumero $postitoimipaikka"
+    val osoite: String
+        get() =
+            if (katuosoite == null) "" else "$katuosoite, ${postinumero.orEmpty()} ${postitoimipaikka.orEmpty()}"
 
     val solkiTila: LocalizedString
         get() =
@@ -56,7 +59,7 @@ data class YkiArvioijaListRow(
             RowMapper { rs, _ ->
                 YkiArvioijaListRow(
                     arvioijaId = rs.getInt("arvioija_id"),
-                    arvioijaOid = rs.getOid("arvioija_oid"),
+                    arvioijaOid = rs.getOidOrNull("arvioija_oid"),
                     sukunimi = rs.getString("sukunimi"),
                     etunimet = rs.getString("etunimet"),
                     sahkopostiosoite = rs.getString("sahkopostiosoite"),
@@ -76,6 +79,7 @@ data class YkiArvioijaListRow(
                     solkiLahetysvirhe = rs.getString("solki_lahetysvirhe"),
                     solkiLahetysyritykset = rs.getInt("solki_lahetysyritykset"),
                     puhelinnumero = rs.getString("puhelinnumero"),
+                    anonymisoitu = rs.getOffsetDateTimeOrNull("anonymisoitu"),
                 )
             }
     }

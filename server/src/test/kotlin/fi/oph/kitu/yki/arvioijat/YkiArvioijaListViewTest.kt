@@ -19,9 +19,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.testcontainers.postgresql.PostgreSQLContainer
+import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @SpringBootTest
@@ -29,6 +31,7 @@ import kotlin.test.assertTrue
 class YkiArvioijaListViewTest(
     @param:Autowired private val postgres: PostgreSQLContainer,
     @param:Autowired private val repository: YkiArvioijaRepository,
+    @param:Autowired private val poistoRepository: YkiArvioijaPoistoRepository,
 ) {
     /** Kiinteä tarkasteluhetki, jotta laskettu tila ei riipu ajohetkestä. */
     private val tanaan = LocalDate.of(2025, 6, 1)
@@ -36,6 +39,7 @@ class YkiArvioijaListViewTest(
     @BeforeEach
     fun nukeDb() {
         repository.deleteAll()
+        poistoRepository.findLahetettavat().forEach { poistoRepository.merkitseLahetetyksi(it.id) }
         listOf(
             testiarvioija("1.2.246.562.24.20281155246", "Öhman-Testi", Tutkintokieli.FIN),
             testiarvioija("1.2.246.562.24.59267607404", "Andersson-Testi", Tutkintokieli.SWE),
@@ -172,6 +176,59 @@ class YkiArvioijaListViewTest(
     @Test
     fun `vainSolkiVirheet rajaa riveihin joilla on lähetysvirhe`() {
         assertEquals(0, repository.findForListView(YkiArvioijaParams(vainSolkiVirheet = true), tanaan).size)
+    }
+
+    @Test
+    fun `anonymisoidut arvioijat naytetaan vain valinnalla`() {
+        val kivinen = Oid.parse("1.2.246.562.24.74064782358").getOrThrow()
+        repository.anonymisoiSailytysajanYlittaneet(tanaan, Instant.parse("2025-06-01T00:00:00Z"))
+
+        val oletus = YkiArvioijaParams()
+        assertEquals(
+            listOf("Andersson-Testi", "Öhman-Testi"),
+            repository.findForListView(oletus, tanaan).map { it.sukunimi },
+        )
+        assertEquals(2, repository.countForListView(oletus, tanaan))
+
+        val kaikki = YkiArvioijaParams(naytaAnonymisoidut = true)
+        val rivit = repository.findForListView(kaikki, tanaan)
+        assertEquals(3, repository.countForListView(kaikki, tanaan))
+        val anonymisoitu = rivit.single { it.anonymisoitu != null }
+        assertEquals(kivinen, anonymisoitu.arvioijaOid)
+        assertNull(anonymisoitu.sukunimi)
+        assertEquals(Tutkintokieli.ENG, anonymisoitu.kieli)
+        assertEquals(
+            listOf(anonymisoitu.arvioijaId),
+            repository.findForListView(kaikki.copy(search = kivinen.toString()), tanaan).map { it.arvioijaId },
+            "anonymisoidun voi hakea oppijanumerolla",
+        )
+
+        val csvSarakkeet =
+            RenderableDisplayTableEnum.getByTags<YkiArvioijaColumn, YkiArvioijaListRow>(
+                setOf(ColumnTag.CSV_EXPORT),
+                kaikki.excludeTags(),
+            )
+        val csvRivi = csvSarakkeet.associateWith { it.getValue(anonymisoitu) }
+        assertEquals("", csvRivi.getValue(YkiArvioijaColumn.Sukunimi))
+        assertEquals("", csvRivi.getValue(YkiArvioijaColumn.Katuosoite))
+        assertEquals(anonymisoitu.anonymisoitu.toString(), csvRivi.getValue(YkiArvioijaColumn.Anonymisoitu))
+    }
+
+    @Test
+    fun `anonymisoinnin sarake on CSV-viennin viimeinen ja vain anonymisoitujen kanssa`() {
+        val oletus =
+            RenderableDisplayTableEnum.getByTags<YkiArvioijaColumn, YkiArvioijaListRow>(
+                setOf(ColumnTag.CSV_EXPORT),
+                YkiArvioijaParams().excludeTags(),
+            )
+        val anonymisoiduilla =
+            RenderableDisplayTableEnum.getByTags<YkiArvioijaColumn, YkiArvioijaListRow>(
+                setOf(ColumnTag.CSV_EXPORT),
+                YkiArvioijaParams(naytaAnonymisoidut = true).excludeTags(),
+            )
+
+        assertTrue(oletus.none { it == YkiArvioijaColumn.Anonymisoitu })
+        assertEquals(oletus + YkiArvioijaColumn.Anonymisoitu, anonymisoiduilla)
     }
 
     @Test

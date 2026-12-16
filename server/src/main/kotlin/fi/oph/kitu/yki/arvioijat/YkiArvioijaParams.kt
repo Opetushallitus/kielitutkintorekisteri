@@ -2,6 +2,7 @@ package fi.oph.kitu.yki.arvioijat
 
 import fi.oph.kitu.csv.buildCsvFilename
 import fi.oph.kitu.csv.toCsvFilenameSegment
+import fi.oph.kitu.html.table.ColumnTag
 import fi.oph.kitu.html.table.PaginatedListViewParams
 import fi.oph.kitu.html.table.valintaDescription
 import fi.oph.kitu.i18n.UiText
@@ -27,6 +28,7 @@ data class YkiArvioijaParams(
     @param:DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     var kausiPaattyyEnnen: LocalDate? = null,
     var vainSolkiVirheet: Boolean = false,
+    var naytaAnonymisoidut: Boolean = false,
     override var piilotaHenkilotiedot: Boolean = false,
     var sortColumn: YkiArvioijaColumn = YkiArvioijaColumn.Sukunimi,
     var sortDirection: SortDirection = SortDirection.ASC,
@@ -42,6 +44,7 @@ data class YkiArvioijaParams(
             "taso" to taso.toUrlParam(),
             "kausiPaattyyEnnen" to kausiPaattyyEnnen?.toString(),
             "vainSolkiVirheet" to if (vainSolkiVirheet) "true" else null,
+            "naytaAnonymisoidut" to if (naytaAnonymisoidut) "true" else null,
             "piilotaHenkilotiedot" to if (piilotaHenkilotiedot) "true" else null,
             "page" to page.toString(),
             "sortColumn" to sortColumn.urlParam,
@@ -77,6 +80,7 @@ data class YkiArvioijaParams(
             valintaDescription(UiText.Yki.Sarake.taso, taso),
             kausiPaattyyEnnen?.let { "${UiText.Yki.Sarake.kaudenPaattymispaiva} < $it" },
             if (vainSolkiVirheet) UiText.Yki.solkiLahetystenVirheet.toString() else null,
+            if (naytaAnonymisoidut) UiText.Yki.naytaAnonymisoidutArvioijat.toString() else null,
             if (piilotaHenkilotiedot) UiText.Filter.henkilotiedotPiilotettu.toString() else null,
         )
 
@@ -93,7 +97,11 @@ data class YkiArvioijaParams(
             add("kauden_paattymispaiva IS NOT NULL AND kauden_paattymispaiva < :kausiLoppuu", "kausiLoppuu" to it)
         }
         if (vainSolkiVirheet) add("solki_lahetysvirhe IS NOT NULL")
+        if (!naytaAnonymisoidut) add("anonymisoitu IS NULL")
     }
+
+    override fun excludeTags(): Set<ColumnTag> =
+        super.excludeTags() + setOfNotNull(ColumnTag.ANONYMIZED_ONLY.takeUnless { naytaAnonymisoidut })
 }
 
 data class YkiArvioijaOrder(

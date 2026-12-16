@@ -123,8 +123,9 @@ Yöllinen ajo (02:15), joka poimii kaikki lähettämättömät rivit yrityslasku
 
 Tyhjentää henkilötiedot arvioijamerkinnöiltä, joiden viimeisen arviointikauden päättymisestä on
 kulunut säilytysaika (`kitu.yki.arvioijarekisteri.sailytysaika`: nolla kaikissa ympäristöissä, eli
-ensimmäinen ajo kauden päättymisen jälkeen). Oppijanumero, kaudet, kielet, tasot ja päivät säilyvät, mutta merkintä ei enää näy
-käyttöliittymässä, ja Solkille lähetetään poistoilmoitus. Ei koske arvioijaa, jolla on yhä
+ensimmäinen ajo kauden päättymisen jälkeen). Oppijanumero, kaudet, kielet, tasot ja päivät
+säilyvät, mutta merkintä näkyy käyttöliittymässä enää vain arvioijalistan rajauksella "Näytä
+anonymisoidut arvioijat", ja Solkille lähetetään poistoilmoitus. Ei koske arvioijaa, jolla on yhä
 voimassa oleva tai tuleva kausi. Ajetaan öisin (04:15), untuvassa tunnin välein. Sääntö on
 arvaus: OPH ei ole vielä päättänyt arvioijarekisterin säilytysajasta.
 

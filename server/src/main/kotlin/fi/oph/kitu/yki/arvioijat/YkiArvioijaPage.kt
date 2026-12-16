@@ -101,7 +101,7 @@ fun FlowContent.arvioijaTable(
             sortedBy = params.sortColumn,
             sortDirection = params.sortDirection,
             testId = "arvioijat",
-            rowTestId = { "${it.arvioijaOid}-${it.kieli}" },
+            rowTestId = { "${it.arvioijaOid ?: it.arvioijaId}-${it.kieli}" },
             urlParams = params.toMap(),
         )
     }
@@ -149,6 +149,11 @@ fun FlowContent.arvioijaFilterButton(params: YkiArvioijaParams) {
                 "vainSolkiVirheet",
                 UiText.Yki.solkiLahetystenVirheet.toString(),
                 params.vainSolkiVirheet,
+            )
+            toggleFilter(
+                "naytaAnonymisoidut",
+                UiText.Yki.naytaAnonymisoidutArvioijat.toString(),
+                params.naytaAnonymisoidut,
             )
             piilotaHenkilotiedotFilter(params.piilotaHenkilotiedot)
         }

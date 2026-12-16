@@ -161,7 +161,6 @@ class CustomYkiArvioijaRepositoryImpl(
                    oikeus.asha_numero
             FROM yki_arvioija
             JOIN (${Arviointioikeusnakyma.SQL}) oikeus ON oikeus.arvioija_id = yki_arvioija.id
-            WHERE yki_arvioija.anonymisoitu IS NULL
             """.trimIndent()
 
         private val VANHENTUNEET_KIELET =

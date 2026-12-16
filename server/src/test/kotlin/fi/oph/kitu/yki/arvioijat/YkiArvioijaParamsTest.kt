@@ -34,6 +34,7 @@ class YkiArvioijaParamsTest {
         assertFalse(YkiArvioijaParams(page = 2, sortDirection = SortDirection.DESC).onRajattu())
         assertTrue(YkiArvioijaParams(search = "kivinen").onRajattu())
         assertTrue(YkiArvioijaParams(vainSolkiVirheet = true).onRajattu())
+        assertTrue(YkiArvioijaParams(naytaAnonymisoidut = true).onRajattu())
         assertEquals(
             YkiArvioijaParams(sortDirection = SortDirection.DESC),
             YkiArvioijaParams(search = "kivinen", kieli = listOf(Tutkintokieli.FIN), sortDirection = SortDirection.DESC)
