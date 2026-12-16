@@ -152,16 +152,16 @@ class ArvioijahakemusHakuService(
                 logger.warn("Kesken jäänyttä arvioijahakemuksen ${rivi.hakemusOid} vahvistusta ei voi selvittää")
                 return@forEach
             }
-            val arvioija = arvioijaRepository.findByArvioijaOid(henkiloOid)
+            val arvioijaId = arvioijaRepository.findArvioijaIdByOid(henkiloOid)
             val kausi =
-                arvioija?.id?.toInt()?.let(kausiRepository::findKaudet)?.firstOrNull { kausi ->
+                arvioijaId?.let(kausiRepository::findKaudet)?.firstOrNull { kausi ->
                     kausi.alkupaiva == alkupaiva || kausi.luotu?.let { !it.isBefore(rivi.kasitelty) } == true
                 }
-            if (arvioija != null && kausi != null) {
+            if (arvioijaId != null && kausi != null) {
                 repository.merkitseKasitellyksi(
                     rivi.hakemusOid,
                     henkiloOid.toString(),
-                    arvioija.id?.toInt(),
+                    arvioijaId,
                     alkupaiva,
                     nyt.atOffset(ZoneOffset.UTC),
                     syy = "Kesken jäänyt vahvistus: kausi löytyi rekisteristä",

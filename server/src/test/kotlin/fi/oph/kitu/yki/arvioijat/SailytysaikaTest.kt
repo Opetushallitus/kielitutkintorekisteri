@@ -35,6 +35,13 @@ class SailytysaikaTest {
     }
 
     @Test
+    fun `nolla sailytysaika rajaa nykyhetkeen`() {
+        val nyt = Instant.parse("2026-06-01T09:00:00Z")
+
+        assertEquals(nyt, Sailytysaika.parse("0s").raja(nyt))
+    }
+
+    @Test
     fun `ISO-muotoinen jakso kelpaa`() {
         assertEquals(Sailytysaika.Jakso(Period.ofYears(5)), Sailytysaika.parse("P5Y"))
     }

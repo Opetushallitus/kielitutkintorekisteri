@@ -21,6 +21,7 @@ import fi.oph.kitu.yki.arvioijat.TallennaArvioijaValidation
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaEntity
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaError
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaKausiRepository
+import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaService
 import io.opentelemetry.instrumentation.annotations.WithSpan
 import org.springframework.stereotype.Service
@@ -47,6 +48,7 @@ class ArvioijahakemusTarkistusService(
     private val repository: ArvioijahakemusRepository,
     private val arvioijaService: YkiArvioijaService,
     private val kausiRepository: YkiArvioijaKausiRepository,
+    private val arvioijaRepository: YkiArvioijaRepository,
     private val tallennaArvioijaValidation: TallennaArvioijaValidation,
     private val timeService: TimeService,
     private val auditLogger: AuditLogger,
@@ -127,7 +129,7 @@ class ArvioijahakemusTarkistusService(
         kielet: Set<Tutkintokieli>,
     ): LocalDate {
         val tanaan = timeService.today()
-        val arvioijaId = esitaytto.olemassaolevaMerkinta?.id?.toInt() ?: return tanaan
+        val arvioijaId = arvioijaRepository.findArvioijaIdByOid(esitaytto.arvioijaOid) ?: return tanaan
         return kausiRepository
             .findKaudet(arvioijaId)
             .filter { kausi -> kausi.oikeudet.any { it.kieli in kielet } }
@@ -195,7 +197,7 @@ class ArvioijahakemusTarkistusService(
         esitaytto: ArvioijanEsitaytto,
         alkupaiva: LocalDate,
     ): Boolean {
-        val arvioijaId = esitaytto.olemassaolevaMerkinta?.id?.toInt() ?: return false
+        val arvioijaId = arvioijaRepository.findArvioijaIdByOid(esitaytto.arvioijaOid) ?: return false
         return kausiRepository.findKaudet(arvioijaId).any { it.paattymispaiva == alkupaiva.minusDays(1) }
     }
 

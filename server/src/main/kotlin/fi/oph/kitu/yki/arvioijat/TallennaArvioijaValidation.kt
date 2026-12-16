@@ -40,7 +40,7 @@ class TallennaArvioijaValidation(
 
     /** Lisayslomake toimii myos jatkokauden kirjaamisena, joten paallekkaisyys on estettava tassakin. */
     override fun ValidationRaise.validateAfterEnrichment(value: TallennaArvioija) {
-        val arvioijaId = arvioijaRepository.findByArvioijaOid(value.arvioijaOid)?.id?.toInt()
+        val arvioijaId = arvioijaRepository.findArvioijaIdByOid(value.arvioijaOid)
         if (arvioijaId == null) {
             ensure(!value.automaattinenJatkokausi) { nonEmptyListOf(jatkokausiIlmanEdellista()) }
             return
