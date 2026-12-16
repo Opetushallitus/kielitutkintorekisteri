@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if command -v mise >/dev/null 2>&1; then
+  exec mise exec -- ./scripts/check-formatting.sh
+fi
+
 ./scripts/check-formatting.sh
