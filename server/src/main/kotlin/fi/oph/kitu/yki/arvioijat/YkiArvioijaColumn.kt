@@ -27,7 +27,11 @@ enum class YkiArvioijaColumn(
         urlParam = "id",
         getValue = { it.arvioijaId.toString() },
         renderHtml = {
-            a(href = Links.Yki.arvioija(it.arvioijaId)) { +UiText.Toiminto.nayta }
+            if (it.anonymisoitu == null) {
+                a(href = Links.Yki.arvioija(it.arvioijaId)) { +UiText.Toiminto.nayta }
+            } else {
+                +UiText.Yki.Sarake.anonymisoitu
+            }
         },
     ),
 
@@ -36,8 +40,8 @@ enum class YkiArvioijaColumn(
         entityName = "arvioija_oid",
         uiHeaderValue = UiText.Yki.Sarake.oppijanumero,
         urlParam = "oppijanumero",
-        getValue = { it.arvioijaOid.toString() },
-        renderHtml = { copyable(it.arvioijaOid.toString()) },
+        getValue = { it.arvioijaOid?.toString().orEmpty() },
+        renderHtml = { row -> row.arvioijaOid?.let { copyable(it.toString()) } },
     ),
 
     @ColumnTags(ColumnTag.LIST_VIEW, ColumnTag.CSV_EXPORT, ColumnTag.PERSONAL_DATA)
@@ -45,7 +49,7 @@ enum class YkiArvioijaColumn(
         entityName = "sukunimi",
         uiHeaderValue = UiText.Yki.Sarake.sukunimi,
         urlParam = "sukunimi",
-        getValue = { it.sukunimi },
+        getValue = { it.sukunimi.orEmpty() },
     ),
 
     @ColumnTags(ColumnTag.LIST_VIEW, ColumnTag.CSV_EXPORT, ColumnTag.PERSONAL_DATA)
@@ -53,7 +57,7 @@ enum class YkiArvioijaColumn(
         entityName = "etunimet",
         uiHeaderValue = UiText.Yki.Sarake.etunimet,
         urlParam = "etunimet",
-        getValue = { it.etunimet },
+        getValue = { it.etunimet.orEmpty() },
     ),
 
     @ColumnTags(ColumnTag.CSV_EXPORT, ColumnTag.PERSONAL_DATA)
@@ -161,5 +165,13 @@ enum class YkiArvioijaColumn(
         uiHeaderValue = UiText.Yki.Sarake.puhelinnumero,
         urlParam = "puhelinnumero",
         getValue = { it.puhelinnumero.orEmpty() },
+    ),
+
+    @ColumnTags(ColumnTag.CSV_EXPORT, ColumnTag.ANONYMIZED_ONLY)
+    Anonymisoitu(
+        entityName = "anonymisoitu",
+        uiHeaderValue = UiText.Yki.Sarake.anonymisoitu,
+        urlParam = "anonymisoitu",
+        getValue = { it.anonymisoitu?.toString().orEmpty() },
     ),
 }

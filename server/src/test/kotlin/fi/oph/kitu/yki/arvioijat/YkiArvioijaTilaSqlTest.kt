@@ -75,7 +75,7 @@ class YkiArvioijaTilaSqlTest(
                 odotetut,
                 repository
                     .findForListView(YkiArvioijaParams(tila = listOf(tila), limit = tapaukset.size), tanaan)
-                    .map { it.sukunimi }
+                    .mapNotNull { it.sukunimi }
                     .sorted(),
                 "suodatin $tila",
             )

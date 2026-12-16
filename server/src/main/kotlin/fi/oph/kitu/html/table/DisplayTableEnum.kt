@@ -72,6 +72,7 @@ enum class ColumnTag {
     PERSONAL_DATA,
     OBSOLETE,
     VERSION_HISTORY_ONLY,
+    ANONYMIZED_ONLY,
 }
 
 annotation class ColumnTags(

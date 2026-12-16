@@ -225,6 +225,8 @@ object UiText {
             get() = tr("yki.solkiLahetysEpaonnistui")
         val solkiLahetystenVirheet: LocalizedString
             get() = tr("yki.solkiLahetystenVirheet")
+        val naytaAnonymisoidutArvioijat: LocalizedString
+            get() = tr("yki.naytaAnonymisoidutArvioijat")
         val suorituksiaYhteensa: LocalizedString get() = tr("yki.suorituksiaYhteensa")
         val tarkistusarvioinnit: LocalizedString
             get() = tr("yki.tarkistusarvioinnit")
@@ -563,6 +565,7 @@ object UiText {
 
         object Sarake {
             val oppijanumero: LocalizedString get() = tr("yki.sarake.oppijanumero")
+            val anonymisoitu: LocalizedString get() = tr("yki.sarake.anonymisoitu")
             val sukunimi: LocalizedString get() = tr("yki.sarake.sukunimi")
             val etunimi: LocalizedString get() = tr("yki.sarake.etunimi")
             val etunimet: LocalizedString get() = tr("yki.sarake.etunimet")
