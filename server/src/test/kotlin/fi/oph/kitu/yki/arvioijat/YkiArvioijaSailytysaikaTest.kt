@@ -1,5 +1,6 @@
 package fi.oph.kitu.yki.arvioijat
 
+import arrow.core.Either
 import fi.oph.kitu.DBContainerConfiguration
 import fi.oph.kitu.TestTimeService
 import fi.oph.kitu.oid.Oid
@@ -20,7 +21,6 @@ import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -37,8 +37,8 @@ class YkiArvioijaSailytysaikaTest(
 ) {
     private val hetki = Instant.parse("2026-06-01T09:00:00Z")
     private val tanaan = LocalDate.of(2026, 6, 1)
-    private val umpeutunut = tanaan.minusYears(5).minusDays(1)
-    private val sailyva = tanaan.minusYears(5)
+    private val umpeutunut = tanaan.minusDays(1)
+    private val sailyva = tanaan
     private val oid = Oid.parse("1.2.246.562.24.20281155246").getOrThrow()
 
     @BeforeEach
@@ -71,10 +71,11 @@ class YkiArvioijaSailytysaikaTest(
         assertEquals(1, anonymisoi())
 
         assertNull(repository.findArvioijaById(id), "anonymisoitu merkinta ei nay")
+        assertNull(repository.findByArvioijaOid(oid), "anonymisoitu merkinta ei ole rekisterissa")
         val rivi = rivi(id)
         assertNotNull(rivi["anonymisoitu"])
+        assertEquals(oid.toString(), rivi["arvioija_oid"], "oppijanumero sailyy")
         listOf(
-            "arvioija_oid",
             "henkilotunnus",
             "sukunimi",
             "etunimet",
@@ -131,7 +132,7 @@ class YkiArvioijaSailytysaikaTest(
     }
 
     @Test
-    fun `sailytysajan sisalla oleva merkinta sailyy`() {
+    fun `tanaan paattyva kausi suojaa anonymisoinnilta`() {
         val id = tallenna(kaudenPaattymispaiva = sailyva)
 
         assertEquals(0, anonymisoi())
@@ -224,20 +225,44 @@ class YkiArvioijaSailytysaikaTest(
     }
 
     @Test
-    fun `samalla oppijanumerolla uudelleen lisatty arvioija saa uuden merkinnan`() {
-        val vanhaId = tallenna(kaudenPaattymispaiva = umpeutunut)
+    fun `samalla oppijanumerolla uudelleen lisatty arvioija palauttaa anonymisoidun merkinnan kausineen`() {
+        val id = tallenna(kaudenPaattymispaiva = umpeutunut)
+        val ensimmainenRekisterointipaiva = rivi(id)["arvioijan_ensimmainen_rekisterointipaiva"]
         anonymisoi()
+        assertEquals(
+            0,
+            poistoRepository.poistaUudelleenLisattyjenIlmoitukset(),
+            "anonymisoitu ei ole lisatty uudelleen",
+        )
+        assertEquals(1, poistoRepository.findLahetettavat().size)
 
-        val uusiId = repository.tallenna(arvioija(oid = oid, oikeudet = listOf(oikeus(Tutkintokieli.FIN, null))))
+        val palautettu = luoArvioija(kaudenAlkupaiva = tanaan).getOrNull()
 
-        assertNotEquals(vanhaId, uusiId)
-        assertNotNull(rivi(vanhaId)["anonymisoitu"])
-        assertEquals(oid, repository.findByArvioijaOid(oid)?.arvioijaOid)
+        assertEquals(id, palautettu?.id?.toInt(), "sama merkinta palaa")
+        assertNull(rivi(id)["anonymisoitu"])
+        assertEquals("Kivinen-Testi", repository.findArvioijaById(id)?.sukunimi)
+        assertEquals(
+            listOf(umpeutunut, Arviointikausi.paattymispaiva(tanaan)),
+            kausiRepository.findKaudet(id).map { it.paattymispaiva }.sortedBy { it },
+            "vanha kausi palaa nakyviin",
+        )
+        assertEquals(ensimmainenRekisterointipaiva, rivi(id)["arvioijan_ensimmainen_rekisterointipaiva"])
         assertEquals(1, poistoRepository.poistaUudelleenLisattyjenIlmoitukset(), "lahtematon ilmoitus pudotetaan")
     }
 
     @Test
-    fun `hakemuksen kirjanpidosta tyhjennetaan vain anonymisoidun henkilon oppijanumero`() {
+    fun `palautettavan merkinnan vanha kausi estaa paallekkaisen kauden`() {
+        val id = tallenna(kaudenPaattymispaiva = umpeutunut)
+        anonymisoi()
+
+        val virhe = luoArvioija(kaudenAlkupaiva = umpeutunut).leftOrNull()
+
+        assertTrue(virhe is YkiArvioijaError.Validointivirheet, "$virhe")
+        assertNotNull(rivi(id)["anonymisoitu"], "merkinta jaa anonymisoiduksi")
+    }
+
+    @Test
+    fun `hakemuksen kirjanpito sailyttaa anonymisoidun henkilon oppijanumeron`() {
         val anonymisoitavaId = tallenna(kaudenPaattymispaiva = umpeutunut)
         val sailyvaOid = arvioijaOid(2)
         val sailyvaId =
@@ -251,7 +276,10 @@ class YkiArvioijaSailytysaikaTest(
         anonymisoi()
 
         assertEquals(
-            mapOf("1.2.246.562.11.00000000001" to null, "1.2.246.562.11.00000000002" to sailyvaOid.toString()),
+            mapOf(
+                "1.2.246.562.11.00000000001" to oid.toString(),
+                "1.2.246.562.11.00000000002" to sailyvaOid.toString(),
+            ),
             jdbcTemplate
                 .query("SELECT hakemus_oid, henkilo_oid FROM yki_arvioijahakemus") { rs, _ ->
                     rs.getString("hakemus_oid") to rs.getString("henkilo_oid")
@@ -270,6 +298,27 @@ class YkiArvioijaSailytysaikaTest(
             jdbcTemplate.update("UPDATE yki_arvioija SET anonymisoitu = now() WHERE id = ?", id)
         }
     }
+
+    private fun luoArvioija(kaudenAlkupaiva: LocalDate): Either<YkiArvioijaError, YkiArvioijaEntity> =
+        timeService.runWithFixedClock(hetki) {
+            service.luoArvioija(
+                TallennaArvioija(
+                    arvioijaOid = oid,
+                    sukunimi = "Kivinen-Testi",
+                    etunimet = "Petro Testi",
+                    sahkopostiosoite = null,
+                    puhelinnumero = null,
+                    katuosoite = "Katu 1",
+                    postinumero = "00100",
+                    postitoimipaikka = "HELSINKI",
+                    kaudenAlkupaiva = kaudenAlkupaiva,
+                    ashaNumero = null,
+                    arviointioikeudet =
+                        listOf(TallennaArvioija.Arviointioikeus(Tutkintokieli.FIN, setOf(Tutkintotaso.PT))),
+                ),
+                tekija = null,
+            )
+        }
 
     private fun kirjaaHakemus(
         hakemusOid: String,

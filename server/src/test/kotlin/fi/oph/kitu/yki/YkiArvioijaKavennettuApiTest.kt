@@ -8,6 +8,7 @@ import fi.oph.kitu.util.defaultObjectMapper
 import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.yki.arvioijat.YkiArvioija
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaKausiRepository
+import fi.oph.kitu.yki.arvioijat.YkiArvioijaPoistoRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaTila
 import fi.oph.kitu.yki.arvioijat.YkiArviointioikeus
@@ -26,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvcResultMatchersDsl
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
+import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,6 +79,24 @@ class YkiArvioijaKavennettuApiTest(
         }
 
         assertEquals(0, repository.findAll().count(), "kitu paattaa kuka rekisterissa on")
+    }
+
+    @Test
+    fun `anonymisoitua arvioijaa ei palauteta Solkin lahetyksella`(
+        @Autowired poistoRepository: YkiArvioijaPoistoRepository,
+    ) {
+        val id = seed()
+        repository.anonymisoiSailytysajanYlittaneet(
+            LocalDate.of(2030, 1, 1),
+            Instant.parse("2030-01-01T00:00:00Z"),
+        )
+
+        postArvioija(payload()) {
+            isBadRequest("Arvioijaa $oid ei ole rekisterissa")
+        }
+
+        assertNull(repository.findArvioijaById(id), "merkinta jaa anonymisoiduksi")
+        poistoRepository.findLahetettavat().forEach { poistoRepository.merkitseLahetetyksi(it.id) }
     }
 
     @Test

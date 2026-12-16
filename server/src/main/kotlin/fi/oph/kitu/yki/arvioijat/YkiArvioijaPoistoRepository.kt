@@ -13,9 +13,9 @@ data class YkiArvioijaPoisto(
 )
 
 /**
- * Solkiin lahetettavien poistoilmoitusten jono. Anonymisoidulla arvioijalla ei ole enaa
- * oppijanumeroa `yki_arvioija`-rivilla, joka muuten toimii lahetysjonona, joten ilmoitus odottaa
- * taalla. Rivit kirjaa [YkiArvioijaRepository.anonymisoiSailytysajanYlittaneet].
+ * Solkiin lahetettavien poistoilmoitusten jono. `yki_arvioija`-rivin lahetysjono kantaa vain
+ * arvioijasanomia, joten poistoilmoitus odottaa taalla. Rivit kirjaa
+ * [YkiArvioijaRepository.anonymisoiSailytysajanYlittaneet].
  */
 @Repository
 class YkiArvioijaPoistoRepository(
@@ -75,7 +75,9 @@ class YkiArvioijaPoistoRepository(
             """
             DELETE FROM yki_arvioija_poisto
             WHERE EXISTS (
-                SELECT 1 FROM yki_arvioija WHERE yki_arvioija.arvioija_oid = yki_arvioija_poisto.arvioija_oid
+                SELECT 1 FROM yki_arvioija
+                WHERE yki_arvioija.arvioija_oid = yki_arvioija_poisto.arvioija_oid
+                  AND yki_arvioija.anonymisoitu IS NULL
             )
             """.trimIndent(),
         )

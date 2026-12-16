@@ -296,6 +296,7 @@ class ArvioijahakemusTarkistusServiceTest(
                 kaatuvaKirjanpito,
                 arvioijaService,
                 kausiRepository,
+                arvioijaRepository,
                 validation,
                 timeService,
                 auditLogger,

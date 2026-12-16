@@ -1,6 +1,6 @@
 # YKI-arvioijarekisteri
 
-_Päivitetty viimeksi 15.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 16.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                          |
 | ----------------------------------------------- |
@@ -193,19 +193,19 @@ yhden arvioijan silloinkin.
 
 | Tilanne                                                                 | Mitä tapahtuu                                                                                        |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Arvioijan kaudet ovat päättyneet tai arvioija on passivoitu             | Merkintä säilyy säilytysajan.                                                                        |
-| Säilytysaika on täyttynyt                                               | Yöllinen eräajo poistaa merkinnän henkilötiedot, ja Solkille lähetetään poistoilmoitus.              |
+| Arvioijan viimeinen kausi on päättynyt tai arvioija on passivoitu       | Seuraava yöllinen eräajo poistaa merkinnän henkilötiedot, ja Solkille lähetetään poistoilmoitus.     |
 | Arvioija on merkitty kuolleeksi tai passivoitu oppijanumerorekisterissä | Viikoittainen eräajo lähettää ilmoituksen Slackiin ja sähköpostiin. Virkailija passivoi kaudet itse. |
 
-Säilytysajan säännöstä ei ole vielä päätetty, joten nykyinen toteutus on arvaus, joka voi muuttua.
-Säilytysaika on asetus, joka on viisi vuotta viimeisen kauden päättymisestä, untuvassa tunti, jotta
-sen voi kokeilla. Passivointi päättää kaudet, joten se aloittaa säilytysajan samalla tavalla.
+Säilytysajan säännöstä ei ole vielä päätetty, joten nykyinen toteutus voi muuttua. Säilytysaika on
+asetus, joka on kaikissa ympäristöissä nolla: henkilötiedot poistetaan ensimmäisellä eräajolla
+viimeisen kauden päättymisen jälkeen. Passivointi päättää kaudet tähän päivään, joten passivoitu
+arvioija poistuu näkyvistä seuraavana yönä.
 
-Säilytysajan jälkeen merkintää ei poisteta. Eräajo tyhjentää oppijanumeron, nimet, yhteystiedot,
-Solki-tunnuksen ja kausien ASHA-numerot sekä hakemuksen kirjanpidosta henkilön oppijanumeron.
-Kaudet, kielet, tasot ja päivät jäävät tilastointia varten. Anonymisoitu merkintä ei näy listalla,
-CSV:ssä, laskureissa eikä tietosivulla, ja sen tiedot luetaan tarvittaessa SQL:llä. Jos sama henkilö
-lisätään myöhemmin uudelleen, hänelle syntyy uusi merkintä.
+Merkintää ei poisteta. Eräajo tyhjentää nimet, yhteystiedot, Solki-tunnuksen ja kausien
+ASHA-numerot. Oppijanumero sekä kaudet, kielet, tasot ja päivät jäävät. Anonymisoitu merkintä ei
+näy listalla, CSV:ssä, laskureissa eikä tietosivulla, ja sen tiedot luetaan tarvittaessa SQL:llä.
+Jos sama henkilö lisätään myöhemmin uudelleen, vanha merkintä palaa kausineen, joten ensimmäinen
+rekisteröintipäivä säilyy ja uusi kausi ei saa olla päällekkäin vanhan kanssa.
 
 ## 4. Tekninen yleiskuva
 
@@ -282,7 +282,7 @@ Etusivun kortissa "Yleinen kielitutkinto: arvioijat" on arvioijien määrä sek�
 | Laheta YKI-arvioijat Solkiin                             | 15 minuutin välein                      | Lähettää jonon. On olemassa vain, kun integraation feature flag on päällä.                                                                                                                |
 | Laheta epaonnistuneet YKI-arvioijat Solkiin              | öisin klo 2.15                          | Yrittää kaikkia lähettämättömiä. On olemassa vain, kun integraation feature flag on päällä.                                                                                               |
 | Tarkista YKI-arvioijien tila oppijanumerorekisterista    | maanantaisin klo 7.00                   | Ilmoittaa arvioijista, jotka on merkitty kuolleiksi tai passivoitu.                                                                                                                       |
-| Anonymisoi sailytysajan ylittaneet YKI-arvioijamerkinnat | öisin klo 4.15, untuvassa tunnin välein | Poistaa henkilötiedot arvioijilta, joiden säilytysaika on täyttynyt.                                                                                                                      |
+| Anonymisoi sailytysajan ylittaneet YKI-arvioijamerkinnat | öisin klo 4.15, untuvassa tunnin välein | Poistaa henkilötiedot arvioijilta, joiden viimeinen kausi on päättynyt.                                                                                                                   |
 
 ### Käyttöoikeudet ja salaisuudet
 

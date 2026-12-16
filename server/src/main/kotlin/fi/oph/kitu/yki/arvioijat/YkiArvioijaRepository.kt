@@ -70,6 +70,9 @@ interface CustomYkiArvioijaRepository {
 
     fun findByArvioijaOid(arvioijaOid: Oid): YkiArvioijaEntity?
 
+    /** Loytaa myos anonymisoidun merkinnan, jonka kaudet palaavat, kun henkilo lisataan uudelleen. */
+    fun findArvioijaIdByOid(arvioijaOid: Oid): Int?
+
     fun findArvioijaById(id: Int): YkiArvioijaEntity?
 
     fun findKausihistoria(arvioijaId: Int): List<YkiArvioijaKausiEntity>
@@ -114,8 +117,8 @@ interface CustomYkiArvioijaRepository {
 
     /**
      * Tyhjentaa henkilotiedot merkinnoilta, joiden viimeinen kausi paattyi ennen [raja]a, ja kirjaa
-     * jokaisesta poistoilmoituksen Solki-lahetysjonoon ([YkiArvioijaPoistoRepository]). Kaudet,
-     * kielet ja tasot sailyvat. Palauttaa anonymisoitujen oppijanumerot auditlokia varten.
+     * jokaisesta poistoilmoituksen Solki-lahetysjonoon ([YkiArvioijaPoistoRepository]). Oppijanumero,
+     * kaudet, kielet ja tasot sailyvat. Palauttaa anonymisoitujen oppijanumerot auditlokia varten.
      */
     fun anonymisoiSailytysajanYlittaneet(
         tanaan: LocalDate,
@@ -355,7 +358,8 @@ class CustomYkiArvioijaRepositoryImpl(
                     -- kitun oma muutos on lahetettava Solkiin, Solkin push ei
                     solkiin_lahetetty = $lahetysleima,
                     solki_lahetysvirhe = NULL,
-                    solki_lahetysyritykset = 0
+                    solki_lahetysyritykset = 0,
+                    anonymisoitu = NULL
                 $versioehto
                 RETURNING *
                 """.trimIndent(),
@@ -368,8 +372,17 @@ class CustomYkiArvioijaRepositoryImpl(
     override fun findByArvioijaOid(arvioijaOid: Oid): YkiArvioijaEntity? =
         jdbcTemplate
             .query(
-                "SELECT * FROM yki_arvioija WHERE arvioija_oid = ?",
+                "SELECT * FROM yki_arvioija WHERE arvioija_oid = ? AND anonymisoitu IS NULL",
                 YkiArvioijaEntity.fromRow,
+                arvioijaOid.toString(),
+            ).firstOrNull()
+
+    @WithSpan
+    override fun findArvioijaIdByOid(arvioijaOid: Oid): Int? =
+        jdbcTemplate
+            .query(
+                "SELECT id FROM yki_arvioija WHERE arvioija_oid = ?",
+                { rs, _ -> rs.getInt("id") },
                 arvioijaOid.toString(),
             ).firstOrNull()
 
@@ -560,7 +573,6 @@ class CustomYkiArvioijaRepositoryImpl(
             """
             UPDATE yki_arvioija
             SET anonymisoitu = now(),
-                arvioija_oid = NULL,
                 henkilotunnus = NULL,
                 sukunimi = NULL,
                 etunimet = NULL,
@@ -581,10 +593,6 @@ class CustomYkiArvioijaRepositoryImpl(
         )
         namedJdbcTemplate.update(
             "UPDATE yki_arvioija_kausi SET asha_numero = NULL WHERE arvioija_id IN (:ids)",
-            ids,
-        )
-        namedJdbcTemplate.update(
-            "UPDATE yki_arvioijahakemus SET henkilo_oid = NULL WHERE arvioija_id IN (:ids)",
             ids,
         )
         return kohteet.map { it.second }
