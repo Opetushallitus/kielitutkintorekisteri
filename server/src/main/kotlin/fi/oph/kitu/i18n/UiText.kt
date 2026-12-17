@@ -369,6 +369,15 @@ object UiText {
                 get() = tr("yki.arviointitila.tarkistusarviointiHyvaksytty")
         }
 
+        object Suoritustulos {
+            val suoritettu: LocalizedString get() = tr("yki.suoritustulos.suoritettu")
+            val hylatty: LocalizedString get() = tr("yki.suoritustulos.hylatty")
+            val keskeytetty: LocalizedString get() = tr("yki.suoritustulos.keskeytetty")
+            val vilppi: LocalizedString get() = tr("yki.suoritustulos.vilppi")
+            val eiSuoritusta: LocalizedString get() = tr("yki.suoritustulos.eiSuoritusta")
+            val eiArvioitu: LocalizedString get() = tr("yki.suoritustulos.eiArvioitu")
+        }
+
         object ArvioijaTila {
             val aktiivinen: LocalizedString get() = tr("yki.arvioijaTila.aktiivinen")
             val passivoitu: LocalizedString get() = tr("yki.arvioijaTila.passivoitu")
@@ -584,6 +593,7 @@ object UiText {
             val jarjestajanOid: LocalizedString get() = tr("yki.sarake.jarjestajanOid")
             val jarjestajanNimi: LocalizedString get() = tr("yki.sarake.jarjestajanNimi")
             val arviointitila: LocalizedString get() = tr("yki.sarake.arviointitila")
+            val suoritustulos: LocalizedString get() = tr("yki.sarake.suoritustulos")
             val arviointipaiva: LocalizedString get() = tr("yki.sarake.arviointipaiva")
             val tekstinYmmartaminen: LocalizedString
                 get() = tr("yki.sarake.tekstinYmmartaminen")

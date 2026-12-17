@@ -75,6 +75,18 @@ enum class YkiSuoritusTilastoColumn(
     ),
 
     @ColumnTags(ColumnTag.LIST_VIEW, ColumnTag.CSV_EXPORT)
+    Suoritustulos(
+        entityName = "suoritustulos",
+        urlParam = "suoritustulos",
+        getValue = { it.suoritustulos?.viewText.orEmpty() },
+        comparator = compareBy { it.suoritustulos },
+        ryhmittelynSqlTyyppi = "text",
+        ryhmittelynSqlLauseke =
+            fi.oph.kitu.yki.Suoritustulos
+                .sql(),
+    ),
+
+    @ColumnTags(ColumnTag.LIST_VIEW, ColumnTag.CSV_EXPORT)
     Lukumaara(
         entityName = "lukumaara",
         urlParam = "lukumaara",
@@ -91,6 +103,7 @@ enum class YkiSuoritusTilastoColumn(
                 Tutkintokieli -> UiText.Yki.Sarake.tutkintokieli
                 Tutkintotaso -> UiText.Yki.Sarake.tutkintotaso
                 Arviointitila -> UiText.Yki.Sarake.arviointitila
+                Suoritustulos -> UiText.Yki.Sarake.suoritustulos
                 Lukumaara -> UiText.Yki.Tilastot.lukumaara
             }
 
@@ -105,7 +118,9 @@ enum class YkiSuoritusTilastoColumn(
 
         val muutRyhmittelyt: List<YkiSuoritusTilastoColumn> get() = ryhmittelyt - aikasarakkeet.toSet()
 
-        val oletusryhmittely: List<YkiSuoritusTilastoColumn> get() = listOf(Tutkintopaiva) + muutRyhmittelyt
+        val oletusMuutRyhmittelyt: List<YkiSuoritusTilastoColumn> get() = muutRyhmittelyt - Suoritustulos
+
+        val oletusryhmittely: List<YkiSuoritusTilastoColumn> get() = listOf(Tutkintopaiva) + oletusMuutRyhmittelyt
 
         fun sarakkeet(ryhmittely: List<YkiSuoritusTilastoColumn>): List<YkiSuoritusTilastoColumn> =
             ryhmittely + Lukumaara
@@ -117,6 +132,7 @@ enum class YkiSuoritusTilastoColumn(
                 .then(Tutkintokieli.comparator)
                 .then(Tutkintotaso.comparator)
                 .then(Arviointitila.comparator)
+                .then(Suoritustulos.comparator)
 
         fun jarjesta(
             rivit: List<YkiSuoritusTilastoRivi>,

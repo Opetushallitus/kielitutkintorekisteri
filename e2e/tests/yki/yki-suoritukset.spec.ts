@@ -197,6 +197,32 @@ describe('"YKI Suoritukset" -page', () => {
     await expect(tilastot.getSuoritusColumn(1, 0)).toHaveText("2024")
   })
 
+  test("tilastot can be grouped and filtered by suoritustulos", async ({
+    ykiSuorituksetPage,
+  }) => {
+    await ykiSuorituksetPage.open()
+    const tilastot = await ykiSuorituksetPage.openTilastot()
+
+    await tilastot.setRyhmittely("Ei", ["suoritustulos"])
+    await expect(tilastot.getColumnHeaders()).toHaveText([
+      /^Suoritustulos/,
+      /^Lukumäärä/,
+    ])
+    await expect(tilastot.getSuoritusRow()).toHaveCount(3)
+    await expect(tilastot.getSuoritusColumn(0, 0)).toHaveText("Suoritettu")
+    await expect(tilastot.getSuoritusColumn(1, 0)).toHaveText("Hylätty")
+    await expect(tilastot.getSuoritusColumn(2, 0)).toHaveText("Vilppi")
+
+    const dialog = await tilastot.openFilterDialog()
+    await dialog.setSuoritustulos(["VILPPI"])
+    await dialog.submit()
+    await expect(tilastot.getPageContent()).toContainText(
+      "Suoritustulos: Vilppi",
+    )
+    await expect(tilastot.getSuoritusRow()).toHaveCount(1)
+    await expect(tilastot.getSuoritusColumn(0, 1)).toHaveText("1")
+  })
+
   test("tilastot can be downloaded as CSV", async ({ ykiSuorituksetPage }) => {
     await ykiSuorituksetPage.open()
     const tilastot = await ykiSuorituksetPage.openTilastot()
@@ -394,6 +420,7 @@ describe('"YKI Suoritukset" -page', () => {
         "Tila lähetetty",
         "Opiskeluoikeus-OID",
         "Solki-tunniste",
+        "Suoritustulos",
       ].join(";") + "\n",
     )
   })
@@ -465,6 +492,7 @@ describe('"YKI Suoritukset" -page', () => {
         "Osakokeet joiden arvosana muuttui",
         "Perustelu",
         "Tila lähetetty",
+        "Suoritustulos",
       ].join(";"),
     )
   })
