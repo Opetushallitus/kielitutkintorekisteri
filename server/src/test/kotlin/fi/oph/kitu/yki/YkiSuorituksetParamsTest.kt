@@ -25,9 +25,28 @@ class YkiSuorituksetParamsTest {
             YkiSuoritusTilastoColumn.oletusryhmittely,
             YkiSuorituksetParams(
                 aikaryhmittely = YkiSuoritusAikaryhmittely.Tutkintopaiva,
-                ryhmittely = YkiSuoritusTilastoColumn.muutRyhmittelyt,
+                ryhmittely = YkiSuoritusTilastoColumn.oletusMuutRyhmittelyt,
             ).valittuRyhmittely(),
         )
+    }
+
+    @Test
+    fun `suoritustulos ryhmitellään vain valittaessa ja valinta viedään urliin`() {
+        assertFalse(YkiSuoritusTilastoColumn.Suoritustulos in YkiSuorituksetParams().valittuRyhmittely())
+        assertTrue(YkiSuoritusTilastoColumn.Suoritustulos in YkiSuoritusTilastoColumn.muutRyhmittelyt)
+
+        val params =
+            YkiSuorituksetParams(
+                aikaryhmittely = YkiSuoritusAikaryhmittely.Tutkintopaiva,
+                ryhmittely = YkiSuoritusTilastoColumn.muutRyhmittelyt,
+            )
+
+        assertEquals(
+            YkiSuoritusTilastoColumn.oletusryhmittely + YkiSuoritusTilastoColumn.Suoritustulos,
+            params.valittuRyhmittely(),
+        )
+        assertEquals("tutkintokieli,tutkintotaso,arviointitila,suoritustulos", params.toMap()["ryhmittely"])
+        assertContains(params.tilastoCsvFileName(), "suoritustulos")
     }
 
     @Test
@@ -115,6 +134,21 @@ class YkiSuorituksetParamsTest {
         )
         assertContains(params.csvFileName(), "TARKISTUSARVIOITU")
         assertContains(params.tilastoCsvFileName(), "TARKISTUSARVIOITU")
+    }
+
+    @Test
+    fun `suoritustulosrajaus viedään urliin, rajauskuvaukseen ja CSV-tiedostonimeen`() {
+        val params = YkiSuorituksetParams(suoritustulos = listOf(Suoritustulos.VILPPI, Suoritustulos.HYLATTY))
+
+        assertEquals("HYLATTY,VILPPI", params.toMap()["suoritustulos"])
+        assertEquals(listOf(Suoritustulos.VILPPI, Suoritustulos.HYLATTY), params.toFilter().suoritustulos)
+        assertContains(
+            params.filterDescriptions(),
+            "${UiText.Yki.Sarake.suoritustulos}: ${Suoritustulos.HYLATTY.viewText}, ${Suoritustulos.VILPPI.viewText}",
+        )
+        assertContains(params.csvFileName(), "HYLATTY-VILPPI")
+        assertContains(params.tilastoCsvFileName(), "HYLATTY-VILPPI")
+        assertTrue(params.onRajattu())
     }
 
     @Test

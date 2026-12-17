@@ -16,6 +16,7 @@ import fi.oph.kitu.util.IgnoreForEquality
 import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.yki.Arviointitila
 import fi.oph.kitu.yki.Sukupuoli
+import fi.oph.kitu.yki.Suoritustulos
 import fi.oph.kitu.yki.TutkinnonOsa
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
@@ -98,6 +99,9 @@ data class YkiSuoritusEntity(
             TutkinnonOsa.RS -> rakenteetJaSanasto
             TutkinnonOsa.YL -> yleisarvosana
         }
+
+    fun suoritustulos(): Suoritustulos =
+        Suoritustulos.laske(arviointitila, tutkintotaso, Suoritustulos.osakokeet.map { arvosana(it) })
 
     fun osakokeet(): List<Osakoe> {
         val tyypit = ilmoitetutOsakokeet ?: TutkinnonOsa.entries.filter { arvosana(it) != null }.toSet()

@@ -41,7 +41,12 @@ export default class YkiSuoritusTilastotPage extends BaseSuorituksetPage {
   ) {
     const lomake = this.getPageContent().getByTestId("ryhmittely-lomake")
     await lomake.getByTestId("aikaryhmittely").selectOption(aikaryhmittely)
-    for (const sarake of ["tutkintokieli", "tutkintotaso", "arviointitila"]) {
+    for (const sarake of [
+      "tutkintokieli",
+      "tutkintotaso",
+      "arviointitila",
+      "suoritustulos",
+    ]) {
       await lomake
         .getByTestId(`ryhmittely-${sarake}`)
         .setChecked(sarakkeet.includes(sarake))

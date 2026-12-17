@@ -26,6 +26,7 @@ import fi.oph.kitu.i18n.UiText
 import fi.oph.kitu.i18n.unaryPlus
 import fi.oph.kitu.webmvc.Links
 import fi.oph.kitu.yki.Arviointitila
+import fi.oph.kitu.yki.Suoritustulos
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
 import fi.oph.kitu.yki.YkiSuorituksetParams
@@ -190,6 +191,14 @@ fun FlowContent.ykiSuoritusFilterButton(
                 UiText.Yki.Sarake.arviointitila
                     .toString(),
                 params.arviointitila,
+            )
+        }
+        fieldSet {
+            enumFilter<Suoritustulos>(
+                "suoritustulos",
+                UiText.Yki.Sarake.suoritustulos
+                    .toString(),
+                params.suoritustulos,
             )
         }
         fieldSet {

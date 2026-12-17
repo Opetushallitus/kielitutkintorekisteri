@@ -802,6 +802,44 @@ class YkiApiControllerTest(
     }
 
     @Test
+    fun `CSV-viennin viimeinen sarake on suoritustulos myös henkilötiedot piilottaen`() {
+        jdbcTemplate.tyhjennaYkiSuoritukset()
+        suoritusRepository.saveAllNewEntities(
+            listOf(
+                generateRandomYkiSuoritusEntity().copy(
+                    tutkintotaso = Tutkintotaso.KT,
+                    arviointitila = Arviointitila.ARVIOITU,
+                    puhuminen = 3,
+                    kirjoittaminen = 11,
+                    tekstinYmmartaminen = 3,
+                    puheenYmmartaminen = 3,
+                ),
+            ),
+        )
+
+        listOf(false, true).forEach { piilota ->
+            val rivit =
+                ByteArrayOutputStream()
+                    .also {
+                        ykiApiController
+                            .getSuorituksetAsCsv(YkiSuorituksetParams(piilotaHenkilotiedot = piilota))
+                            .body!!
+                            .writeTo(it)
+                    }.toString(Charsets.UTF_8)
+                    .trim()
+                    .lines()
+                    .map { it.split(DisplayTableCsvRenderer.SEPARATOR) }
+
+            assertEquals(
+                UiText.Yki.Sarake.suoritustulos
+                    .toString(),
+                rivit.first().last(),
+            )
+            assertEquals(Suoritustulos.VILPPI.viewText, rivit.drop(1).single().last())
+        }
+    }
+
+    @Test
     fun `CSV-vienti suodattaa istuntoon tallennetulla hakusanalla`() {
         jdbcTemplate.tyhjennaYkiSuoritukset()
 

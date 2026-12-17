@@ -324,6 +324,14 @@ enum class YkiSuoritusColumn(
         getValue = { it.id?.toString().orEmpty() },
         renderHtml = { finnishDateTime(it.lastModified) },
     ),
+
+    @ColumnTags(ColumnTag.CSV_EXPORT)
+    Suoritustulos(
+        entityName = "suoritustulos",
+        uiHeaderValue = UiText.Yki.Sarake.suoritustulos,
+        urlParam = "suoritustulos",
+        getValue = { it.suoritustulos().viewText },
+    ),
 }
 
 fun osoite(

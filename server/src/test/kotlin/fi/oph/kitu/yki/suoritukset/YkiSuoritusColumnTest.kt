@@ -66,7 +66,7 @@ class YkiSuoritusColumnTest {
     }
 
     @Test
-    fun `solki-tunniste on CSV-viennin viimeinen sarake myos ilman versiohistoriaa`() {
+    fun `solki-tunniste ja suoritustulos ovat CSV-viennin viimeiset sarakkeet myos ilman versiohistoriaa`() {
         val solkiTunniste =
             UiText.Yki.Sarake.solkiTunniste
                 .toString()
@@ -79,7 +79,15 @@ class YkiSuoritusColumnTest {
                         YkiSuorituksetParams(versionHistory = versionHistory).excludeTags(),
                     ).map { it.uiHeaderValue.toString() }
 
-            assertEquals(solkiTunniste, headers.last(), "versionHistory=$versionHistory")
+            assertEquals(
+                listOf(
+                    solkiTunniste,
+                    UiText.Yki.Sarake.suoritustulos
+                        .toString(),
+                ),
+                headers.takeLast(2),
+                "versionHistory=$versionHistory",
+            )
             assertEquals(1, headers.count { it == solkiTunniste }, "versionHistory=$versionHistory")
         }
     }

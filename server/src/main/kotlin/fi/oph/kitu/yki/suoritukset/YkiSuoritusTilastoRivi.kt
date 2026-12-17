@@ -2,6 +2,7 @@ package fi.oph.kitu.yki.suoritukset
 
 import fi.oph.kitu.jdbc.getEnumOrNull
 import fi.oph.kitu.yki.Arviointitila
+import fi.oph.kitu.yki.Suoritustulos
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
 import org.springframework.jdbc.core.RowMapper
@@ -14,6 +15,7 @@ data class YkiSuoritusTilastoRivi(
     val tutkintotaso: Tutkintotaso?,
     val arviointitila: Arviointitila?,
     val lukumaara: Long,
+    val suoritustulos: Suoritustulos? = null,
 ) {
     companion object {
         val fromRow =
@@ -25,6 +27,7 @@ data class YkiSuoritusTilastoRivi(
                     tutkintotaso = rs.getEnumOrNull<Tutkintotaso>("tutkintotaso"),
                     arviointitila = rs.getEnumOrNull<Arviointitila>("arviointitila"),
                     lukumaara = rs.getLong("lukumaara"),
+                    suoritustulos = rs.getEnumOrNull<Suoritustulos>("suoritustulos"),
                 )
             }
     }

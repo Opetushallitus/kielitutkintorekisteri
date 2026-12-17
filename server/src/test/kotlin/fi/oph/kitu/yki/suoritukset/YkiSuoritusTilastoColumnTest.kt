@@ -2,6 +2,7 @@ package fi.oph.kitu.yki.suoritukset
 
 import fi.oph.kitu.jdbc.SortDirection
 import fi.oph.kitu.yki.Arviointitila
+import fi.oph.kitu.yki.Suoritustulos
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
 import org.junit.jupiter.api.Test
@@ -65,6 +66,23 @@ class YkiSuoritusTilastoColumnTest {
             YkiSuoritusTilastoColumn
                 .jarjesta(rivit, YkiSuoritusTilastoColumn.Arviointitila, SortDirection.ASC)
                 .first(),
+        )
+    }
+
+    @Test
+    fun `suoritustulos järjestetään enumin järjestyksessä`() {
+        fun rivi(tulos: Suoritustulos) = YkiSuoritusTilastoRivi(null, null, null, null, null, 1, tulos)
+        val vilppi = rivi(Suoritustulos.VILPPI)
+        val suoritettu = rivi(Suoritustulos.SUORITETTU)
+        val hylatty = rivi(Suoritustulos.HYLATTY)
+
+        assertEquals(
+            listOf(suoritettu, hylatty, vilppi),
+            YkiSuoritusTilastoColumn.jarjesta(
+                listOf(vilppi, suoritettu, hylatty),
+                YkiSuoritusTilastoColumn.Suoritustulos,
+                SortDirection.ASC,
+            ),
         )
     }
 

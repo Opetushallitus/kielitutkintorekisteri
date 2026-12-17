@@ -41,6 +41,10 @@ export class YkiSuorituksetFilterDialog {
     await this.tutkintokieli().select(values)
   }
 
+  async setSuoritustulos(values: string[]) {
+    await new MultiSelectDropdown(this.modal, "suoritustulos").select(values)
+  }
+
   async submit() {
     await this.modal.getByRole("button", { name: "Rajaa" }).click()
   }

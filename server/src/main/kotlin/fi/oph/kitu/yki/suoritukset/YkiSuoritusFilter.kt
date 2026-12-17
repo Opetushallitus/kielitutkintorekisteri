@@ -15,6 +15,7 @@ import fi.oph.kitu.oppijanumero.OppijanumeroService
 import fi.oph.kitu.util.SearchTerms
 import fi.oph.kitu.util.TimeService
 import fi.oph.kitu.yki.Arviointitila
+import fi.oph.kitu.yki.Suoritustulos
 import fi.oph.kitu.yki.Tutkintokieli
 import fi.oph.kitu.yki.Tutkintotaso
 import java.time.LocalDate
@@ -26,6 +27,7 @@ data class YkiSuoritusFilter(
     val tutkintokieli: List<Tutkintokieli> = emptyList(),
     val tutkintotaso: List<Tutkintotaso> = emptyList(),
     val arviointitila: List<Arviointitila> = emptyList(),
+    val suoritustulos: List<Suoritustulos> = emptyList(),
     val tuontialku: LocalDate? = null,
     val tuontiloppu: LocalDate? = null,
 ) : SqlFilter() {
@@ -53,6 +55,7 @@ data class YkiSuoritusFilter(
         addAnyOf("tutkintokieli", "filter_kieli", tutkintokieli)
         addAnyOf("tutkintotaso", "filter_taso", tutkintotaso)
         addAnyOf("arviointitila", "filter_arviointitila", arviointitila)
+        addAnyOf(Suoritustulos.sql(), "filter_suoritustulos", suoritustulos)
         val tuontiAlkuhetki = tuontialku?.atStartOfDay(TimeService.zoneId)?.toOffsetDateTime()
         add(tuontiAlkuhetki?.let { "received_at >= :filter_tuonti_alku" }, "filter_tuonti_alku" to tuontiAlkuhetki)
         val tuontiLoppuhetki = tuontiloppu?.plusDays(1)?.atStartOfDay(TimeService.zoneId)?.toOffsetDateTime()

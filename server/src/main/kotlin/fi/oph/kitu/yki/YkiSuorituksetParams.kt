@@ -41,6 +41,7 @@ data class YkiSuorituksetParams(
     val piilotaVanhentuneetTiedot: Boolean = false,
     val taydennaHetut: Boolean = false,
     val arviointitila: List<Arviointitila> = emptyList(),
+    val suoritustulos: List<Suoritustulos> = emptyList(),
     @param:DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     var tuontialku: LocalDate? = null,
     @param:DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -65,6 +66,7 @@ data class YkiSuorituksetParams(
             "piilotaVanhentuneetTiedot" to piilotaVanhentuneetTiedot.toTrueOrNull(),
             "taydennaHetut" to taydennaHetut.toTrueOrNull(),
             "arviointitila" to arviointitila.toUrlParam(),
+            "suoritustulos" to suoritustulos.toUrlParam(),
             "tuontialku" to tuontialku?.toString(),
             "tuontiloppu" to tuontiloppu?.toString(),
             "tilastoSortColumn" to
@@ -81,7 +83,7 @@ data class YkiSuorituksetParams(
 
     fun valitutMuutRyhmittelyt(): List<YkiSuoritusTilastoColumn> =
         if (aikaryhmittely == null && ryhmittely == null) {
-            YkiSuoritusTilastoColumn.muutRyhmittelyt
+            YkiSuoritusTilastoColumn.oletusMuutRyhmittelyt
         } else {
             YkiSuoritusTilastoColumn.muutRyhmittelyt.filter { it in ryhmittely.orEmpty() }
         }
@@ -121,6 +123,7 @@ data class YkiSuorituksetParams(
             tutkintokieli = tutkintokieli,
             tutkintotaso = tutkintotaso,
             arviointitila = arviointitila,
+            suoritustulos = suoritustulos,
             tuontialku = tuontialku,
             tuontiloppu = tuontiloppu,
         )
@@ -150,6 +153,7 @@ data class YkiSuorituksetParams(
             tutkintokieli.toCsvFilenameSegment(),
             tutkintotaso.toCsvFilenameSegment(),
             arviointitila.toCsvFilenameSegment(),
+            suoritustulos.toCsvFilenameSegment(),
             tutkintoalku?.toString(),
             tutkintoloppu?.toString(),
             tuontialku?.let { "tuonti_$it" },
@@ -166,6 +170,7 @@ data class YkiSuorituksetParams(
             tutkintokieli.toCsvFilenameSegment(),
             tutkintotaso.toCsvFilenameSegment(),
             arviointitila.toCsvFilenameSegment(),
+            suoritustulos.toCsvFilenameSegment(),
             tutkintoalku?.toString(),
             tutkintoloppu?.toString(),
             tuontialku?.let { "tuonti_$it" },
@@ -192,6 +197,7 @@ data class YkiSuorituksetParams(
             valintaDescription(UiText.Yki.Sarake.tutkintokieli, tutkintokieli),
             valintaDescription(UiText.Yki.Sarake.tutkintotaso, tutkintotaso),
             valintaDescription(UiText.Yki.Sarake.arviointitila, arviointitila),
+            valintaDescription(UiText.Yki.Sarake.suoritustulos, suoritustulos),
             if (piilotaHenkilotiedot) UiText.Filter.henkilotiedotPiilotettu.toString() else null,
             if (piilotaVanhentuneetTiedot) UiText.Yki.vanhentuneetPiilotettu.toString() else null,
             if (versionHistory) UiText.Yki.naytaVersiohistoria.toString() else null,
