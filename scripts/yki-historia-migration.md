@@ -183,6 +183,15 @@ python3 yki_virheellisten_oppijanumeroiden_poisto.py --env prod \
   --input oppijanumerotarkistus.csv --out poisto.jsonl --toteuta --confirm-prod
 ```
 
+Yksittäisen suorituksen voi käsitellä ilman tarkistuksen tulosta: `--oppijanumero <oid> --solki-id <id>`
+(`--solki-id` toistettava, raportin syy on `KASIN`). `--input`in kanssa `--oppijanumero` rajaa tuloksen
+tämän oppijanumeron riveihin.
+
+```bash
+python3 yki_virheellisten_oppijanumeroiden_poisto.py --env prod \
+  --oppijanumero 1.2.246.562.24.12345678901 --solki-id 123456 --out kasin.jsonl
+```
+
 `--syy NIMET_ERI` (toistettava) rajaa poiston syyn mukaan. Raportin tilat: `ok`, `ei_loydy`
 (suorituksella ei ole enää tätä oppijanumeroa, esim. jo poistettu tai Solki on korjannut sen),
 `ei_muunnettavissa` (KOSKI-pyyntöä ei voi muodostaa; mitään ei muutettu) ja `koski_hylkasi`

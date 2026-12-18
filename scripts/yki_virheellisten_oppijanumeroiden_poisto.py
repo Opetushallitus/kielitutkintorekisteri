@@ -34,6 +34,14 @@ Käyttö CloudShellissa (ks. scripts/yki-historia-migration.md):
         --input oppijanumerotarkistus.csv --out poisto.jsonl \\
         --toteuta --confirm-prod
 
+Yksittäisen suorituksen voi käsitellä ilman tarkistuksen tulosta antamalla
+oppijanumeron ja suorituksen Solki-tunnisteen (toistettava):
+
+    python3 yki_virheellisten_oppijanumeroiden_poisto.py --env prod \\
+        --oppijanumero 1.2.246.562.24.12345678901 --solki-id 123456 --out kasin.jsonl
+
+Valitsimen --input kanssa --oppijanumero rajaa tuloksesta tämän oppijanumeron rivit.
+
 Rivejä voi rajata syyn mukaan (--syy NIMET_ERI --syy EI_ONR:ssa): rivi otetaan
 mukaan, jos yksikin sen syistä on annettujen joukossa.
 
@@ -47,6 +55,7 @@ import collections
 import csv
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -69,11 +78,24 @@ ENV_PRESETS = {
 }
 
 REITTI = "/yki/api/virheellinen-oppijanumero"
+OID = re.compile(r"1\.2\.246\.562\.24\.\d+")
 UUDELLEENYRITYKSET = 3
 
 
 def log(msg):
     print(msg, file=sys.stderr, flush=True)
+
+
+def kasin_annetut_parit(oppijanumero, solki_idt):
+    parit = [(solki_id, oppijanumero, "KASIN") for solki_id in dict.fromkeys(solki_idt)]
+    return parit, collections.Counter()
+
+
+def rajaa_oppijanumeroon(parit, ohitettu, oppijanumero):
+    rajatut = [pari for pari in parit if pari[1] == oppijanumero]
+    if len(rajatut) < len(parit):
+        ohitettu["muu oppijanumero"] += len(parit) - len(rajatut)
+    return rajatut
 
 
 def lue_parit(polku, syyt):
@@ -196,7 +218,11 @@ TILAT = {200: "ok", 400: "virheellinen_pyynto", 404: "ei_loydy", 422: "ei_muunne
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--input", required=True, help="yki_historia_oppijanumerotarkistus.py:n tulos-CSV")
+    p.add_argument("--input", help="yki_historia_oppijanumerotarkistus.py:n tulos-CSV")
+    p.add_argument("--oppijanumero", help="käsittele tämä oppijanumero: --solki-id:n kanssa ilman syötettä, "
+                                          "--input:n kanssa rajaa tuloksen tähän oppijanumeroon")
+    p.add_argument("--solki-id", type=int, action="append", default=[],
+                   help="suorituksen Solki-tunniste käsin annetulle oppijanumerolle (toistettava)")
     p.add_argument("--out", default="virheellisten-oppijanumeroiden-poisto.jsonl", help="JSONL-raportti")
     p.add_argument("--syy", action="append", default=[], help="käsittele vain rivit, joilla on tämä syy (toistettava)")
     p.add_argument("--env", choices=sorted(ENV_PRESETS), help="kohdeympäristö")
@@ -211,7 +237,23 @@ def main():
     p.add_argument("--dry-run", action="store_true", help="lue vain syöte ja tulosta määrät, ei verkkokutsuja")
     args = p.parse_args()
 
-    parit, ohitettu = lue_parit(args.input, set(args.syy))
+    if args.solki_id and not args.oppijanumero:
+        p.error("--solki-id vaatii valitsimen --oppijanumero")
+    if args.solki_id and args.input:
+        p.error("anna joko --input tai --oppijanumero ja --solki-id, ei molempia")
+    if args.oppijanumero and not args.input and not args.solki_id:
+        p.error("--oppijanumero tarvitsee joko suorituksen tunnisteen (--solki-id) tai syötteen (--input)")
+    if not args.input and not args.solki_id:
+        p.error("anna --input tai --oppijanumero ja --solki-id")
+    if args.oppijanumero and not OID.fullmatch(args.oppijanumero.strip()):
+        p.error(f"virheellinen oppijanumero: {args.oppijanumero}")
+
+    if args.input:
+        parit, ohitettu = lue_parit(args.input, set(args.syy))
+        if args.oppijanumero:
+            parit = rajaa_oppijanumeroon(parit, ohitettu, args.oppijanumero.strip())
+    else:
+        parit, ohitettu = kasin_annetut_parit(args.oppijanumero.strip(), args.solki_id)
     log(f"syötteestä {len(parit)} (solki_id, oppijanumero)-paria")
     for syy, maara in sorted(ohitettu.items()):
         log(f"  ohitettu: {syy}: {maara}")
