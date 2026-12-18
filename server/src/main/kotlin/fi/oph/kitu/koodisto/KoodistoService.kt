@@ -15,7 +15,18 @@ import kotlin.time.Duration.Companion.hours
 
 interface KoodistoService {
     fun getKoodiviitteet(koodistoUri: String): List<KoodistopalveluKoodiviite>?
+
+    fun getRinnasteisetKoodit(koodiUri: String): List<KoodistopalveluRelaatio>
 }
+
+fun KoodistoService.rinnasteinenKoodiarvo(
+    koodisto: String,
+    koodiArvo: String,
+    kohdekoodisto: String,
+): String? =
+    getRinnasteisetKoodit("${koodisto}_${koodiArvo.lowercase()}")
+        .firstOrNull { it.koodiUri.startsWith("${kohdekoodisto}_") }
+        ?.koodiArvo
 
 @Service
 @Profile("!test && !e2e && !local-opintopolku")
@@ -44,6 +55,26 @@ class KoodistoServiceImpl(
                     .toEntity<List<KoodistopalveluKoodiviite>>()
                     .body
             }
+
+    @WithSpan("KoodistoService.getRinnasteisetKoodit")
+    override fun getRinnasteisetKoodit(koodiUri: String): List<KoodistopalveluRelaatio> =
+        cachedRinnasteiset.get(koodiUri).orEmpty()
+
+    @RetryOutboundIntegration
+    private fun fetchRinnasteiset(koodiUri: String): List<KoodistopalveluRelaatio> =
+        restClient
+            .get()
+            .uri("json/relaatio/rinnasteinen/{uri}", mapOf("uri" to koodiUri))
+            .accept(MediaType.APPLICATION_JSON)
+            .retrieve()
+            .toEntity<List<KoodistopalveluRelaatio>>()
+            .body
+            .orEmpty()
+
+    private val cachedRinnasteiset =
+        InMemoryCache<String, List<KoodistopalveluRelaatio>>(ttl = 1.hours) {
+            fetchRinnasteiset(it)
+        }
 
     private val cachedKoodistot =
         InMemoryCache<String, List<KoodistopalveluKoodiviite>>(ttl = 1.hours) {

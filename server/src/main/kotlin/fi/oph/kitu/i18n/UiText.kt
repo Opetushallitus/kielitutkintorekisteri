@@ -233,6 +233,7 @@ object UiText {
             val eiYksiloity: LocalizedString get() = tr("yki.oppijanumeronVaihto.eiYksiloity")
             val onrEiLoydy: LocalizedString get() = tr("yki.oppijanumeronVaihto.onrEiLoydy")
             val onrVirhe: LocalizedString get() = tr("yki.oppijanumeronVaihto.onrVirhe")
+            val koodistoVirhe: LocalizedString get() = tr("yki.oppijanumeronVaihto.koodistoVirhe")
             val eiViimeisinVersio: LocalizedString get() = tr("yki.oppijanumeronVaihto.eiViimeisinVersio")
             val muuttunut: LocalizedString get() = tr("yki.oppijanumeronVaihto.muuttunut")
             val muunnosEpaonnistui: LocalizedString get() = tr("yki.oppijanumeronVaihto.muunnosEpaonnistui")
