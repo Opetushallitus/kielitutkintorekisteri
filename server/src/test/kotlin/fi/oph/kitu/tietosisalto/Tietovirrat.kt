@@ -58,6 +58,13 @@ object Tietovirrat {
     private val jaksonTilat =
         Tarkennus.Koodit(Koodisto.OpiskeluoikeudenTila.Lasna, Koodisto.OpiskeluoikeudenTila.Paattynyt)
 
+    private val ykiJaksonTilat =
+        Tarkennus.Koodit(
+            Koodisto.OpiskeluoikeudenTila.Lasna,
+            Koodisto.OpiskeluoikeudenTila.Paattynyt,
+            Koodisto.OpiskeluoikeudenTila.Mitatoity,
+        )
+
     val koskiYki =
         Tietovirta(
             ankkuri = "koski-yki",
@@ -72,7 +79,7 @@ object Tietovirrat {
             alatyypit = mapOf(Vahvistus::class to VahvistusImpl::class, Osasuoritus::class to YkiOsasuoritus::class),
             tarkennukset =
                 mapOf(
-                    JAKSON_TILA to jaksonTilat,
+                    JAKSON_TILA to ykiJaksonTilat,
                     "$SUORITUS.tyyppi" to Tarkennus.Koodit(Koodisto.SuorituksenTyyppi.YleinenKielitutkinto),
                     "$SUORITUS.koulutusmoduuli.tunniste" to Tarkennus.Koodit(Koodisto.YkiTutkintotaso.entries),
                     "$OSASUORITUS.tyyppi" to Tarkennus.Koodit(Koodisto.SuorituksenTyyppi.YleisenKielitutkinnonOsa),
@@ -95,6 +102,9 @@ object Tietovirrat {
                     "Suoritusta ei lähetetä, jos sitä ei ole arvioitu, sillä ei ole oppijanumeroa tai jonkin " +
                         "osakokeen arvosana on vilppi.",
                     "Keskeytettyjä ja suorittamatta jääneitä osakokeita ei lähetetä.",
+                    "Jos virkailija vaihtaa suorituksen oppijanumeron, aiemmin lähetetty opiskeluoikeus mitätöidään " +
+                        "lähettämällä se uudelleen tilalla mitätöity, joka alkaa vaihtopäivänä. Suoritus lähetetään " +
+                        "sen jälkeen uudella oppijanumerolla uutena opiskeluoikeutena.",
                 ),
         )
 

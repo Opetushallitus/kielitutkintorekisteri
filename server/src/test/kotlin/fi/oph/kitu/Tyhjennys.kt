@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 
 fun JdbcTemplate.tyhjennaYkiSuoritukset() {
     execute("TRUNCATE TABLE yki_suoritus_lisatieto")
+    execute("TRUNCATE TABLE yki_suoritus_oppijanumeron_korjaus")
     execute("TRUNCATE TABLE yki_suoritus CASCADE")
 }
 

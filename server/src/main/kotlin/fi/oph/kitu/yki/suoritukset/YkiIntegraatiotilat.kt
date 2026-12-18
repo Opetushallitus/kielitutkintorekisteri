@@ -54,6 +54,15 @@ data class YkiIntegraatiotilat(
             estonSyyt: List<String>?,
         ): Integraatio =
             when {
+                suoritus.koskiMitatoity != null -> {
+                    Integraatio(
+                        tila = IntegraationTila.EI_SIIRRETA,
+                        otsikko = UiText.Yki.Integraatio.opiskeluoikeusMitatoity,
+                        aikaleima = Aikaleima(null, suoritus.koskiMitatoity),
+                        selitteet = estonSyyt.orEmpty().map { LocalizedString(fi = it) },
+                    )
+                }
+
                 !estonSyyt.isNullOrEmpty() -> {
                     Integraatio(
                         tila = IntegraationTila.EI_SIIRRETA,
