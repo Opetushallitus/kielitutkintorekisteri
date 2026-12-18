@@ -11,6 +11,12 @@ data class KoodistopalveluKoodiviite(
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
+data class KoodistopalveluRelaatio(
+    val koodiUri: String,
+    val koodiArvo: String,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
 data class KoodistopalveluKoodiviiteMetadata(
     val nimi: String,
     val kieli: KoodistopalveluLanguage,

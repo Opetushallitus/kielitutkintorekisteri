@@ -13,6 +13,7 @@ import fi.oph.kitu.html.modalCommandButton
 import fi.oph.kitu.html.testId
 import fi.oph.kitu.html.warningMessage
 import fi.oph.kitu.i18n.LocalizedString
+import fi.oph.kitu.i18n.Translations
 import fi.oph.kitu.i18n.UiText
 import fi.oph.kitu.i18n.unaryPlus
 import fi.oph.kitu.webmvc.Links
@@ -49,6 +50,7 @@ object YkiOppijanumeronVaihtoDialogit {
         suoritus: YkiSuoritusEntity,
         viimeisin: Boolean,
         tila: OppijanumeronVaihtoTila?,
+        t: Translations,
     ) {
         if (!viimeisin) {
             (tila as? OppijanumeronVaihtoTila.Syotto)?.virhe?.let { errorMessage(it) }
@@ -61,7 +63,7 @@ object YkiOppijanumeronVaihtoDialogit {
             +UiText.Yki.OppijanumeronVaihto.painike
         }
         syottoDialogi(id, tila as? OppijanumeronVaihtoTila.Syotto)
-        (tila as? OppijanumeronVaihtoTila.Vahvistus)?.let { vahvistusDialogi(id, it.esikatselu) }
+        (tila as? OppijanumeronVaihtoTila.Vahvistus)?.let { vahvistusDialogi(id, it.esikatselu, t) }
     }
 
     private fun FlowContent.syottoDialogi(
@@ -104,6 +106,7 @@ object YkiOppijanumeronVaihtoDialogit {
     private fun FlowContent.vahvistusDialogi(
         id: Int,
         esikatselu: OppijanumeronVaihdonEsikatselu,
+        t: Translations,
     ) {
         val suoritus = esikatselu.suoritus
         modal(
@@ -127,6 +130,16 @@ object YkiOppijanumeronVaihtoDialogit {
                     suoritus.hetu,
                     esikatselu.henkilo.hetu,
                     ignoreDiff = true,
+                ),
+                Comparison.of(
+                    UiText.Yki.Sarake.sukupuoli,
+                    suoritus.sukupuoli.text.toString(),
+                    esikatselu.sukupuoli.text.toString(),
+                ),
+                Comparison.of(
+                    UiText.Yki.Sarake.kansalaisuus,
+                    t.getByKoodiviite("maatjavaltiot1", suoritus.kansalaisuus),
+                    t.getByKoodiviite("maatjavaltiot1", esikatselu.kansalaisuus),
                 ),
             )
             if (esikatselu.syotettyOid != esikatselu.uusiOid) {

@@ -1,0 +1,1531 @@
+{
+  "maatjavaltiot2_004": [
+    {
+      "koodiUri": "maatjavaltiot1_afg",
+      "koodiArvo": "AFG"
+    }
+  ],
+  "maatjavaltiot2_008": [
+    {
+      "koodiUri": "maatjavaltiot1_alb",
+      "koodiArvo": "ALB"
+    }
+  ],
+  "maatjavaltiot2_010": [
+    {
+      "koodiUri": "maatjavaltiot1_ata",
+      "koodiArvo": "ATA"
+    }
+  ],
+  "maatjavaltiot2_012": [
+    {
+      "koodiUri": "maatjavaltiot1_dza",
+      "koodiArvo": "DZA"
+    }
+  ],
+  "maatjavaltiot2_016": [
+    {
+      "koodiUri": "maatjavaltiot1_asm",
+      "koodiArvo": "ASM"
+    }
+  ],
+  "maatjavaltiot2_020": [
+    {
+      "koodiUri": "maatjavaltiot1_and",
+      "koodiArvo": "AND"
+    }
+  ],
+  "maatjavaltiot2_024": [
+    {
+      "koodiUri": "maatjavaltiot1_ago",
+      "koodiArvo": "AGO"
+    }
+  ],
+  "maatjavaltiot2_028": [
+    {
+      "koodiUri": "maatjavaltiot1_atg",
+      "koodiArvo": "ATG"
+    }
+  ],
+  "maatjavaltiot2_031": [
+    {
+      "koodiUri": "maatjavaltiot1_aze",
+      "koodiArvo": "AZE"
+    }
+  ],
+  "maatjavaltiot2_032": [
+    {
+      "koodiUri": "maatjavaltiot1_arg",
+      "koodiArvo": "ARG"
+    }
+  ],
+  "maatjavaltiot2_036": [
+    {
+      "koodiUri": "maatjavaltiot1_aus",
+      "koodiArvo": "AUS"
+    }
+  ],
+  "maatjavaltiot2_040": [
+    {
+      "koodiUri": "maatjavaltiot1_aut",
+      "koodiArvo": "AUT"
+    }
+  ],
+  "maatjavaltiot2_044": [
+    {
+      "koodiUri": "maatjavaltiot1_bhs",
+      "koodiArvo": "BHS"
+    }
+  ],
+  "maatjavaltiot2_048": [
+    {
+      "koodiUri": "maatjavaltiot1_bhr",
+      "koodiArvo": "BHR"
+    }
+  ],
+  "maatjavaltiot2_050": [
+    {
+      "koodiUri": "maatjavaltiot1_bgd",
+      "koodiArvo": "BGD"
+    }
+  ],
+  "maatjavaltiot2_051": [
+    {
+      "koodiUri": "maatjavaltiot1_arm",
+      "koodiArvo": "ARM"
+    }
+  ],
+  "maatjavaltiot2_052": [
+    {
+      "koodiUri": "maatjavaltiot1_brb",
+      "koodiArvo": "BRB"
+    }
+  ],
+  "maatjavaltiot2_056": [
+    {
+      "koodiUri": "maatjavaltiot1_bel",
+      "koodiArvo": "BEL"
+    }
+  ],
+  "maatjavaltiot2_060": [
+    {
+      "koodiUri": "maatjavaltiot1_bmu",
+      "koodiArvo": "BMU"
+    }
+  ],
+  "maatjavaltiot2_064": [
+    {
+      "koodiUri": "maatjavaltiot1_btn",
+      "koodiArvo": "BTN"
+    }
+  ],
+  "maatjavaltiot2_068": [
+    {
+      "koodiUri": "maatjavaltiot1_bol",
+      "koodiArvo": "BOL"
+    }
+  ],
+  "maatjavaltiot2_070": [
+    {
+      "koodiUri": "maatjavaltiot1_bih",
+      "koodiArvo": "BIH"
+    }
+  ],
+  "maatjavaltiot2_072": [
+    {
+      "koodiUri": "maatjavaltiot1_bwa",
+      "koodiArvo": "BWA"
+    }
+  ],
+  "maatjavaltiot2_074": [
+    {
+      "koodiUri": "maatjavaltiot1_bvt",
+      "koodiArvo": "BVT"
+    }
+  ],
+  "maatjavaltiot2_076": [
+    {
+      "koodiUri": "maatjavaltiot1_bra",
+      "koodiArvo": "BRA"
+    }
+  ],
+  "maatjavaltiot2_084": [
+    {
+      "koodiUri": "maatjavaltiot1_blz",
+      "koodiArvo": "BLZ"
+    }
+  ],
+  "maatjavaltiot2_086": [
+    {
+      "koodiUri": "maatjavaltiot1_iot",
+      "koodiArvo": "IOT"
+    }
+  ],
+  "maatjavaltiot2_090": [
+    {
+      "koodiUri": "maatjavaltiot1_slb",
+      "koodiArvo": "SLB"
+    }
+  ],
+  "maatjavaltiot2_092": [
+    {
+      "koodiUri": "maatjavaltiot1_vgb",
+      "koodiArvo": "VGB"
+    }
+  ],
+  "maatjavaltiot2_096": [
+    {
+      "koodiUri": "maatjavaltiot1_brn",
+      "koodiArvo": "BRN"
+    }
+  ],
+  "maatjavaltiot2_100": [
+    {
+      "koodiUri": "maatjavaltiot1_bgr",
+      "koodiArvo": "BGR"
+    }
+  ],
+  "maatjavaltiot2_104": [
+    {
+      "koodiUri": "maatjavaltiot1_mmr",
+      "koodiArvo": "MMR"
+    }
+  ],
+  "maatjavaltiot2_108": [
+    {
+      "koodiUri": "maatjavaltiot1_bdi",
+      "koodiArvo": "BDI"
+    }
+  ],
+  "maatjavaltiot2_112": [
+    {
+      "koodiUri": "maatjavaltiot1_blr",
+      "koodiArvo": "BLR"
+    }
+  ],
+  "maatjavaltiot2_116": [
+    {
+      "koodiUri": "maatjavaltiot1_khm",
+      "koodiArvo": "KHM"
+    }
+  ],
+  "maatjavaltiot2_120": [
+    {
+      "koodiUri": "maatjavaltiot1_cmr",
+      "koodiArvo": "CMR"
+    }
+  ],
+  "maatjavaltiot2_124": [
+    {
+      "koodiUri": "maatjavaltiot1_can",
+      "koodiArvo": "CAN"
+    }
+  ],
+  "maatjavaltiot2_132": [
+    {
+      "koodiUri": "maatjavaltiot1_cpv",
+      "koodiArvo": "CPV"
+    }
+  ],
+  "maatjavaltiot2_136": [
+    {
+      "koodiUri": "maatjavaltiot1_cym",
+      "koodiArvo": "CYM"
+    }
+  ],
+  "maatjavaltiot2_140": [
+    {
+      "koodiUri": "maatjavaltiot1_caf",
+      "koodiArvo": "CAF"
+    }
+  ],
+  "maatjavaltiot2_144": [
+    {
+      "koodiUri": "maatjavaltiot1_lka",
+      "koodiArvo": "LKA"
+    }
+  ],
+  "maatjavaltiot2_148": [
+    {
+      "koodiUri": "maatjavaltiot1_tcd",
+      "koodiArvo": "TCD"
+    }
+  ],
+  "maatjavaltiot2_152": [
+    {
+      "koodiUri": "maatjavaltiot1_chl",
+      "koodiArvo": "CHL"
+    }
+  ],
+  "maatjavaltiot2_156": [
+    {
+      "koodiUri": "maatjavaltiot1_chn",
+      "koodiArvo": "CHN"
+    }
+  ],
+  "maatjavaltiot2_158": [
+    {
+      "koodiUri": "maatjavaltiot1_twn",
+      "koodiArvo": "TWN"
+    }
+  ],
+  "maatjavaltiot2_162": [
+    {
+      "koodiUri": "maatjavaltiot1_cxr",
+      "koodiArvo": "CXR"
+    }
+  ],
+  "maatjavaltiot2_166": [
+    {
+      "koodiUri": "maatjavaltiot1_cck",
+      "koodiArvo": "CCK"
+    }
+  ],
+  "maatjavaltiot2_170": [
+    {
+      "koodiUri": "maatjavaltiot1_col",
+      "koodiArvo": "COL"
+    }
+  ],
+  "maatjavaltiot2_174": [
+    {
+      "koodiUri": "maatjavaltiot1_com",
+      "koodiArvo": "COM"
+    }
+  ],
+  "maatjavaltiot2_175": [
+    {
+      "koodiUri": "maatjavaltiot1_myt",
+      "koodiArvo": "MYT"
+    }
+  ],
+  "maatjavaltiot2_178": [
+    {
+      "koodiUri": "maatjavaltiot1_cog",
+      "koodiArvo": "COG"
+    }
+  ],
+  "maatjavaltiot2_180": [
+    {
+      "koodiUri": "maatjavaltiot1_zar",
+      "koodiArvo": "COD"
+    }
+  ],
+  "maatjavaltiot2_184": [
+    {
+      "koodiUri": "maatjavaltiot1_cok",
+      "koodiArvo": "COK"
+    }
+  ],
+  "maatjavaltiot2_188": [
+    {
+      "koodiUri": "maatjavaltiot1_cri",
+      "koodiArvo": "CRI"
+    }
+  ],
+  "maatjavaltiot2_191": [
+    {
+      "koodiUri": "maatjavaltiot1_hrv",
+      "koodiArvo": "HRV"
+    }
+  ],
+  "maatjavaltiot2_192": [
+    {
+      "koodiUri": "maatjavaltiot1_cub",
+      "koodiArvo": "CUB"
+    }
+  ],
+  "maatjavaltiot2_196": [
+    {
+      "koodiUri": "maatjavaltiot1_cyp",
+      "koodiArvo": "CYP"
+    }
+  ],
+  "maatjavaltiot2_203": [
+    {
+      "koodiUri": "maatjavaltiot1_cze",
+      "koodiArvo": "CZE"
+    }
+  ],
+  "maatjavaltiot2_204": [
+    {
+      "koodiUri": "maatjavaltiot1_ben",
+      "koodiArvo": "BEN"
+    }
+  ],
+  "maatjavaltiot2_208": [
+    {
+      "koodiUri": "maatjavaltiot1_dnk",
+      "koodiArvo": "DNK"
+    }
+  ],
+  "maatjavaltiot2_212": [
+    {
+      "koodiUri": "maatjavaltiot1_dma",
+      "koodiArvo": "DMA"
+    }
+  ],
+  "maatjavaltiot2_214": [
+    {
+      "koodiUri": "maatjavaltiot1_dom",
+      "koodiArvo": "DOM"
+    }
+  ],
+  "maatjavaltiot2_218": [
+    {
+      "koodiUri": "maatjavaltiot1_ecu",
+      "koodiArvo": "ECU"
+    }
+  ],
+  "maatjavaltiot2_222": [
+    {
+      "koodiUri": "maatjavaltiot1_slv",
+      "koodiArvo": "SLV"
+    }
+  ],
+  "maatjavaltiot2_226": [
+    {
+      "koodiUri": "maatjavaltiot1_gnq",
+      "koodiArvo": "GNQ"
+    }
+  ],
+  "maatjavaltiot2_231": [
+    {
+      "koodiUri": "maatjavaltiot1_eth",
+      "koodiArvo": "ETH"
+    }
+  ],
+  "maatjavaltiot2_232": [
+    {
+      "koodiUri": "maatjavaltiot1_eri",
+      "koodiArvo": "ERI"
+    }
+  ],
+  "maatjavaltiot2_233": [
+    {
+      "koodiUri": "maatjavaltiot1_est",
+      "koodiArvo": "EST"
+    }
+  ],
+  "maatjavaltiot2_234": [
+    {
+      "koodiUri": "maatjavaltiot1_fro",
+      "koodiArvo": "FRO"
+    }
+  ],
+  "maatjavaltiot2_238": [
+    {
+      "koodiUri": "maatjavaltiot1_flk",
+      "koodiArvo": "FLK"
+    }
+  ],
+  "maatjavaltiot2_239": [
+    {
+      "koodiUri": "maatjavaltiot1_sgs",
+      "koodiArvo": "SGS"
+    }
+  ],
+  "maatjavaltiot2_242": [
+    {
+      "koodiUri": "maatjavaltiot1_fji",
+      "koodiArvo": "FJI"
+    }
+  ],
+  "maatjavaltiot2_246": [
+    {
+      "koodiUri": "maatjavaltiot1_fin",
+      "koodiArvo": "FIN"
+    }
+  ],
+  "maatjavaltiot2_248": [
+    {
+      "koodiUri": "maatjavaltiot1_ala",
+      "koodiArvo": "ALA"
+    }
+  ],
+  "maatjavaltiot2_250": [
+    {
+      "koodiUri": "maatjavaltiot1_fra",
+      "koodiArvo": "FRA"
+    }
+  ],
+  "maatjavaltiot2_254": [
+    {
+      "koodiUri": "maatjavaltiot1_guf",
+      "koodiArvo": "GUF"
+    }
+  ],
+  "maatjavaltiot2_258": [
+    {
+      "koodiUri": "maatjavaltiot1_pyf",
+      "koodiArvo": "PYF"
+    }
+  ],
+  "maatjavaltiot2_260": [
+    {
+      "koodiUri": "maatjavaltiot1_atf",
+      "koodiArvo": "ATF"
+    }
+  ],
+  "maatjavaltiot2_262": [
+    {
+      "koodiUri": "maatjavaltiot1_dji",
+      "koodiArvo": "DJI"
+    }
+  ],
+  "maatjavaltiot2_266": [
+    {
+      "koodiUri": "maatjavaltiot1_gab",
+      "koodiArvo": "GAB"
+    }
+  ],
+  "maatjavaltiot2_268": [
+    {
+      "koodiUri": "maatjavaltiot1_geo",
+      "koodiArvo": "GEO"
+    }
+  ],
+  "maatjavaltiot2_270": [
+    {
+      "koodiUri": "maatjavaltiot1_gmb",
+      "koodiArvo": "GMB"
+    }
+  ],
+  "maatjavaltiot2_275": [
+    {
+      "koodiUri": "maatjavaltiot1_pse",
+      "koodiArvo": "PSE"
+    }
+  ],
+  "maatjavaltiot2_276": [
+    {
+      "koodiUri": "maatjavaltiot1_deu",
+      "koodiArvo": "DEU"
+    }
+  ],
+  "maatjavaltiot2_288": [
+    {
+      "koodiUri": "maatjavaltiot1_gha",
+      "koodiArvo": "GHA"
+    }
+  ],
+  "maatjavaltiot2_292": [
+    {
+      "koodiUri": "maatjavaltiot1_gib",
+      "koodiArvo": "GIB"
+    }
+  ],
+  "maatjavaltiot2_296": [
+    {
+      "koodiUri": "maatjavaltiot1_kir",
+      "koodiArvo": "KIR"
+    }
+  ],
+  "maatjavaltiot2_300": [
+    {
+      "koodiUri": "maatjavaltiot1_grc",
+      "koodiArvo": "GRC"
+    }
+  ],
+  "maatjavaltiot2_304": [
+    {
+      "koodiUri": "maatjavaltiot1_grl",
+      "koodiArvo": "GRL"
+    }
+  ],
+  "maatjavaltiot2_308": [
+    {
+      "koodiUri": "maatjavaltiot1_grd",
+      "koodiArvo": "GRD"
+    }
+  ],
+  "maatjavaltiot2_312": [
+    {
+      "koodiUri": "maatjavaltiot1_glp",
+      "koodiArvo": "GLP"
+    }
+  ],
+  "maatjavaltiot2_316": [
+    {
+      "koodiUri": "maatjavaltiot1_gum",
+      "koodiArvo": "GUM"
+    }
+  ],
+  "maatjavaltiot2_320": [
+    {
+      "koodiUri": "maatjavaltiot1_gtm",
+      "koodiArvo": "GTM"
+    }
+  ],
+  "maatjavaltiot2_324": [
+    {
+      "koodiUri": "maatjavaltiot1_gin",
+      "koodiArvo": "GIN"
+    }
+  ],
+  "maatjavaltiot2_328": [
+    {
+      "koodiUri": "maatjavaltiot1_guy",
+      "koodiArvo": "GUY"
+    }
+  ],
+  "maatjavaltiot2_332": [
+    {
+      "koodiUri": "maatjavaltiot1_hti",
+      "koodiArvo": "HTI"
+    }
+  ],
+  "maatjavaltiot2_334": [
+    {
+      "koodiUri": "maatjavaltiot1_hmd",
+      "koodiArvo": "HMD"
+    }
+  ],
+  "maatjavaltiot2_336": [
+    {
+      "koodiUri": "maatjavaltiot1_vat",
+      "koodiArvo": "VAT"
+    }
+  ],
+  "maatjavaltiot2_340": [
+    {
+      "koodiUri": "maatjavaltiot1_hnd",
+      "koodiArvo": "HND"
+    }
+  ],
+  "maatjavaltiot2_344": [
+    {
+      "koodiUri": "maatjavaltiot1_hkg",
+      "koodiArvo": "HKG"
+    }
+  ],
+  "maatjavaltiot2_348": [
+    {
+      "koodiUri": "maatjavaltiot1_hun",
+      "koodiArvo": "HUN"
+    }
+  ],
+  "maatjavaltiot2_352": [
+    {
+      "koodiUri": "maatjavaltiot1_isl",
+      "koodiArvo": "ISL"
+    }
+  ],
+  "maatjavaltiot2_356": [
+    {
+      "koodiUri": "maatjavaltiot1_ind",
+      "koodiArvo": "IND"
+    }
+  ],
+  "maatjavaltiot2_360": [
+    {
+      "koodiUri": "maatjavaltiot1_idn",
+      "koodiArvo": "IDN"
+    }
+  ],
+  "maatjavaltiot2_364": [
+    {
+      "koodiUri": "maatjavaltiot1_irn",
+      "koodiArvo": "IRN"
+    }
+  ],
+  "maatjavaltiot2_368": [
+    {
+      "koodiUri": "maatjavaltiot1_irq",
+      "koodiArvo": "IRQ"
+    }
+  ],
+  "maatjavaltiot2_372": [
+    {
+      "koodiUri": "maatjavaltiot1_irl",
+      "koodiArvo": "IRL"
+    }
+  ],
+  "maatjavaltiot2_376": [
+    {
+      "koodiUri": "maatjavaltiot1_isr",
+      "koodiArvo": "ISR"
+    }
+  ],
+  "maatjavaltiot2_380": [
+    {
+      "koodiUri": "maatjavaltiot1_ita",
+      "koodiArvo": "ITA"
+    }
+  ],
+  "maatjavaltiot2_384": [
+    {
+      "koodiUri": "maatjavaltiot1_civ",
+      "koodiArvo": "CIV"
+    }
+  ],
+  "maatjavaltiot2_388": [
+    {
+      "koodiUri": "maatjavaltiot1_jam",
+      "koodiArvo": "JAM"
+    }
+  ],
+  "maatjavaltiot2_392": [
+    {
+      "koodiUri": "maatjavaltiot1_jpn",
+      "koodiArvo": "JPN"
+    }
+  ],
+  "maatjavaltiot2_398": [
+    {
+      "koodiUri": "maatjavaltiot1_kaz",
+      "koodiArvo": "KAZ"
+    }
+  ],
+  "maatjavaltiot2_400": [
+    {
+      "koodiUri": "maatjavaltiot1_jor",
+      "koodiArvo": "JOR"
+    }
+  ],
+  "maatjavaltiot2_404": [
+    {
+      "koodiUri": "maatjavaltiot1_ken",
+      "koodiArvo": "KEN"
+    }
+  ],
+  "maatjavaltiot2_408": [
+    {
+      "koodiUri": "maatjavaltiot1_prk",
+      "koodiArvo": "PRK"
+    }
+  ],
+  "maatjavaltiot2_410": [
+    {
+      "koodiUri": "maatjavaltiot1_kor",
+      "koodiArvo": "KOR"
+    }
+  ],
+  "maatjavaltiot2_414": [
+    {
+      "koodiUri": "maatjavaltiot1_kwt",
+      "koodiArvo": "KWT"
+    }
+  ],
+  "maatjavaltiot2_417": [
+    {
+      "koodiUri": "maatjavaltiot1_kgz",
+      "koodiArvo": "KGZ"
+    }
+  ],
+  "maatjavaltiot2_418": [
+    {
+      "koodiUri": "maatjavaltiot1_lao",
+      "koodiArvo": "LAO"
+    }
+  ],
+  "maatjavaltiot2_422": [
+    {
+      "koodiUri": "maatjavaltiot1_lbn",
+      "koodiArvo": "LBN"
+    }
+  ],
+  "maatjavaltiot2_426": [
+    {
+      "koodiUri": "maatjavaltiot1_lso",
+      "koodiArvo": "LSO"
+    }
+  ],
+  "maatjavaltiot2_428": [
+    {
+      "koodiUri": "maatjavaltiot1_lva",
+      "koodiArvo": "LVA"
+    }
+  ],
+  "maatjavaltiot2_430": [
+    {
+      "koodiUri": "maatjavaltiot1_lbr",
+      "koodiArvo": "LBR"
+    }
+  ],
+  "maatjavaltiot2_434": [
+    {
+      "koodiUri": "maatjavaltiot1_lby",
+      "koodiArvo": "LBY"
+    }
+  ],
+  "maatjavaltiot2_438": [
+    {
+      "koodiUri": "maatjavaltiot1_lie",
+      "koodiArvo": "LIE"
+    }
+  ],
+  "maatjavaltiot2_440": [
+    {
+      "koodiUri": "maatjavaltiot1_ltu",
+      "koodiArvo": "LTU"
+    }
+  ],
+  "maatjavaltiot2_442": [
+    {
+      "koodiUri": "maatjavaltiot1_lux",
+      "koodiArvo": "LUX"
+    }
+  ],
+  "maatjavaltiot2_446": [
+    {
+      "koodiUri": "maatjavaltiot1_mac",
+      "koodiArvo": "MAC"
+    }
+  ],
+  "maatjavaltiot2_450": [
+    {
+      "koodiUri": "maatjavaltiot1_mdg",
+      "koodiArvo": "MDG"
+    }
+  ],
+  "maatjavaltiot2_454": [
+    {
+      "koodiUri": "maatjavaltiot1_mwi",
+      "koodiArvo": "MWI"
+    }
+  ],
+  "maatjavaltiot2_458": [
+    {
+      "koodiUri": "maatjavaltiot1_mys",
+      "koodiArvo": "MYS"
+    }
+  ],
+  "maatjavaltiot2_462": [
+    {
+      "koodiUri": "maatjavaltiot1_mdv",
+      "koodiArvo": "MDV"
+    }
+  ],
+  "maatjavaltiot2_466": [
+    {
+      "koodiUri": "maatjavaltiot1_mli",
+      "koodiArvo": "MLI"
+    }
+  ],
+  "maatjavaltiot2_470": [
+    {
+      "koodiUri": "maatjavaltiot1_mlt",
+      "koodiArvo": "MLT"
+    }
+  ],
+  "maatjavaltiot2_474": [
+    {
+      "koodiUri": "maatjavaltiot1_mtq",
+      "koodiArvo": "MTQ"
+    }
+  ],
+  "maatjavaltiot2_478": [
+    {
+      "koodiUri": "maatjavaltiot1_mrt",
+      "koodiArvo": "MRT"
+    }
+  ],
+  "maatjavaltiot2_480": [
+    {
+      "koodiUri": "maatjavaltiot1_mus",
+      "koodiArvo": "MUS"
+    }
+  ],
+  "maatjavaltiot2_484": [
+    {
+      "koodiUri": "maatjavaltiot1_mex",
+      "koodiArvo": "MEX"
+    }
+  ],
+  "maatjavaltiot2_492": [
+    {
+      "koodiUri": "maatjavaltiot1_mco",
+      "koodiArvo": "MCO"
+    }
+  ],
+  "maatjavaltiot2_496": [
+    {
+      "koodiUri": "maatjavaltiot1_mng",
+      "koodiArvo": "MNG"
+    }
+  ],
+  "maatjavaltiot2_498": [
+    {
+      "koodiUri": "maatjavaltiot1_mda",
+      "koodiArvo": "MDA"
+    }
+  ],
+  "maatjavaltiot2_499": [
+    {
+      "koodiUri": "maatjavaltiot1_mne",
+      "koodiArvo": "MNE"
+    }
+  ],
+  "maatjavaltiot2_500": [
+    {
+      "koodiUri": "maatjavaltiot1_msr",
+      "koodiArvo": "MSR"
+    }
+  ],
+  "maatjavaltiot2_504": [
+    {
+      "koodiUri": "maatjavaltiot1_mar",
+      "koodiArvo": "MAR"
+    }
+  ],
+  "maatjavaltiot2_508": [
+    {
+      "koodiUri": "maatjavaltiot1_moz",
+      "koodiArvo": "MOZ"
+    }
+  ],
+  "maatjavaltiot2_512": [
+    {
+      "koodiUri": "maatjavaltiot1_omn",
+      "koodiArvo": "OMN"
+    }
+  ],
+  "maatjavaltiot2_516": [
+    {
+      "koodiUri": "maatjavaltiot1_nam",
+      "koodiArvo": "NAM"
+    }
+  ],
+  "maatjavaltiot2_520": [
+    {
+      "koodiUri": "maatjavaltiot1_nru",
+      "koodiArvo": "NRU"
+    }
+  ],
+  "maatjavaltiot2_524": [
+    {
+      "koodiUri": "maatjavaltiot1_npl",
+      "koodiArvo": "NPL"
+    }
+  ],
+  "maatjavaltiot2_528": [
+    {
+      "koodiUri": "maatjavaltiot1_nld",
+      "koodiArvo": "NLD"
+    }
+  ],
+  "maatjavaltiot2_530": [
+    {
+      "koodiUri": "maatjavaltiot1_ant",
+      "koodiArvo": "ANT"
+    }
+  ],
+  "maatjavaltiot2_531": [
+    {
+      "koodiUri": "maatjavaltiot1_cuw",
+      "koodiArvo": "CUW"
+    }
+  ],
+  "maatjavaltiot2_533": [
+    {
+      "koodiUri": "maatjavaltiot1_abw",
+      "koodiArvo": "ABW"
+    }
+  ],
+  "maatjavaltiot2_534": [
+    {
+      "koodiUri": "maatjavaltiot1_smx",
+      "koodiArvo": "SXM"
+    }
+  ],
+  "maatjavaltiot2_535": [
+    {
+      "koodiUri": "maatjavaltiot1_bes",
+      "koodiArvo": "BES"
+    }
+  ],
+  "maatjavaltiot2_540": [
+    {
+      "koodiUri": "maatjavaltiot1_ncl",
+      "koodiArvo": "NCL"
+    }
+  ],
+  "maatjavaltiot2_548": [
+    {
+      "koodiUri": "maatjavaltiot1_vut",
+      "koodiArvo": "VUT"
+    }
+  ],
+  "maatjavaltiot2_554": [
+    {
+      "koodiUri": "maatjavaltiot1_nzl",
+      "koodiArvo": "NZL"
+    }
+  ],
+  "maatjavaltiot2_558": [
+    {
+      "koodiUri": "maatjavaltiot1_nic",
+      "koodiArvo": "NIC"
+    }
+  ],
+  "maatjavaltiot2_562": [
+    {
+      "koodiUri": "maatjavaltiot1_ner",
+      "koodiArvo": "NER"
+    }
+  ],
+  "maatjavaltiot2_566": [
+    {
+      "koodiUri": "maatjavaltiot1_nga",
+      "koodiArvo": "NGA"
+    }
+  ],
+  "maatjavaltiot2_570": [
+    {
+      "koodiUri": "maatjavaltiot1_niu",
+      "koodiArvo": "NIU"
+    }
+  ],
+  "maatjavaltiot2_574": [
+    {
+      "koodiUri": "maatjavaltiot1_nfk",
+      "koodiArvo": "NFK"
+    }
+  ],
+  "maatjavaltiot2_578": [
+    {
+      "koodiUri": "maatjavaltiot1_nor",
+      "koodiArvo": "NOR"
+    }
+  ],
+  "maatjavaltiot2_580": [
+    {
+      "koodiUri": "maatjavaltiot1_mnp",
+      "koodiArvo": "MNP"
+    }
+  ],
+  "maatjavaltiot2_581": [
+    {
+      "koodiUri": "maatjavaltiot1_umi",
+      "koodiArvo": "UMI"
+    }
+  ],
+  "maatjavaltiot2_583": [
+    {
+      "koodiUri": "maatjavaltiot1_fsm",
+      "koodiArvo": "FSM"
+    }
+  ],
+  "maatjavaltiot2_584": [
+    {
+      "koodiUri": "maatjavaltiot1_mhl",
+      "koodiArvo": "MHL"
+    }
+  ],
+  "maatjavaltiot2_585": [
+    {
+      "koodiUri": "maatjavaltiot1_plw",
+      "koodiArvo": "PLW"
+    }
+  ],
+  "maatjavaltiot2_586": [
+    {
+      "koodiUri": "maatjavaltiot1_pak",
+      "koodiArvo": "PAK"
+    }
+  ],
+  "maatjavaltiot2_591": [
+    {
+      "koodiUri": "maatjavaltiot1_pan",
+      "koodiArvo": "PAN"
+    }
+  ],
+  "maatjavaltiot2_598": [
+    {
+      "koodiUri": "maatjavaltiot1_png",
+      "koodiArvo": "PNG"
+    }
+  ],
+  "maatjavaltiot2_600": [
+    {
+      "koodiUri": "maatjavaltiot1_pry",
+      "koodiArvo": "PRY"
+    }
+  ],
+  "maatjavaltiot2_604": [
+    {
+      "koodiUri": "maatjavaltiot1_per",
+      "koodiArvo": "PER"
+    }
+  ],
+  "maatjavaltiot2_608": [
+    {
+      "koodiUri": "maatjavaltiot1_phl",
+      "koodiArvo": "PHL"
+    }
+  ],
+  "maatjavaltiot2_612": [
+    {
+      "koodiUri": "maatjavaltiot1_pcn",
+      "koodiArvo": "PCN"
+    }
+  ],
+  "maatjavaltiot2_616": [
+    {
+      "koodiUri": "maatjavaltiot1_pol",
+      "koodiArvo": "POL"
+    }
+  ],
+  "maatjavaltiot2_620": [
+    {
+      "koodiUri": "maatjavaltiot1_prt",
+      "koodiArvo": "PRT"
+    }
+  ],
+  "maatjavaltiot2_624": [
+    {
+      "koodiUri": "maatjavaltiot1_gnb",
+      "koodiArvo": "GNB"
+    }
+  ],
+  "maatjavaltiot2_626": [
+    {
+      "koodiUri": "maatjavaltiot1_tmp",
+      "koodiArvo": "TLS"
+    }
+  ],
+  "maatjavaltiot2_630": [
+    {
+      "koodiUri": "maatjavaltiot1_pri",
+      "koodiArvo": "PRI"
+    }
+  ],
+  "maatjavaltiot2_634": [
+    {
+      "koodiUri": "maatjavaltiot1_qat",
+      "koodiArvo": "QAT"
+    }
+  ],
+  "maatjavaltiot2_638": [
+    {
+      "koodiUri": "maatjavaltiot1_reu",
+      "koodiArvo": "REU"
+    }
+  ],
+  "maatjavaltiot2_642": [
+    {
+      "koodiUri": "maatjavaltiot1_rom",
+      "koodiArvo": "ROU"
+    }
+  ],
+  "maatjavaltiot2_643": [
+    {
+      "koodiUri": "maatjavaltiot1_rus",
+      "koodiArvo": "RUS"
+    }
+  ],
+  "maatjavaltiot2_646": [
+    {
+      "koodiUri": "maatjavaltiot1_rwa",
+      "koodiArvo": "RWA"
+    }
+  ],
+  "maatjavaltiot2_652": [
+    {
+      "koodiUri": "maatjavaltiot1_blm",
+      "koodiArvo": "BLM"
+    }
+  ],
+  "maatjavaltiot2_654": [
+    {
+      "koodiUri": "maatjavaltiot1_shn",
+      "koodiArvo": "SHN"
+    }
+  ],
+  "maatjavaltiot2_659": [
+    {
+      "koodiUri": "maatjavaltiot1_kna",
+      "koodiArvo": "KNA"
+    }
+  ],
+  "maatjavaltiot2_660": [
+    {
+      "koodiUri": "maatjavaltiot1_aia",
+      "koodiArvo": "AIA"
+    }
+  ],
+  "maatjavaltiot2_662": [
+    {
+      "koodiUri": "maatjavaltiot1_lca",
+      "koodiArvo": "LCA"
+    }
+  ],
+  "maatjavaltiot2_663": [
+    {
+      "koodiUri": "maatjavaltiot1_maf",
+      "koodiArvo": "MAF"
+    }
+  ],
+  "maatjavaltiot2_666": [
+    {
+      "koodiUri": "maatjavaltiot1_spm",
+      "koodiArvo": "SPM"
+    }
+  ],
+  "maatjavaltiot2_670": [
+    {
+      "koodiUri": "maatjavaltiot1_vct",
+      "koodiArvo": "VCT"
+    }
+  ],
+  "maatjavaltiot2_674": [
+    {
+      "koodiUri": "maatjavaltiot1_smr",
+      "koodiArvo": "SMR"
+    }
+  ],
+  "maatjavaltiot2_678": [
+    {
+      "koodiUri": "maatjavaltiot1_stp",
+      "koodiArvo": "STP"
+    }
+  ],
+  "maatjavaltiot2_682": [
+    {
+      "koodiUri": "maatjavaltiot1_sau",
+      "koodiArvo": "SAU"
+    }
+  ],
+  "maatjavaltiot2_686": [
+    {
+      "koodiUri": "maatjavaltiot1_sen",
+      "koodiArvo": "SEN"
+    }
+  ],
+  "maatjavaltiot2_688": [
+    {
+      "koodiUri": "maatjavaltiot1_srb",
+      "koodiArvo": "SRB"
+    }
+  ],
+  "maatjavaltiot2_690": [
+    {
+      "koodiUri": "maatjavaltiot1_syc",
+      "koodiArvo": "SYC"
+    }
+  ],
+  "maatjavaltiot2_694": [
+    {
+      "koodiUri": "maatjavaltiot1_sle",
+      "koodiArvo": "SLE"
+    }
+  ],
+  "maatjavaltiot2_702": [
+    {
+      "koodiUri": "maatjavaltiot1_sgp",
+      "koodiArvo": "SGP"
+    }
+  ],
+  "maatjavaltiot2_703": [
+    {
+      "koodiUri": "maatjavaltiot1_svk",
+      "koodiArvo": "SVK"
+    }
+  ],
+  "maatjavaltiot2_704": [
+    {
+      "koodiUri": "maatjavaltiot1_vnm",
+      "koodiArvo": "VNM"
+    }
+  ],
+  "maatjavaltiot2_705": [
+    {
+      "koodiUri": "maatjavaltiot1_svn",
+      "koodiArvo": "SVN"
+    }
+  ],
+  "maatjavaltiot2_706": [
+    {
+      "koodiUri": "maatjavaltiot1_som",
+      "koodiArvo": "SOM"
+    }
+  ],
+  "maatjavaltiot2_710": [
+    {
+      "koodiUri": "maatjavaltiot1_zaf",
+      "koodiArvo": "ZAF"
+    }
+  ],
+  "maatjavaltiot2_716": [
+    {
+      "koodiUri": "maatjavaltiot1_zwe",
+      "koodiArvo": "ZWE"
+    }
+  ],
+  "maatjavaltiot2_724": [
+    {
+      "koodiUri": "maatjavaltiot1_esp",
+      "koodiArvo": "ESP"
+    }
+  ],
+  "maatjavaltiot2_728": [
+    {
+      "koodiUri": "maatjavaltiot1_ssd",
+      "koodiArvo": "SSD"
+    }
+  ],
+  "maatjavaltiot2_729": [
+    {
+      "koodiUri": "maatjavaltiot1_sdn",
+      "koodiArvo": "SDN"
+    }
+  ],
+  "maatjavaltiot2_732": [
+    {
+      "koodiUri": "maatjavaltiot1_esh",
+      "koodiArvo": "ESH"
+    }
+  ],
+  "maatjavaltiot2_736": [],
+  "maatjavaltiot2_740": [
+    {
+      "koodiUri": "maatjavaltiot1_sur",
+      "koodiArvo": "SUR"
+    }
+  ],
+  "maatjavaltiot2_744": [
+    {
+      "koodiUri": "maatjavaltiot1_sjm",
+      "koodiArvo": "SJM"
+    }
+  ],
+  "maatjavaltiot2_748": [
+    {
+      "koodiUri": "maatjavaltiot1_swz",
+      "koodiArvo": "SWZ"
+    }
+  ],
+  "maatjavaltiot2_752": [
+    {
+      "koodiUri": "maatjavaltiot1_swe",
+      "koodiArvo": "SWE"
+    }
+  ],
+  "maatjavaltiot2_756": [
+    {
+      "koodiUri": "maatjavaltiot1_che",
+      "koodiArvo": "CHE"
+    }
+  ],
+  "maatjavaltiot2_760": [
+    {
+      "koodiUri": "maatjavaltiot1_syr",
+      "koodiArvo": "SYR"
+    }
+  ],
+  "maatjavaltiot2_762": [
+    {
+      "koodiUri": "maatjavaltiot1_tjk",
+      "koodiArvo": "TJK"
+    }
+  ],
+  "maatjavaltiot2_764": [
+    {
+      "koodiUri": "maatjavaltiot1_tha",
+      "koodiArvo": "THA"
+    }
+  ],
+  "maatjavaltiot2_768": [
+    {
+      "koodiUri": "maatjavaltiot1_tgo",
+      "koodiArvo": "TGO"
+    }
+  ],
+  "maatjavaltiot2_772": [
+    {
+      "koodiUri": "maatjavaltiot1_tkl",
+      "koodiArvo": "TKL"
+    }
+  ],
+  "maatjavaltiot2_776": [
+    {
+      "koodiUri": "maatjavaltiot1_ton",
+      "koodiArvo": "TON"
+    }
+  ],
+  "maatjavaltiot2_780": [
+    {
+      "koodiUri": "maatjavaltiot1_tto",
+      "koodiArvo": "TTO"
+    }
+  ],
+  "maatjavaltiot2_784": [
+    {
+      "koodiUri": "maatjavaltiot1_are",
+      "koodiArvo": "ARE"
+    }
+  ],
+  "maatjavaltiot2_788": [
+    {
+      "koodiUri": "maatjavaltiot1_tun",
+      "koodiArvo": "TUN"
+    }
+  ],
+  "maatjavaltiot2_792": [
+    {
+      "koodiUri": "maatjavaltiot1_tur",
+      "koodiArvo": "TUR"
+    }
+  ],
+  "maatjavaltiot2_795": [
+    {
+      "koodiUri": "maatjavaltiot1_tkm",
+      "koodiArvo": "TKM"
+    }
+  ],
+  "maatjavaltiot2_796": [
+    {
+      "koodiUri": "maatjavaltiot1_tca",
+      "koodiArvo": "TCA"
+    }
+  ],
+  "maatjavaltiot2_798": [
+    {
+      "koodiUri": "maatjavaltiot1_tuv",
+      "koodiArvo": "TUV"
+    }
+  ],
+  "maatjavaltiot2_800": [
+    {
+      "koodiUri": "maatjavaltiot1_uga",
+      "koodiArvo": "UGA"
+    }
+  ],
+  "maatjavaltiot2_804": [
+    {
+      "koodiUri": "maatjavaltiot1_ukr",
+      "koodiArvo": "UKR"
+    }
+  ],
+  "maatjavaltiot2_807": [
+    {
+      "koodiUri": "maatjavaltiot1_mkd",
+      "koodiArvo": "MKD"
+    }
+  ],
+  "maatjavaltiot2_810": [],
+  "maatjavaltiot2_818": [
+    {
+      "koodiUri": "maatjavaltiot1_egy",
+      "koodiArvo": "EGY"
+    }
+  ],
+  "maatjavaltiot2_826": [
+    {
+      "koodiUri": "maatjavaltiot1_gbr",
+      "koodiArvo": "GBR"
+    }
+  ],
+  "maatjavaltiot2_831": [
+    {
+      "koodiUri": "maatjavaltiot1_ggy",
+      "koodiArvo": "GGY"
+    }
+  ],
+  "maatjavaltiot2_832": [
+    {
+      "koodiUri": "maatjavaltiot1_jey",
+      "koodiArvo": "JEY"
+    }
+  ],
+  "maatjavaltiot2_833": [
+    {
+      "koodiUri": "maatjavaltiot1_imn",
+      "koodiArvo": "IMN"
+    }
+  ],
+  "maatjavaltiot2_834": [
+    {
+      "koodiUri": "maatjavaltiot1_tza",
+      "koodiArvo": "TZA"
+    }
+  ],
+  "maatjavaltiot2_840": [
+    {
+      "koodiUri": "maatjavaltiot1_usa",
+      "koodiArvo": "USA"
+    }
+  ],
+  "maatjavaltiot2_850": [
+    {
+      "koodiUri": "maatjavaltiot1_vir",
+      "koodiArvo": "VIR"
+    }
+  ],
+  "maatjavaltiot2_854": [
+    {
+      "koodiUri": "maatjavaltiot1_bfa",
+      "koodiArvo": "BFA"
+    }
+  ],
+  "maatjavaltiot2_858": [
+    {
+      "koodiUri": "maatjavaltiot1_ury",
+      "koodiArvo": "URY"
+    }
+  ],
+  "maatjavaltiot2_860": [
+    {
+      "koodiUri": "maatjavaltiot1_uzb",
+      "koodiArvo": "UZB"
+    }
+  ],
+  "maatjavaltiot2_862": [
+    {
+      "koodiUri": "maatjavaltiot1_ven",
+      "koodiArvo": "VEN"
+    }
+  ],
+  "maatjavaltiot2_876": [
+    {
+      "koodiUri": "maatjavaltiot1_wlf",
+      "koodiArvo": "WLF"
+    }
+  ],
+  "maatjavaltiot2_882": [
+    {
+      "koodiUri": "maatjavaltiot1_wsm",
+      "koodiArvo": "WSM"
+    }
+  ],
+  "maatjavaltiot2_887": [
+    {
+      "koodiUri": "maatjavaltiot1_yem",
+      "koodiArvo": "YEM"
+    }
+  ],
+  "maatjavaltiot2_891": [],
+  "maatjavaltiot2_894": [
+    {
+      "koodiUri": "maatjavaltiot1_zmb",
+      "koodiArvo": "ZMB"
+    }
+  ],
+  "maatjavaltiot2_907": [],
+  "maatjavaltiot2_990": [],
+  "maatjavaltiot2_991": [
+    {
+      "koodiUri": "maatjavaltiot1_yyy",
+      "koodiArvo": "YYY"
+    }
+  ],
+  "maatjavaltiot2_997": [
+    {
+      "koodiUri": "maatjavaltiot1_xkx",
+      "koodiArvo": "XKX"
+    }
+  ],
+  "maatjavaltiot2_998": [
+    {
+      "koodiUri": "maatjavaltiot1_yyy",
+      "koodiArvo": "YYY"
+    }
+  ],
+  "maatjavaltiot2_999": [
+    {
+      "koodiUri": "maatjavaltiot1_xxx",
+      "koodiArvo": "XXX"
+    }
+  ]
+}

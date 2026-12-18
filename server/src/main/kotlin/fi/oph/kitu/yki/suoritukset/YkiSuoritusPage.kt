@@ -70,7 +70,7 @@ object YkiSuoritusPage {
         }
 
         henkilonTiedot(henkilo, suoritus, t)
-        oppijanumeronVaihto(suoritus, suoritus.id == viimeisinSuoritus.id, oppijanumeronVaihto)
+        oppijanumeronVaihto(suoritus, suoritus.id == viimeisinSuoritus.id, oppijanumeronVaihto, t)
         todistuksenPostitusosoite(suoritus)
         tutkintotiedot(suoritus)
         arviointi(suoritus)

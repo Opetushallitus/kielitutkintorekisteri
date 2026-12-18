@@ -6,6 +6,8 @@ import fi.oph.kitu.TestTimeService
 import fi.oph.kitu.VIRKAILIJAN_OID
 import fi.oph.kitu.auditlogs.AuditLogger
 import fi.oph.kitu.dev.mockdata.generateRandomYkiSuoritusEntity
+import fi.oph.kitu.koodisto.KoodistoService
+import fi.oph.kitu.koodisto.KoodistopalveluRelaatio
 import fi.oph.kitu.koski.KoskiClient
 import fi.oph.kitu.koski.KoskiYkiRequestMapper
 import fi.oph.kitu.oid.Oid
@@ -14,6 +16,7 @@ import fi.oph.kitu.security.Authority
 import fi.oph.kitu.security.cas.CasUserDetails
 import fi.oph.kitu.tyhjennaYkiSuoritukset
 import fi.oph.kitu.util.result.getOrThrow
+import fi.oph.kitu.yki.Sukupuoli
 import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -50,6 +53,7 @@ class YkiOppijanumeronVaihtoServiceTest(
     @param:Autowired private val suoritusRepository: YkiSuoritusRepository,
     @param:Autowired private val korjausRepository: YkiOppijanumeronKorjausRepository,
     @param:Autowired private val oppijanumeroService: OppijanumeroService,
+    @param:Autowired private val koodistoService: KoodistoService,
     @param:Autowired private val koskiYkiRequestMapper: KoskiYkiRequestMapper,
     @param:Autowired private val auditLogger: AuditLogger,
     @param:Autowired private val timeService: TestTimeService,
@@ -71,18 +75,28 @@ class YkiOppijanumeronVaihtoServiceTest(
         timeService.fixClock(nyt)
         kirjauduVirkailijana()
         koski = MockRestServiceServer.bindTo(restClientBuilder).build()
-        service =
-            YkiOppijanumeronVaihtoService(
-                suoritusRepository,
-                korjausRepository,
-                oppijanumeroService,
-                KoskiClient(restClientBuilder.build()),
-                koskiYkiRequestMapper,
-                auditLogger,
-                timeService,
-                transactionTemplate,
-            )
+        service = palvelu(koodistoService)
     }
+
+    private fun palvelu(koodisto: KoodistoService) =
+        YkiOppijanumeronVaihtoService(
+            suoritusRepository,
+            korjausRepository,
+            oppijanumeroService,
+            koodisto,
+            KoskiClient(restClientBuilder.build()),
+            koskiYkiRequestMapper,
+            auditLogger,
+            timeService,
+            transactionTemplate,
+        )
+
+    private fun koodisto(rinnasteiset: (String) -> List<KoodistopalveluRelaatio>) =
+        object : KoodistoService {
+            override fun getKoodiviitteet(koodistoUri: String) = koodistoService.getKoodiviitteet(koodistoUri)
+
+            override fun getRinnasteisetKoodit(koodiUri: String) = rinnasteiset(koodiUri)
+        }
 
     @AfterEach
     fun siivoa() {
@@ -116,6 +130,8 @@ class YkiOppijanumeronVaihtoServiceTest(
         assertEquals("Vesala-Testi", uusi.sukunimi)
         assertEquals("Fanni Testi", uusi.etunimet)
         assertEquals("010100A9846", uusi.hetu)
+        assertEquals(Sukupuoli.N, uusi.sukupuoli)
+        assertEquals("FIN", uusi.kansalaisuus)
         assertNull(uusi.koskiOpiskeluoikeus)
         assertNull(uusi.koskiMitatoity)
         assertEquals(nyt, uusi.lastModified)
@@ -125,6 +141,29 @@ class YkiOppijanumeronVaihtoServiceTest(
         assertEquals(vaara, korjaus.alkuperainenOid)
         assertEquals(oikea, korjaus.korjattuOid)
         assertEquals(VIRKAILIJAN_OID, korjaus.korjaajaOid.toString())
+        assertEquals(Sukupuoli.N, korjaus.sukupuoli)
+        assertEquals("FIN", korjaus.kansalaisuus)
+    }
+
+    @Test
+    fun `kansalaisuus on tuntematon, kun oppijanumerorekisterin maalle ei ole vastinetta`() {
+        val suoritus = tallenna(vaara, null, LocalDate.of(2025, 5, 1))
+
+        val esikatselu = palvelu(koodisto { emptyList() }).esikatsele(suoritus, oikea.toString()).getOrThrow()
+
+        assertEquals("XXX", esikatselu.kansalaisuus)
+        assertEquals(Sukupuoli.N, esikatselu.sukupuoli)
+    }
+
+    @Test
+    fun `koodistopalvelun virhe estaa vaihdon`() {
+        val suoritus = tallenna(vaara, null, LocalDate.of(2025, 5, 1))
+        val rikki = palvelu(koodisto { throw IllegalStateException("koodisto ei vastaa") })
+
+        assertIs<Either.Left<OppijanumeronVaihtoVirhe.KoodistoVirhe>>(
+            rikki.vaihda(suoritus, oikea.toString(), oikea.toString()),
+        )
+        assertEquals(1, versiot(suoritus.solkiId).size)
     }
 
     @Test
@@ -247,6 +286,8 @@ class YkiOppijanumeronVaihtoServiceTest(
 
         assertEquals(oikea, korjattu.suorittajanOID)
         assertEquals("Vesala-Testi", korjattu.sukunimi)
+        assertEquals(Sukupuoli.N, korjattu.sukupuoli)
+        assertEquals("FIN", korjattu.kansalaisuus)
         assertEquals(kolmas, ohitettu.suorittajanOID)
         assertEquals(suoritus.sukunimi, ohitettu.sukunimi)
     }
@@ -264,6 +305,8 @@ class YkiOppijanumeronVaihtoServiceTest(
                     suorittajanOID = oppijanumero,
                     tutkintopaiva = tutkintopaiva,
                     hetu = "010190-123A",
+                    sukupuoli = Sukupuoli.M,
+                    kansalaisuus = "EST",
                     lastModified = nyt.minusSeconds(86_400L - 60L * versiot(pohja.solkiId).size),
                     koskiOpiskeluoikeus = koskiOpiskeluoikeus,
                     koskiSiirtoKasitelty = koskiOpiskeluoikeus != null,

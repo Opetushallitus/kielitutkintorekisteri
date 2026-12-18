@@ -62,6 +62,8 @@ class YkiOppijanumeronKorjausIngestTest(
         val viimeisin = viimeisin()
         assertEquals(korjattuOid, viimeisin.suorittajanOID)
         assertEquals("Vesala-Testi", viimeisin.sukunimi)
+        assertEquals(Sukupuoli.N, viimeisin.sukupuoli)
+        assertEquals("FIN", viimeisin.kansalaisuus)
     }
 
     @Test
@@ -76,6 +78,7 @@ class YkiOppijanumeronKorjausIngestTest(
         val viimeisin = viimeisin()
         assertEquals(kolmas, viimeisin.suorittajanOID)
         assertEquals("Aalto", viimeisin.sukunimi)
+        assertEquals("EST", viimeisin.kansalaisuus)
     }
 
     private fun korjaa() {
@@ -88,6 +91,8 @@ class YkiOppijanumeronKorjausIngestTest(
                 sukunimi = "Vesala-Testi",
                 etunimet = "Fanni Testi",
                 hetu = "010100A9846",
+                sukupuoli = Sukupuoli.N,
+                kansalaisuus = "FIN",
                 korjattu = Instant.parse("2026-12-18T10:00:00Z"),
                 korjaajaOid = oid(VIRKAILIJAN_OID),
             )
