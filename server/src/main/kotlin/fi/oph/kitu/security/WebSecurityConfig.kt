@@ -26,6 +26,7 @@ import org.springframework.http.HttpMethod.DELETE
 import org.springframework.http.HttpMethod.GET
 import org.springframework.http.HttpMethod.POST
 import org.springframework.http.HttpMethod.PUT
+import org.springframework.security.authorization.AuthorizationDecision
 import org.springframework.security.authorization.AuthorizationManager
 import org.springframework.security.cas.web.CasAuthenticationFilter
 import org.springframework.security.config.annotation.web.AuthorizeHttpRequestsDsl
@@ -35,6 +36,7 @@ import org.springframework.security.config.annotation.web.invoke
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext
@@ -48,11 +50,16 @@ fun developmentProfileActive(environment: Environment): Boolean {
     return environment.hasOneOfProfiles(enableDevApiOn) && environment.hasNoneOfProfiles(disableDevApiOn)
 }
 
-fun AuthorizeHttpRequestsDsl.configureCommonAuthorizations() {
+fun AuthorizeHttpRequestsDsl.configureCommonAuthorizations(environment: Environment) {
     authorize(PUT, "/api/vkt/kios", hasAnyAuthority(*Authority.VKT_TALLENNUS.authStrings()))
     authorize(POST, "/yki/api/suoritus", hasAnyAuthority(*Authority.YKI_TALLENNUS.authStrings()))
     authorize(DELETE, "/yki/api/suoritus", hasAnyAuthority(*Authority.YKI_TALLENNUS.authStrings()))
     authorize(POST, "/yki/api/arvioija", hasAnyAuthority(*Authority.YKI_TALLENNUS.authStrings()))
+    authorize(
+        POST,
+        "/yki/api/virheellinen-oppijanumero",
+        nimetytKutsujat(environment, "kitu.yki.virheellinenOppijanumero.sallitutKutsujat"),
+    )
     authorize(GET, "/yhteystiedot/api/**", hasAnyAuthority(*Authority.TODISTUS_YHTEYSTIEDOT_LUKEMINEN.authStrings()))
 
     authorize(GET, "/*.css", permitAll)
@@ -62,6 +69,25 @@ fun AuthorizeHttpRequestsDsl.configureCommonAuthorizations() {
     authorize("/v3/api-docs/**", permitAll)
     authorize("/schema-examples/**", permitAll)
     authorize("/uml/**", permitAll)
+}
+
+private fun nimetytKutsujat(
+    environment: Environment,
+    asetus: String,
+): AuthorizationManager<RequestAuthorizationContext> {
+    val sallitut =
+        environment
+            .getProperty(asetus)
+            .orEmpty()
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+    return AuthorizationManager { authentication, _ ->
+        val subject = (authentication.get() as? JwtAuthenticationToken)?.token?.subject
+        AuthorizationDecision(subject != null && subject in sallitut)
+    }
 }
 
 @Configuration
@@ -78,10 +104,13 @@ class WebSecurityConfig {
     @Bean
     @Order(1)
     @ConditionalOnProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri")
-    fun oauth2SecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
+    fun oauth2SecurityFilterChain(
+        http: HttpSecurity,
+        environment: Environment,
+    ): SecurityFilterChain {
         http {
             authorizeHttpRequests {
-                configureCommonAuthorizations()
+                configureCommonAuthorizations(environment)
                 authorize(anyRequest, denyAll)
             }
             csrf {
@@ -158,7 +187,7 @@ class WebSecurityConfig {
                 logoutSuccessUrl = casConfig.getCasLogoutUrl()
             }
             authorizeHttpRequests {
-                configureCommonAuthorizations()
+                configureCommonAuthorizations(environment)
 
                 val arvioijarekisterinMuokkaus: AuthorizationManager<in RequestAuthorizationContext> =
                     if (arvioijarekisteri.muokkausKaytossa) {

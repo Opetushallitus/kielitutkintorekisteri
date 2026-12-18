@@ -208,6 +208,7 @@ object UiText {
             val eiOpiskeluoikeutta: LocalizedString get() = tr("yki.integraatio.eiOpiskeluoikeutta")
             val vilppiaEiLaheteta: LocalizedString get() = tr("yki.integraatio.vilppiaEiLaheteta")
             val eiOppijanumeroa: LocalizedString get() = tr("yki.integraatio.eiOppijanumeroa")
+            val opiskeluoikeusMitatoity: LocalizedString get() = tr("yki.integraatio.opiskeluoikeusMitatoity")
         }
 
         val suodata: LocalizedString get() = tr("yki.suodata")

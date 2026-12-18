@@ -30,6 +30,7 @@ Sivu kertoo, mitä tietoja Kielitutkintorekisteri lähettää muihin järjestelm
 - **Huomio:** Suorittajasta lähetetään vain oppijanumero. Nimeä, henkilötunnusta tai yhteystietoja ei lähetetä.
 - **Huomio:** Suoritusta ei lähetetä, jos sitä ei ole arvioitu, sillä ei ole oppijanumeroa tai jonkin osakokeen arvosana on vilppi.
 - **Huomio:** Keskeytettyjä ja suorittamatta jääneitä osakokeita ei lähetetä.
+- **Huomio:** Jos suoritukselle on merkitty väärä oppijanumero, opiskeluoikeus mitätöidään lähettämällä se uudelleen tilalla mitätöity, joka alkaa mitätöintipäivänä, ja oppijanumero poistetaan suoritukselta.
 
 | Tieto | Pakollinen | Muoto ja sallitut arvot | Tekninen nimi |
 | --- | --- | --- | --- |
@@ -70,7 +71,7 @@ Tietoryhmän tekninen nimi sanomassa on `opiskeluoikeudet[].tila.opiskeluoikeusj
 | Tieto | Pakollinen | Muoto ja sallitut arvot | Tekninen nimi |
 | --- | --- | --- | --- |
 | Päivä, jona tila alkoi: tutkintopäivä tai arviointipäivä | kyllä | päivämäärä (vvvv-kk-pp) | `alku` |
-| Opiskeluoikeuden tila | kyllä | `lasna`, `paattynyt` | `tila` |
+| Opiskeluoikeuden tila | kyllä | `lasna`, `paattynyt`, `mitatoity` | `tila` |
 
 <a id="koski-yki-opiskeluoikeudet-suoritukset"></a>
 

@@ -40,6 +40,7 @@ import kotlin.test.assertNotEquals
     properties = [
         "spring.security.oauth2.resourceserver.jwt.issuer-uri=test-issuer",
         "server.servlet.context-path=/kielitutkinnot",
+        "kitu.yki.virheellinenOppijanumero.sallitutKutsujat=korjaaja",
     ],
 )
 class YkiAuthorizationTest {
@@ -128,6 +129,32 @@ class YkiAuthorizationTest {
                 "/yki/api/suoritus",
                 """{"id": "999999", "lahde": "Solki"}""",
                 token(subject = "virkailija", authorities = arrayOf(Authority.VIRKAILIJA)),
+            )
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+    }
+
+    @Test
+    fun `virheellisen oppijanumeron poisto on sallittu nimetylle kutsujalle ilman muita oikeuksia`() {
+        val response =
+            postJson(
+                "/yki/api/virheellinen-oppijanumero",
+                """{"solkiId": 999999, "oppijanumero": "1.2.246.562.24.00000000001"}""",
+                token(subject = "korjaaja", authorities = emptyArray()),
+            )
+        assertEquals(
+            HttpStatus.NOT_FOUND,
+            response.statusCode,
+            "pyynto paasee kontrollerille, jolla suoritusta ei ole: ${response.body}",
+        )
+    }
+
+    @Test
+    fun `virheellisen oppijanumeron poisto on kielletty Solkilta vaikka YKI_TALLENNUS on`() {
+        val response =
+            postJson(
+                "/yki/api/virheellinen-oppijanumero",
+                """{"solkiId": 999999, "oppijanumero": "1.2.246.562.24.00000000001"}""",
+                token(subject = "solki", authorities = arrayOf(Authority.YKI_TALLENNUS)),
             )
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
     }

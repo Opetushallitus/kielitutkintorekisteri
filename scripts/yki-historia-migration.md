@@ -3,11 +3,13 @@
 Analyse a historical YKI suoritus CSV in S3 and migrate it into the register.
 Two scripts cover the flow:
 
-| Phase            | Script                                        | Purpose                                              |
-| ---------------- | --------------------------------------------- | ---------------------------------------------------- |
-| 1. Analysis      | `scripts/duckdb_session.sh`                   | Query the CSV in place with DuckDB (read-only).      |
-| 2. Migrate       | `scripts/migrate_yki_historia.py`             | Map each row → JSON and POST to `/yki/api/suoritus`. |
-| 3. Aukon kirjaus | `scripts/load_yki_historia_siirtymattomat.py` | Lataa siirtymättä jääneet rivit karanteenitauluun.   |
+| Phase            | Script                                                 | Purpose                                              |
+| ---------------- | ------------------------------------------------------ | ---------------------------------------------------- |
+| 1. Analysis      | `scripts/duckdb_session.sh`                            | Query the CSV in place with DuckDB (read-only).      |
+| 2. Migrate       | `scripts/migrate_yki_historia.py`                      | Map each row → JSON and POST to `/yki/api/suoritus`. |
+| 3. Aukon kirjaus | `scripts/load_yki_historia_siirtymattomat.py`          | Lataa siirtymättä jääneet rivit karanteenitauluun.   |
+| Oppijanumerot    | `scripts/yki_historia_oppijanumerotarkistus.py`        | Etsii viennin virheelliset oppijanumerot ONR:stä.    |
+| Oppijanumerot    | `scripts/yki_virheellisten_oppijanumeroiden_poisto.py` | Poistaa ne ja mitätöi KOSKI-opiskeluoikeudet.        |
 
 Lokakuun 2026 jälkisiirto ajettiin skriptillä `scripts/yki_jalkisiirto.sh`, joka yhdistää
 vaiheet 2 ja 3 ja valitsee siirrettävät rivit `solki_id`:n anti-joinilla kantaa vasten.
@@ -120,6 +122,80 @@ Vuoden 2026 riveiltä hetu pudotetaan sekä rajapintaan lähetettäessä että k
 V133 lisää V132:een kolme rajapinnan sääntöä, joita aiemmassa aineistossa ei tarvittu:
 todistuskieli on pakollinen 1.4.2026 alkaen, tarkistusarvioinnin käsittelypäivä ei saa olla ennen
 saapumispäivää, ja muuttuneiden osakokeiden on oltava tarkistettujen osajoukko.
+
+### Virheelliset oppijanumerot (joulukuu 2026)
+
+Osa viennin riveistä kantaa toisen henkilön oppijanumeroa, jolloin suoritus näkyy KOSKI-järjestelmän
+kautta väärälle henkilölle. Korjaus on kaksivaiheinen:
+
+1. **`yki_historia_oppijanumerotarkistus.py`** hakee viennin jokaisen oppijanumeron
+   oppijanumerorekisteristä (`POST henkilo/masterHenkilosByOidList`, kitun oma ONR-identiteetti
+   `koto-rekisteri`, salaisuus `palvelukayttaja-oauth-password` luetaan Secrets Managerista) ja
+   kirjoittaa CSV:hen rivit, joilla on syy:
+   - `NIMET_ERI`: yksikään etu- tai sukunimen osa ei ole lähellä ONR:n nimiä (sama sääntö kuin
+     kitun `nimetVastaavat`), joten nimenmuutos tai kirjoitusvirhe ei riitä;
+   - `HETU_ERI`: viennin henkilötunnus ei ole ONR:n `hetu` eikä yksikään `kaikkiHetut`-arvoista
+     (löytää esim. sukulaisen oppijanumeron, jolla on sama sukunimi);
+   - `EI_ONR:ssa`: ONR ei tunne oppijanumeroa.
+
+   Rivit, joilla ei ole yhtään arvosanaa (`as_ty` … `as_yl` kaikki tyhjiä), ohitetaan.
+   Rivikohtaisen tuloksen lisäksi skripti kirjoittaa koonnin `<out>-koonti.csv` (`--koonti`): yksi
+   rivi kutakin oppijanumeron ja viennin nimien yhdistelmää kohden, ja tutkintopäivät, `solki_id`:t
+   ja syyt koottuna `;`-eroteltuina. Koonti on tarkastelua varten; poistoskripti lukee rivikohtaista
+   tulosta.
+
+   Tulosteessa ei ole henkilötunnuksia, mutta siinä on nimiä: pidä se CloudShellissa.
+   Pelkkä `HETU_ERI` voi olla viennin katkaistu tai väärin kirjoitettu henkilötunnus, joten käy
+   ne läpi ennen vaihetta 2 (nimet vastaavat niillä määritelmän mukaan).
+
+2. **`yki_virheellisten_oppijanumeroiden_poisto.py`** lukee vaiheen 1 CSV:n ja kutsuu jokaiselle
+   (solki_id, oppijanumero)-parille kitun reittiä `POST /yki/api/virheellinen-oppijanumero`.
+   Kitu mitätöi KOSKI-järjestelmästä opiskeluoikeuden, jonka se on lähettänyt suoritukselle tällä
+   oppijanumerolla, ja poistaa oppijanumeron suorituksen jokaiselta versiolta, jolla se on.
+   Ilman oppijanumeroa suoritusta ei lähetetä KOSKI-järjestelmään eikä
+   ilmoittautumisjärjestelmään, ja tietosivu näyttää KOSKI-tilana "Opiskeluoikeus mitätöity".
+   Oletuksena ajo on kuivaharjoitus. Reitti on avoin vain asetuksen
+   `kitu.yki.virheellinenOppijanumero.sallitutKutsujat` asiakkaille (tuotannossa migraation
+   asiakas), joten muut saavat 403:n.
+
+```bash
+REF=<commit>
+mkdir -p ~/yki-oppijanumerot && cd ~/yki-oppijanumerot
+for f in yki_historia_oppijanumerotarkistus.py yki_virheellisten_oppijanumeroiden_poisto.py; do
+  curl -fsSLO "https://raw.githubusercontent.com/Opetushallitus/kielitutkintorekisteri/${REF}/scripts/${f}"
+done
+
+# 1. Tarkistus: ensin 20 oppijanumeroa (varmistaa, että CloudShell tavoittaa ONR:n), sitten kaikki.
+python3 yki_historia_oppijanumerotarkistus.py --env prod --limit 20 \
+  --source s3://kitu-yki-historia-upload-prod/<avain>.csv --out smoke.csv
+python3 yki_historia_oppijanumerotarkistus.py --env prod \
+  --source s3://kitu-yki-historia-upload-prod/<avain1>.csv \
+  --source s3://kitu-yki-historia-upload-prod/<avain2>.csv --out oppijanumerotarkistus.csv
+# → oppijanumerotarkistus.csv (rivit) ja oppijanumerotarkistus-koonti.csv (koonti)
+
+# 2. Poisto: kuivaharjoitus, sitten viisi, sitten loput (jatkaa raportista).
+export KITU_CLIENT_ID=... KITU_CLIENT_SECRET=...
+python3 yki_virheellisten_oppijanumeroiden_poisto.py --env prod \
+  --input oppijanumerotarkistus.csv --out poisto-kuiva.jsonl
+python3 yki_virheellisten_oppijanumeroiden_poisto.py --env prod \
+  --input oppijanumerotarkistus.csv --out poisto.jsonl --toteuta --confirm-prod --limit 5
+python3 yki_virheellisten_oppijanumeroiden_poisto.py --env prod \
+  --input oppijanumerotarkistus.csv --out poisto.jsonl --toteuta --confirm-prod
+```
+
+`--syy NIMET_ERI` (toistettava) rajaa poiston syyn mukaan. Raportin tilat: `ok`, `ei_loydy`
+(suorituksella ei ole enää tätä oppijanumeroa, esim. jo poistettu tai Solki on korjannut sen),
+`ei_muunnettavissa` (KOSKI-pyyntöä ei voi muodostaa; mitään ei muutettu) ja `koski_hylkasi`
+(KOSKI-järjestelmä hylkäsi mitätöinnin; mitään ei muutettu). Ota Aurora-snapshot ennen
+toteuttavaa ajoa.
+
+**Huomioita:**
+
+- Tarkistus kattaa vain oppijanumerot, jotka olivat viennissä. Migraatio haki
+  oppijanumerottomille riveille oppijanumeron henkilötunnuksella, eikä niitä tarkisteta.
+- Jos Solki lähettää suorituksen myöhemmin uudelleen samalla väärällä oppijanumerolla, kitu
+  tallentaa sen uutena versiona ja KOSKI-siirto luo opiskeluoikeuden uudelleen väärälle
+  henkilölle. Oppijanumero on korjattava myös Solkiin, jos suoritus on siellä yhä.
 
 ## Safety boundary (read first)
 

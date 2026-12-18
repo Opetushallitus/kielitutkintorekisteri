@@ -612,6 +612,7 @@ class YkiSuoritusRepository(
                 "koski_opiskeluoikeus" to suoritus.koskiOpiskeluoikeus?.toString(),
                 "koski_siirto_kasitelty" to (suoritus.koskiSiirtoKasitelty ?: false),
                 "koski_siirretty" to suoritus.koskiSiirretty?.let { Timestamp.from(it) },
+                "koski_mitatoity" to suoritus.koskiMitatoity?.let { Timestamp.from(it) },
                 "arviointitila" to suoritus.arviointitila.toString(),
                 "lahdejarjestelmantunnus" to suoritus.lahdejarjestelmanTunnus,
             )
@@ -713,6 +714,71 @@ class YkiSuoritusRepository(
                     *values.values.toTypedArray(),
                 ).firstOrNull()
         }
+    }
+
+    @WithSpan
+    fun findKoskeenSiirrettyVersio(
+        solkiId: Int,
+        oppijanumero: Oid,
+    ): YkiSuoritusEntity? =
+        jdbcNamedParameterTemplate
+            .query(
+                """
+                SELECT id
+                FROM yki_suoritus
+                WHERE solki_id = :solki_id
+                  AND suorittajan_oid = :oppijanumero
+                  AND koski_opiskeluoikeus IS NOT NULL
+                ORDER BY last_modified DESC, id DESC
+                LIMIT 1
+                """.trimIndent(),
+                mapOf("solki_id" to solkiId, "oppijanumero" to oppijanumero.toString()),
+            ) { rs, _ -> rs.getInt("id") }
+            .firstOrNull()
+            ?.let { findById(it) }
+
+    @WithSpan
+    fun countVersiotOppijanumerolla(
+        solkiId: Int,
+        oppijanumero: Oid,
+    ): Int =
+        jdbcNamedParameterTemplate.queryForObject(
+            "SELECT count(*) FROM yki_suoritus WHERE solki_id = :solki_id AND suorittajan_oid = :oppijanumero",
+            mapOf("solki_id" to solkiId, "oppijanumero" to oppijanumero.toString()),
+            Int::class.java,
+        ) ?: 0
+
+    @Transactional
+    @WithSpan
+    fun poistaVirheellinenOppijanumero(
+        solkiId: Int,
+        oppijanumero: Oid,
+        mitatoityOpiskeluoikeus: Oid?,
+        hetki: Instant,
+    ): Int {
+        if (mitatoityOpiskeluoikeus != null) {
+            jdbcNamedParameterTemplate.update(
+                """
+                UPDATE yki_suoritus
+                SET koski_opiskeluoikeus = NULL,
+                    koski_mitatoity = :hetki
+                WHERE solki_id = :solki_id AND koski_opiskeluoikeus = :opiskeluoikeus
+                """.trimIndent(),
+                mapOf(
+                    "solki_id" to solkiId,
+                    "opiskeluoikeus" to mitatoityOpiskeluoikeus.toString(),
+                    "hetki" to Timestamp.from(hetki),
+                ),
+            )
+        }
+        return jdbcNamedParameterTemplate.update(
+            """
+            UPDATE yki_suoritus
+            SET suorittajan_oid = NULL
+            WHERE solki_id = :solki_id AND suorittajan_oid = :oppijanumero
+            """.trimIndent(),
+            mapOf("solki_id" to solkiId, "oppijanumero" to oppijanumero.toString()),
+        )
     }
 
     @WithSpan
