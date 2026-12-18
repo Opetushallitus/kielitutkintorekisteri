@@ -465,6 +465,49 @@ class YkiSuoritusRepository(
 
     // Hetua ei saa tallentaa rajapäivänä tai sen jälkeen järjestetylle tutkinnolle, tulipa
     // suoritus mitä kirjoituspolkua tahansa pitkin.
+    fun hetuSaaTallentaa(tutkintopaiva: LocalDate): Boolean = tutkintopaiva.isBefore(hetunSiirronRajapaiva)
+
+    @WithSpan
+    fun findKoskeenSiirrettyVersio(
+        solkiId: Int,
+        oppijanumero: Oid,
+    ): YkiSuoritusEntity? =
+        jdbcNamedParameterTemplate
+            .query(
+                """
+                SELECT id
+                FROM yki_suoritus
+                WHERE solki_id = :solki_id
+                  AND suorittajan_oid = :oppijanumero
+                  AND koski_opiskeluoikeus IS NOT NULL
+                ORDER BY last_modified DESC, id DESC
+                LIMIT 1
+                """.trimIndent(),
+                mapOf("solki_id" to solkiId, "oppijanumero" to oppijanumero.toString()),
+            ) { rs, _ -> rs.getInt("id") }
+            .firstOrNull()
+            ?.let { findById(it) }
+
+    @WithSpan
+    fun merkitseOpiskeluoikeusMitatoiduksi(
+        solkiId: Int,
+        opiskeluoikeus: Oid,
+        hetki: Instant,
+    ): Int =
+        jdbcNamedParameterTemplate.update(
+            """
+            UPDATE yki_suoritus
+            SET koski_opiskeluoikeus = NULL,
+                koski_mitatoity = :hetki
+            WHERE solki_id = :solki_id AND koski_opiskeluoikeus = :opiskeluoikeus
+            """.trimIndent(),
+            mapOf(
+                "solki_id" to solkiId,
+                "opiskeluoikeus" to opiskeluoikeus.toString(),
+                "hetki" to Timestamp.from(hetki),
+            ),
+        )
+
     private fun YkiSuoritusEntity.withoutHetu(): YkiSuoritusEntity =
         if (hetu != null && !tutkintopaiva.isBefore(hetunSiirronRajapaiva)) {
             copy(hetu = null).also { it.ilmoitetutOsakokeet = ilmoitetutOsakokeet }
@@ -612,6 +655,7 @@ class YkiSuoritusRepository(
                 "koski_opiskeluoikeus" to suoritus.koskiOpiskeluoikeus?.toString(),
                 "koski_siirto_kasitelty" to (suoritus.koskiSiirtoKasitelty ?: false),
                 "koski_siirretty" to suoritus.koskiSiirretty?.let { Timestamp.from(it) },
+                "koski_mitatoity" to suoritus.koskiMitatoity?.let { Timestamp.from(it) },
                 "arviointitila" to suoritus.arviointitila.toString(),
                 "lahdejarjestelmantunnus" to suoritus.lahdejarjestelmanTunnus,
             )

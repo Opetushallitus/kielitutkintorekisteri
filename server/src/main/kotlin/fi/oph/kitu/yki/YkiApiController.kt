@@ -22,6 +22,7 @@ import fi.oph.kitu.yki.arvioijat.YkiArvioijaRepository
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaService
 import fi.oph.kitu.yki.arvioijat.YkiArvioijaValidation
 import fi.oph.kitu.yki.suoritukset.PoistaSuoritusError
+import fi.oph.kitu.yki.suoritukset.YkiOppijanumeronKorjausRepository
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusColumn
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusEntity
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusRepository
@@ -64,6 +65,7 @@ class YkiApiController(
     private val arvioijaService: YkiArvioijaService,
     private val asetukset: ArvioijarekisteriAsetukset,
     private val timeService: TimeService,
+    private val oppijanumeronKorjaukset: YkiOppijanumeronKorjausRepository,
 ) {
     @GetMapping("/suoritukset", "/suoritus", produces = ["text/csv"])
     fun getSuorituksetAsCsv(
@@ -261,7 +263,7 @@ class YkiApiController(
         @RequestBody data: Henkilosuoritus<YkiSuoritus>,
     ): ResponseEntity<*> {
         val enrichedData = tiedonsiirtoValidation.validateAndEnrich(data).orThrowBadRequest()
-        val entity =
+        val saapunut =
             try {
                 YkiSuoritusEntity.from(enrichedData)
             } catch (e: IllegalArgumentException) {
@@ -274,6 +276,7 @@ class YkiApiController(
                         span.setStatus(StatusCode.ERROR)
                     }
             }
+        val entity = oppijanumeronKorjaukset.find(saapunut.solkiId)?.sovella(saapunut) ?: saapunut
 
         Span
             .current()
