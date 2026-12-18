@@ -62,6 +62,18 @@ class KoodistoServiceTest {
     }
 
     @Test
+    fun `rinnasteinen koodiarvo haetaan relaatiosta kohdekoodistolla`() {
+        mockServer
+            .expect(ExpectedCount.once(), requestTo("$baseUrl/json/relaatio/rinnasteinen/maatjavaltiot2_246"))
+            .andExpect(method(SpringHttpMethod.GET))
+            .andRespond(withSuccess(RINNASTEINEN_PAYLOAD, MediaType.APPLICATION_JSON))
+
+        assertEquals("FIN", service.rinnasteinenKoodiarvo("maatjavaltiot2", "246", "maatjavaltiot1"))
+        assertNull(service.rinnasteinenKoodiarvo("maatjavaltiot2", "246", "kunta"))
+        mockServer.verify()
+    }
+
+    @Test
     fun `tulokset tallennetaan valimuistiin eika palvelua kutsuta uudelleen`() {
         mockServer
             .expect(ExpectedCount.once(), requestTo("$baseUrl/codeelement/codes/maatjavaltiot1"))
@@ -151,6 +163,20 @@ class KoodistoServiceTest {
     }
 
     companion object {
+        private val RINNASTEINEN_PAYLOAD =
+            """
+            [
+              {
+                "koodiArvo": "FIN",
+                "koodiUri": "maatjavaltiot1_fin",
+                "koodisto": { "koodistoUri": "maatjavaltiot1", "koodistoVersios": [2] },
+                "metadata": [{ "nimi": "Finland", "kieli": "EN" }],
+                "tila": "LUONNOS",
+                "versio": 2
+              }
+            ]
+            """.trimIndent()
+
         private val MAAT_JA_VALTIOT_PAYLOAD =
             """
             [

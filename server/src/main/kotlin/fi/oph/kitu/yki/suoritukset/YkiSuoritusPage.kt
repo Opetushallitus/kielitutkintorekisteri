@@ -27,6 +27,7 @@ import fi.oph.kitu.oppijanumero.OppijanumerorekisteriHenkilo
 import fi.oph.kitu.tiedontuontischema.YkiTarkastusarviointi
 import fi.oph.kitu.webmvc.Links
 import fi.oph.kitu.yki.TutkinnonOsa
+import fi.oph.kitu.yki.suoritukset.YkiOppijanumeronVaihtoDialogit.oppijanumeronVaihto
 import kotlinx.html.DIV
 import kotlinx.html.FlowContent
 import kotlinx.html.a
@@ -48,6 +49,7 @@ object YkiSuoritusPage {
         koskiSiirronEstonSyyt: List<String>?,
         opiskeluoikeusOid: Oid?,
         t: Translations,
+        oppijanumeronVaihto: OppijanumeronVaihtoTila? = null,
     ) = Page.renderHtml(ohje = UiText.Ohje.Yki.suoritus) {
         h1 { +suoritus.kokoNimi() }
         h2 { +UiText.Nav.yki }
@@ -68,6 +70,7 @@ object YkiSuoritusPage {
         }
 
         henkilonTiedot(henkilo, suoritus, t)
+        oppijanumeronVaihto(suoritus, suoritus.id == viimeisinSuoritus.id, oppijanumeronVaihto, t)
         todistuksenPostitusosoite(suoritus)
         tutkintotiedot(suoritus)
         arviointi(suoritus)

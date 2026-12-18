@@ -103,6 +103,8 @@ object Links {
 
         fun suoritus(id: Int): String = "${ApplicationProperties.kitu.appUrl}/yki/suoritukset/$id"
 
+        fun oppijanumeronVaihto(id: Int): String = "${suoritus(id)}/oppijanumero"
+
         fun arvioijat(): String =
             linkTo(methodOn(YkiArvioijaViewController::class.java).arvioijatView(YkiArvioijaParams())).toString()
 
