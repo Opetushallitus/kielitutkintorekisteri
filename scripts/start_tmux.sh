@@ -49,20 +49,32 @@ fi
 profiles="${SPRING_PROFILES_ACTIVE:-local}"
 SESS_NAME="kielitutkintorekisteri-${profiles//,/-}"
 
+if [[ ",$profiles," == *",local-kios,"* ]]; then
+  export KITU_DB_PORT=5433
+fi
+
+# Olemassa olevan tmux-palvelimen uusi sessio ei peri tämän prosessin ympäristöä, joten se välitetään -e:llä.
+session_env=(-e "SPRING_PROFILES_ACTIVE=$profiles")
+for var in KITU_DB_PORT KIELITESTI_TOKEN PALVELUKAYTTAJA_PASSWORD PALVELUKAYTTAJA_OAUTH2_SECRET YKI_API_USER YKI_API_PASSWORD; do
+  if [[ -n "${!var:-}" ]]; then
+    session_env+=(-e "$var=${!var}")
+  fi
+done
+
 cd "$REPO_ROOT" || exit 1
 
 set +e
-tmux has-session -t "$SESS_NAME" 2>/dev/null
+tmux has-session -t "=$SESS_NAME" 2>/dev/null
 HAS_SESSION="$?"
 set -e
 if [ "$HAS_SESSION" -eq "0" ]; then
   info "Attaching to existing tmux session..."
-  tmux attach -t "$SESS_NAME"
+  tmux attach -t "=$SESS_NAME"
   exit 0
 fi
 
 info "Starting new tmux session..."
-tmux new-session -d -s "$SESS_NAME"
+tmux new-session -d -s "$SESS_NAME" "${session_env[@]}"
 
 WINDOW="database"
 tmux rename-window -t "$SESS_NAME":0 "$WINDOW"
@@ -90,4 +102,4 @@ tmux send-keys -t "$SESS_NAME":"$WINDOW.1" "cd $REPO_ROOT" C-m
 tmux send-keys -t "$SESS_NAME":"$WINDOW.1" "git diff --color | cat" C-m
 tmux send-keys -t "$SESS_NAME":"$WINDOW.1" "git status" C-m
 
-tmux attach -t "$SESS_NAME"
+tmux attach -t "=$SESS_NAME"
