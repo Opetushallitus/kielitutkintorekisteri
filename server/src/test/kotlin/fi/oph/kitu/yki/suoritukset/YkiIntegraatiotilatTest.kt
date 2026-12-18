@@ -67,6 +67,23 @@ class YkiIntegraatiotilatTest {
     }
 
     @Test
+    fun `koski mitatoity kertoo mitatointiajan vaikka siirto oli onnistunut`() {
+        val mitatoity = Instant.parse("2026-12-18T10:00:00Z")
+        val koski =
+            laske(
+                arvioitu.copy(
+                    koskiSiirtoKasitelty = true,
+                    koskiSiirretty = Instant.parse("2026-11-10T10:15:00Z"),
+                    koskiMitatoity = mitatoity,
+                ),
+            ).koski
+        assertEquals(IntegraationTila.EI_SIIRRETA, koski.tila)
+        assertEquals(UiText.Yki.Integraatio.opiskeluoikeusMitatoity, koski.otsikko)
+        assertEquals(Aikaleima(null, mitatoity), koski.aikaleima)
+        assertEquals(emptyList(), koski.selitteet)
+    }
+
+    @Test
     fun `koski onnistunut ilman siirtoaikaa ennen aikaleiman tallennusta`() {
         val koski = laske(arvioitu.copy(koskiSiirtoKasitelty = true, koskiSiirretty = null)).koski
         assertEquals(IntegraationTila.ONNISTUI, koski.tila)

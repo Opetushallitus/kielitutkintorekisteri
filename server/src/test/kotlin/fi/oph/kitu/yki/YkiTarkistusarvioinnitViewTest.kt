@@ -341,7 +341,7 @@ class YkiTarkistusarvioinnitViewTest(
         tallenna("Duplikaatti", oppijanumero = Oid(DUPLIKAATIN_OID))
         tallenna("Paahenkilo", oppijanumero = Oid(PAAHENKILON_OID))
         val controller =
-            YkiViewController(palveluIlmanOnr(), bean(), bean(), bean(), rikkinainenOnr(), bean(), timeService)
+            YkiViewController(palveluIlmanOnr(), bean(), bean(), bean(), rikkinainenOnr(), bean(), timeService, bean())
         val params = YkiTarkistusarvioinnitParams(search = DUPLIKAATIN_OID)
         val varoitus = "Oppijanumerorekisteriin ei juuri nyt saatu yhteyttä"
 
@@ -356,7 +356,7 @@ class YkiTarkistusarvioinnitViewTest(
     fun `sivu ei varoita kun haussa ei ole oppijanumeroa`() {
         tallenna("Virtanen")
         val controller =
-            YkiViewController(palveluIlmanOnr(), bean(), bean(), bean(), rikkinainenOnr(), bean(), timeService)
+            YkiViewController(palveluIlmanOnr(), bean(), bean(), bean(), rikkinainenOnr(), bean(), timeService, bean())
 
         val html =
             pyynnossa {
@@ -369,7 +369,8 @@ class YkiTarkistusarvioinnitViewTest(
 
     @Test
     fun `CSV epaonnistuu oppijanumerohaulla kun oppijanumerorekisteri ei vastaa`() {
-        val api = YkiApiController(palveluIlmanOnr(), bean(), bean(), bean(), bean(), bean(), bean(), bean(), bean())
+        val api =
+            YkiApiController(palveluIlmanOnr(), bean(), bean(), bean(), bean(), bean(), bean(), bean(), bean(), bean())
         val oppijanumerolla = YkiTarkistusarvioinnitParams(search = DUPLIKAATIN_OID)
 
         assertFailsWith<OppijanumeroException.MalformedOppijanumero> {

@@ -36,6 +36,7 @@ enum class AuditLogOperation(
     VktArviointiTallennettu("VktArviointiTallennettu"),
     YkiSuoritusViewed("YkiSuoritusViewed"),
     YkiTarkistusarviointiHyvaksytty("YkiTarkistusarviointiHyvaksytty"),
+    YkiSuoritusOppijanumeroVaihdettu("YkiSuoritusOppijanumeroVaihdettu"),
     YkiArvioijaViewed("YkiArvioijaViewed"),
     YkiArvioijaCreated("YkiArvioijaCreated"),
     YkiArvioijaUpdated("YkiArvioijaUpdated"),

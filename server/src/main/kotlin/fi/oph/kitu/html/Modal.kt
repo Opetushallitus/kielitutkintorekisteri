@@ -26,10 +26,12 @@ enum class ModalCommand(
 fun FlowContent.modal(
     id: String,
     title: String,
+    avoin: Boolean = false,
     block: FlowContent.() -> Unit,
 ) {
     dialog {
         attributes["id"] = id
+        if (avoin) attributes["open"] = ""
         testId(id)
         article {
             header { +title }
