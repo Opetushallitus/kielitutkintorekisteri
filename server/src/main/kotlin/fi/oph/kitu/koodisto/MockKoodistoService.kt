@@ -58,4 +58,7 @@ class MockKoodistoService : KoodistoService {
                 null
             }
         }
+
+    override fun getRinnasteisetKoodit(koodiUri: String): List<KoodistopalveluRelaatio> =
+        rinnasteisetKooditFixturesta(koodiUri)
 }

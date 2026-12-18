@@ -8,6 +8,8 @@ import fi.oph.kitu.auditlogs.AuditLogOperation
 import fi.oph.kitu.auditlogs.AuditLogger
 import fi.oph.kitu.i18n.LocalizedString
 import fi.oph.kitu.i18n.UiText
+import fi.oph.kitu.koodisto.KoodistoService
+import fi.oph.kitu.koodisto.rinnasteinenKoodiarvo
 import fi.oph.kitu.koski.KoskiClient
 import fi.oph.kitu.koski.KoskiYkiMappingError
 import fi.oph.kitu.koski.KoskiYkiRequestMapper
@@ -17,6 +19,7 @@ import fi.oph.kitu.oppijanumero.OppijanumeroService
 import fi.oph.kitu.oppijanumero.OppijanumerorekisteriHenkilo
 import fi.oph.kitu.security.CurrentUser
 import fi.oph.kitu.util.TimeService
+import fi.oph.kitu.yki.Sukupuoli
 import io.opentelemetry.instrumentation.annotations.WithSpan
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
@@ -29,6 +32,8 @@ data class OppijanumeronVaihdonEsikatselu(
     val sukunimi: String,
     val etunimet: String,
     val hetu: String?,
+    val sukupuoli: Sukupuoli,
+    val kansalaisuus: String,
     val mitatoitavaOpiskeluoikeus: Oid?,
     val mitatoitavaVersio: YkiSuoritusEntity?,
 )
@@ -54,6 +59,10 @@ sealed interface OppijanumeronVaihtoVirhe {
 
     data object OnrVirhe : OppijanumeronVaihtoVirhe {
         override val viesti get() = UiText.Yki.OppijanumeronVaihto.onrVirhe
+    }
+
+    data object KoodistoVirhe : OppijanumeronVaihtoVirhe {
+        override val viesti get() = UiText.Yki.OppijanumeronVaihto.koodistoVirhe
     }
 
     data object EiViimeisinVersio : OppijanumeronVaihtoVirhe {
@@ -86,6 +95,7 @@ class YkiOppijanumeronVaihtoService(
     private val suoritusRepository: YkiSuoritusRepository,
     private val korjausRepository: YkiOppijanumeronKorjausRepository,
     private val oppijanumeroService: OppijanumeroService,
+    private val koodistoService: KoodistoService,
     private val koskiClient: KoskiClient,
     private val koskiYkiRequestMapper: KoskiYkiRequestMapper,
     private val auditLogger: AuditLogger,
@@ -121,6 +131,12 @@ class YkiOppijanumeronVaihtoService(
             val etunimet = henkilo.etunimet
             ensure(!sukunimi.isNullOrBlank() && !etunimet.isNullOrBlank()) { OppijanumeronVaihtoVirhe.OnrVirhe }
 
+            val kansalaisuus =
+                Either
+                    .catch { kansalaisuus(henkilo) }
+                    .mapLeft { OppijanumeronVaihtoVirhe.KoodistoVirhe }
+                    .bind()
+
             val mitatoitavaVersio =
                 suoritus.suorittajanOID?.let { suoritusRepository.findKoskeenSiirrettyVersio(suoritus.solkiId, it) }
 
@@ -132,6 +148,8 @@ class YkiOppijanumeronVaihtoService(
                 sukunimi = sukunimi,
                 etunimet = etunimet,
                 hetu = henkilo.hetu?.takeIf { suoritusRepository.hetuSaaTallentaa(suoritus.tutkintopaiva) },
+                sukupuoli = sukupuoli(henkilo.sukupuoli),
+                kansalaisuus = kansalaisuus,
                 mitatoitavaOpiskeluoikeus = mitatoitavaVersio?.koskiOpiskeluoikeus,
                 mitatoitavaVersio = mitatoitavaVersio,
             )
@@ -192,6 +210,8 @@ class YkiOppijanumeronVaihtoService(
                     sukunimi = esikatselu.sukunimi,
                     etunimet = esikatselu.etunimet,
                     hetu = esikatselu.hetu,
+                    sukupuoli = esikatselu.sukupuoli,
+                    kansalaisuus = esikatselu.kansalaisuus,
                     lastModified = nyt,
                     receivedAt = nyt,
                     koskiOpiskeluoikeus = null,
@@ -215,6 +235,8 @@ class YkiOppijanumeronVaihtoService(
                     sukunimi = esikatselu.sukunimi,
                     etunimet = esikatselu.etunimet,
                     hetu = esikatselu.hetu,
+                    sukupuoli = esikatselu.sukupuoli,
+                    kansalaisuus = esikatselu.kansalaisuus,
                     korjattu = nyt,
                     korjaajaOid = korjaaja,
                 ),
@@ -243,8 +265,23 @@ class YkiOppijanumeronVaihtoService(
         auditLogger.log(AuditLogOperation.YkiSuoritusOppijanumeroVaihdettu, esikatselu.uusiOid)
     }
 
+    private fun kansalaisuus(henkilo: OppijanumerorekisteriHenkilo): String =
+        henkilo.kansalaisuus
+            .orEmpty()
+            .mapNotNull { it.kansalaisuusKoodi }
+            .firstNotNullOfOrNull { koodistoService.rinnasteinenKoodiarvo("maatjavaltiot2", it, "maatjavaltiot1") }
+            ?: TUNTEMATON_KANSALAISUUS
+
+    private fun sukupuoli(onrSukupuoli: String?): Sukupuoli =
+        when (onrSukupuoli) {
+            "1" -> Sukupuoli.M
+            "2" -> Sukupuoli.N
+            else -> Sukupuoli.E
+        }
+
     companion object {
         private const val HENKILO_OID_ETULIITE = "1.2.246.562.24."
+        private const val TUNTEMATON_KANSALAISUUS = "XXX"
     }
 }
 

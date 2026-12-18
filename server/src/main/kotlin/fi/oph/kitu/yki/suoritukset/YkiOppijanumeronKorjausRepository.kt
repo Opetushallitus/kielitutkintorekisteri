@@ -3,6 +3,7 @@ package fi.oph.kitu.yki.suoritukset
 import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.oid.getOid
 import fi.oph.kitu.oid.getOidOrNull
+import fi.oph.kitu.yki.Sukupuoli
 import io.opentelemetry.instrumentation.annotations.WithSpan
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Repository
@@ -16,14 +17,22 @@ data class OppijanumeronKorjaus(
     val sukunimi: String,
     val etunimet: String,
     val hetu: String?,
+    val sukupuoli: Sukupuoli,
+    val kansalaisuus: String,
     val korjattu: Instant,
     val korjaajaOid: Oid,
 ) {
     fun sovella(suoritus: YkiSuoritusEntity): YkiSuoritusEntity =
         if (suoritus.solkiId == solkiId && suoritus.suorittajanOID == alkuperainenOid) {
             suoritus
-                .copy(suorittajanOID = korjattuOid, sukunimi = sukunimi, etunimet = etunimet, hetu = hetu)
-                .also { it.ilmoitetutOsakokeet = suoritus.ilmoitetutOsakokeet }
+                .copy(
+                    suorittajanOID = korjattuOid,
+                    sukunimi = sukunimi,
+                    etunimet = etunimet,
+                    hetu = hetu,
+                    sukupuoli = sukupuoli,
+                    kansalaisuus = kansalaisuus,
+                ).also { it.ilmoitetutOsakokeet = suoritus.ilmoitetutOsakokeet }
         } else {
             suoritus
         }
@@ -47,6 +56,8 @@ class YkiOppijanumeronKorjausRepository(
                     sukunimi = rs.getString("sukunimi"),
                     etunimet = rs.getString("etunimet"),
                     hetu = rs.getString("hetu"),
+                    sukupuoli = Sukupuoli.valueOf(rs.getString("sukupuoli")),
+                    kansalaisuus = rs.getString("kansalaisuus"),
                     korjattu = rs.getTimestamp("korjattu").toInstant(),
                     korjaajaOid = rs.getOid("korjaaja_oid"),
                 )
@@ -57,15 +68,19 @@ class YkiOppijanumeronKorjausRepository(
         jdbc.update(
             """
             INSERT INTO yki_suoritus_oppijanumeron_korjaus
-                (solki_id, alkuperainen_oid, korjattu_oid, sukunimi, etunimet, hetu, korjattu, korjaaja_oid)
+                (solki_id, alkuperainen_oid, korjattu_oid, sukunimi, etunimet, hetu, sukupuoli, kansalaisuus,
+                 korjattu, korjaaja_oid)
             VALUES
-                (:solki_id, :alkuperainen_oid, :korjattu_oid, :sukunimi, :etunimet, :hetu, :korjattu, :korjaaja_oid)
+                (:solki_id, :alkuperainen_oid, :korjattu_oid, :sukunimi, :etunimet, :hetu, :sukupuoli::yki_sukupuoli,
+                 :kansalaisuus, :korjattu, :korjaaja_oid)
             ON CONFLICT (solki_id) DO UPDATE SET
                 alkuperainen_oid = EXCLUDED.alkuperainen_oid,
                 korjattu_oid = EXCLUDED.korjattu_oid,
                 sukunimi = EXCLUDED.sukunimi,
                 etunimet = EXCLUDED.etunimet,
                 hetu = EXCLUDED.hetu,
+                sukupuoli = EXCLUDED.sukupuoli,
+                kansalaisuus = EXCLUDED.kansalaisuus,
                 korjattu = EXCLUDED.korjattu,
                 korjaaja_oid = EXCLUDED.korjaaja_oid
             """.trimIndent(),
@@ -76,6 +91,8 @@ class YkiOppijanumeronKorjausRepository(
                 "sukunimi" to korjaus.sukunimi,
                 "etunimet" to korjaus.etunimet,
                 "hetu" to korjaus.hetu,
+                "sukupuoli" to korjaus.sukupuoli.name,
+                "kansalaisuus" to korjaus.kansalaisuus,
                 "korjattu" to Timestamp.from(korjaus.korjattu),
                 "korjaaja_oid" to korjaus.korjaajaOid.toString(),
             ),

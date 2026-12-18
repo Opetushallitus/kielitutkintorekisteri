@@ -20,4 +20,7 @@ class OfflineKoodistoService : KoodistoService {
     }
 
     override fun getKoodiviitteet(koodistoUri: String): List<KoodistopalveluKoodiviite>? = koodistot[koodistoUri]
+
+    override fun getRinnasteisetKoodit(koodiUri: String): List<KoodistopalveluRelaatio> =
+        rinnasteisetKooditFixturesta(koodiUri)
 }
