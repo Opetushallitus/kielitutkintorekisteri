@@ -16,7 +16,11 @@ import fi.oph.kitu.oppijanumero.OppijanumeroService
 import fi.oph.kitu.util.TimeService
 import fi.oph.kitu.webmvc.Links
 import fi.oph.kitu.webmvc.ResourceNotFoundException
+import fi.oph.kitu.yki.suoritukset.OppijanumeronVaihtoTila
+import fi.oph.kitu.yki.suoritukset.YkiOppijanumeronVaihtoDialogit
+import fi.oph.kitu.yki.suoritukset.YkiOppijanumeronVaihtoService
 import fi.oph.kitu.yki.suoritukset.YkiSuorituksetPage
+import fi.oph.kitu.yki.suoritukset.YkiSuoritusEntity
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusPage
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusTilastoColumn
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusTilastotPage
@@ -26,6 +30,7 @@ import fi.oph.kitu.yki.suoritukset.YkiTarkistusarviointiTilastoValinnat
 import fi.oph.kitu.yki.suoritukset.YkiTarkistusarviointiTilastotPage
 import fi.oph.kitu.yki.suoritukset.error.YkiKoskiErrors
 import jakarta.servlet.http.HttpSession
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.web.csrf.CsrfToken
 import org.springframework.stereotype.Controller
@@ -36,6 +41,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.servlet.view.RedirectView
+import java.net.URI
 import java.time.LocalDate
 
 @Controller
@@ -48,12 +54,56 @@ class YkiViewController(
     private val oppijanumeroService: OppijanumeroService,
     private val localizationService: LocalizationService,
     private val timeService: TimeService,
+    private val oppijanumeronVaihtoService: YkiOppijanumeronVaihtoService,
 ) {
     @GetMapping("/suoritukset/{id}", produces = ["text/html"])
     fun suoritusView(
         @PathVariable id: Int,
+    ): ResponseEntity<String> = renderSuoritus(id, null)
+
+    @GetMapping("/suoritukset/{id}/oppijanumero", produces = ["text/html"])
+    fun oppijanumeronVaihtoView(
+        @PathVariable id: Int,
+        @RequestParam(name = YkiOppijanumeronVaihtoDialogit.OPPIJANUMERO, required = false) oppijanumero: String?,
     ): ResponseEntity<String> {
-        val suoritus = ykiService.findSuoritusById(id)
+        val suoritus = ykiService.findSuoritusById(id) ?: throw YkiSuoritusNotFoundError()
+        val syotetty = oppijanumero.orEmpty()
+        val tila =
+            oppijanumeronVaihtoService
+                .esikatsele(suoritus, syotetty)
+                .fold(
+                    ifLeft = { OppijanumeronVaihtoTila.Syotto(syotetty, it.viesti) },
+                    ifRight = { OppijanumeronVaihtoTila.Vahvistus(it) },
+                )
+        return renderSuoritus(id, tila, suoritus)
+    }
+
+    @PostMapping("/suoritukset/{id}/oppijanumero", produces = ["text/html"])
+    fun vaihdaOppijanumero(
+        @PathVariable id: Int,
+        @RequestParam(name = YkiOppijanumeronVaihtoDialogit.OPPIJANUMERO) oppijanumero: String,
+        @RequestParam(name = YkiOppijanumeronVaihtoDialogit.VAHVISTETTU_OPPIJANUMERO) vahvistettu: String,
+    ): ResponseEntity<String> {
+        val suoritus = ykiService.findSuoritusById(id) ?: throw YkiSuoritusNotFoundError()
+        return oppijanumeronVaihtoService
+            .vaihda(suoritus, oppijanumero, vahvistettu)
+            .fold(
+                ifLeft = { renderSuoritus(id, OppijanumeronVaihtoTila.Syotto(oppijanumero, it.viesti), suoritus) },
+                ifRight = { uusiId ->
+                    ResponseEntity
+                        .status(HttpStatus.SEE_OTHER)
+                        .location(URI.create(Links.Yki.suoritus(uusiId)))
+                        .build()
+                },
+            )
+    }
+
+    private fun renderSuoritus(
+        id: Int,
+        oppijanumeronVaihto: OppijanumeronVaihtoTila?,
+        haettu: YkiSuoritusEntity? = null,
+    ): ResponseEntity<String> {
+        val suoritus = haettu ?: ykiService.findSuoritusById(id)
         return suoritus?.let {
             val viimeisinSuoritus = ykiService.findViimeisinBySolkiId(suoritus.solkiId)
             val opiskeluoikeusOid = ykiService.findOpiskeluoikeusOid(suoritus.solkiId)
@@ -81,6 +131,7 @@ class YkiViewController(
                     koskiSiirronEstonSyyt,
                     opiskeluoikeusOid,
                     t,
+                    oppijanumeronVaihto,
                 ),
             )
         } ?: throw YkiSuoritusNotFoundError()

@@ -86,6 +86,8 @@ data class YkiSuoritusEntity(
     @IgnoreForEquality("DB")
     val arviointitilanLahetysyritys: Instant? = null,
     val lahdejarjestelmanTunnus: String = "yki.$solkiId",
+    @IgnoreForEquality("DB")
+    val koskiMitatoity: Instant? = null,
 ) {
     @IgnoreForEquality("DB")
     var ilmoitetutOsakokeet: Set<TutkinnonOsa>? = null
@@ -319,6 +321,7 @@ data class YkiSuoritusEntity(
                 koskiSiirretty = rs.getTimestamp("koski_siirretty")?.toInstant(),
                 arviointitilanLahetysyritys = arviointitilanLahetysyritys,
                 lahdejarjestelmanTunnus = rs.getString("lahdejarjestelmantunnus"),
+                koskiMitatoity = rs.getTimestamp("koski_mitatoity")?.toInstant(),
             ).also { it.ilmoitetutOsakokeet = osakoeTyypit?.toSet() }
     }
 }

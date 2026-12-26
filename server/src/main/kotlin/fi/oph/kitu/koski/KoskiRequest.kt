@@ -13,6 +13,8 @@ data class KoskiRequest(
     @Kuvaus("Suorittajan opiskeluoikeus", lisatieto = "Lähetyksessä on aina yksi opiskeluoikeus.")
     val opiskeluoikeudet: List<Opiskeluoikeus>,
 ) {
+    fun mitatoi(paiva: LocalDate) = copy(opiskeluoikeudet = opiskeluoikeudet.map { it.mitatoi(paiva) })
+
     data class Henkilo(
         @Kuvaus("Suorittajan oppijanumero")
         val oid: Oid,
@@ -32,6 +34,8 @@ data class KoskiRequest(
         )
         val oid: Oid? = null,
     ) {
+        fun mitatoi(paiva: LocalDate) = copy(tila = tila.mitatoi(paiva))
+
         data class LahdeJarjestelmanId(
             @Kuvaus("Suorituksen tunniste Kielitutkintorekisterissä")
             val id: String,
@@ -43,6 +47,13 @@ data class KoskiRequest(
             @Kuvaus("Opiskeluoikeuden tilat aikajärjestyksessä")
             val opiskeluoikeusjaksot: List<OpiskeluoikeusJakso>,
         ) {
+            fun mitatoi(paiva: LocalDate) =
+                copy(
+                    opiskeluoikeusjaksot =
+                        opiskeluoikeusjaksot +
+                            OpiskeluoikeusJakso(alku = paiva, tila = Koodisto.OpiskeluoikeudenTila.Mitatoity),
+                )
+
             data class OpiskeluoikeusJakso(
                 @Kuvaus("Päivä, jona tila alkoi: tutkintopäivä tai arviointipäivä")
                 @param:JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
