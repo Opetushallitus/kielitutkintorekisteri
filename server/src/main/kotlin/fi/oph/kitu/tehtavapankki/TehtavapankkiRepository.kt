@@ -278,6 +278,14 @@ class TehtavapankkiRepository(
             .toSet()
 
     @WithSpan
+    fun onTehtavanTiedosto(s3Avain: String): Boolean =
+        jdbc.queryForObject(
+            "SELECT EXISTS (SELECT 1 FROM tehtava_tiedosto WHERE s3_avain = :s3_avain)",
+            mapOf("s3_avain" to s3Avain),
+            Boolean::class.java,
+        ) == true
+
+    @WithSpan
     fun findVastauksetByTehtavaIds(tehtavaIds: List<Int>): Map<Int, List<TehtavaVastausEntity>> {
         if (tehtavaIds.isEmpty()) return emptyMap()
         val rows =

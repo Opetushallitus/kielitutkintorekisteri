@@ -30,10 +30,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
+import java.net.URLDecoder
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @SpringBootTest
 @Import(DBContainerConfiguration::class, LocalStackContainerConfiguration::class)
@@ -121,7 +123,8 @@ class TehtavapankkiViewControllerTest(
 
     @Test
     fun `downloadRedirect kirjaa ladatun tiedoston ja lataajan auditlokiin`() {
-        val key = "42-Suomi_alkeet/2026-01-01T00:00:00-0 assets/A2 äänitiedosto.mp3"
+        ingestFixture()
+        val key = "42-Suomi_alkeet/2026-01-01 assets/A2 Tietokonetuki äänitiedosto.mp3"
         s3Client.putObject({ it.bucket(TEST_BUCKET).key(key) }, RequestBody.fromString("ääni"))
 
         val auditLogger = LoggerFactory.getLogger(AUDIT_LOGGER_NAME) as Logger
@@ -144,6 +147,45 @@ class TehtavapankkiViewControllerTest(
         } finally {
             auditLogger.detachAppender(loki)
             loki.stop()
+        }
+    }
+
+    @Test
+    fun `downloadRedirect palauttaa 404 kun tiedosto on bucketissa mutta ei kuulu tehtavapankkiin`() {
+        ingestFixture()
+        val avaimet =
+            listOf(
+                "muu/salainen.csv",
+                "42-Suomi_alkeet/2026-01-01 assets/tuntematon.mp3",
+            )
+        for (key in avaimet) {
+            s3Client.putObject({ it.bucket(TEST_BUCKET).key(key) }, RequestBody.fromString("sisältö"))
+
+            mockMvc
+                .perform(get("/koto-tehtavapankki/lataa").param("key", key).session(virkailijaSession()))
+                .andExpect(status().isNotFound)
+        }
+    }
+
+    @Test
+    fun `paketin sivun jokainen latauslinkki toimii`() {
+        val pakettiId = ingestFixture()
+        val html =
+            mockMvc
+                .perform(get("/koto-tehtavapankki/paketti/$pakettiId").session(virkailijaSession()))
+                .andReturn()
+                .response.contentAsString
+        val avaimet =
+            Regex("""/koto-tehtavapankki/lataa\?key=([^"]+)"""")
+                .findAll(html)
+                .map { URLDecoder.decode(it.groupValues[1], Charsets.UTF_8) }
+                .toSet()
+
+        assertTrue(avaimet.any { it.endsWith(".xml") } && avaimet.any { it.endsWith(".mp3") }, avaimet.toString())
+        for (key in avaimet) {
+            mockMvc
+                .perform(get("/koto-tehtavapankki/lataa").param("key", key).session(virkailijaSession()))
+                .andExpect(status().isFound)
         }
     }
 
