@@ -164,18 +164,6 @@ describe("Käyttöoikeustestit", () => {
         ...expectStatusCodeFor(publicRoutes, 200),
         "POST /yki/api/suoritus": 400,
         "POST /yki/api/arvioija": 400,
-        // TODO: valiaikaista. Arvioijarekisterin kirjoitus vaatii tilapaisesti YKI_TALLENNUS-
-        // oikeutta (ks. Authority.YKI_ARVIOIJAREKISTERI), joka Solkilla on. Palauta 403-odotukset
-        // kun oikea kayttooikeus on kaytossa.
-        "GET /yki/arvioijat/uusi": 200,
-        "POST /yki/arvioijat/uusi": 200,
-        "GET /yki/arvioijat/1/muokkaa": 404,
-        "POST /yki/arvioijat/1": 404,
-        "GET /yki/arvioijat/hakemukset": 200,
-        "GET /yki/arvioijat/hakemukset/virheet": 200,
-        "POST /yki/arvioijat/hakemukset/hae": 200,
-        "GET /yki/arvioijat/hakemukset/1.2.246.562.11.00000000000000000000/tarkista": 404,
-        "POST /yki/arvioijat/hakemukset/1.2.246.562.11.00000000000000000000/tarkista": 404,
       })
     })
 
