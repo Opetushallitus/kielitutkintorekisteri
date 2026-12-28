@@ -27,14 +27,7 @@ class KielitestiSuoritusService(
         customKielitestiSuoritusRepository
             .findSuoritukset(filter, order)
             .toList()
-            .also {
-                auditLogger.logAllInternalOnly("Kielitesti suoritus viewed", it) { suoritus ->
-                    arrayOf(
-                        "suoritus.id" to suoritus.id,
-                        "suoritus.oppijanumero" to suoritus.oppijanumero,
-                    )
-                }
-            }
+            .also { kirjaaSisaisestiKatselu(it) }
 
     @WithSpan
     fun countSuoritukset(filter: KielitestiSuoritusFilter = KielitestiSuoritusFilter()): Int =
@@ -56,8 +49,17 @@ class KielitestiSuoritusService(
         customKielitestiSuoritusRepository.findOppijanSuoritukset(oppijanumero)
 
     fun kirjaaKatselu(suoritus: KielitestiSuoritus) {
+        kirjaaSisaisestiKatselu(listOf(suoritus))
         suoritus.oppijanumero?.let { auditLogger.log(AuditLogOperation.KielitestiSuoritusViewed, it) }
     }
+
+    private fun kirjaaSisaisestiKatselu(suoritukset: List<KielitestiSuoritus>) =
+        auditLogger.logAllInternalOnly("Kielitesti suoritus viewed", suoritukset) { suoritus ->
+            arrayOf(
+                "suoritus.id" to suoritus.id,
+                "suoritus.oppijanumero" to suoritus.oppijanumero,
+            )
+        }
 
     fun getSuorituksetForCsv(filter: KielitestiSuoritusFilter = KielitestiSuoritusFilter()): List<KielitestiSuoritus> =
         tracer

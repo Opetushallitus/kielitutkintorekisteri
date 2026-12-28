@@ -77,11 +77,13 @@ class KielitestiViewController(
         @PathVariable id: Int,
     ): ResponseEntity<String> {
         val suoritus = suoritusService.findSuoritusById(id) ?: throw KielitestiSuoritusNotFoundError()
-        val oppijanumero =
-            suoritus.oppijanumero
-                ?: return ResponseEntity.ok(
-                    KielitestiSuoritusPage.render(listOf(suoritus), suoritus, organisaatioService.getOrganisaatiot()),
-                )
+        val oppijanumero = suoritus.oppijanumero
+        if (oppijanumero == null) {
+            suoritusService.kirjaaKatselu(suoritus)
+            return ResponseEntity.ok(
+                KielitestiSuoritusPage.render(listOf(suoritus), suoritus, organisaatioService.getOrganisaatiot()),
+            )
+        }
         return ResponseEntity
             .status(HttpStatus.FOUND)
             .location(URI.create(Links.Kielitesti.oppija(oppijanumero, id)))

@@ -5,12 +5,17 @@ import ch.qos.logback.core.read.ListAppender
 import fi.oph.kitu.DBContainerConfiguration
 import fi.oph.kitu.dev.mockdata.VktSuoritusMockGenerator
 import fi.oph.kitu.dev.mockdata.generateRandomYkiSuoritusEntity
+import fi.oph.kitu.kotoutumiskoulutus.suoritukset.KielitestiSuoritus
+import fi.oph.kitu.kotoutumiskoulutus.suoritukset.KielitestiSuoritusRepository
+import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.tiedontuontischema.VktValidation
 import fi.oph.kitu.tyhjennaYkiSuoritukset
+import fi.oph.kitu.util.result.getOrThrow
 import fi.oph.kitu.virkailijaSession
 import fi.oph.kitu.vkt.VktSuoritusRepository
 import fi.oph.kitu.yki.Arviointitila
 import fi.oph.kitu.yki.suoritukset.YkiSuoritusRepository
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
@@ -34,6 +39,7 @@ class LukupolkujenAuditointiTest(
     @param:Autowired private val context: WebApplicationContext,
     @param:Autowired private val ykiSuoritukset: YkiSuoritusRepository,
     @param:Autowired private val vktSuoritukset: VktSuoritusRepository,
+    @param:Autowired private val kielitestiSuoritukset: KielitestiSuoritusRepository,
     @param:Autowired private val vktValidation: VktValidation,
     @param:Autowired private val jdbc: JdbcTemplate,
 ) {
@@ -48,6 +54,12 @@ class LukupolkujenAuditointiTest(
                 .build()
         jdbc.tyhjennaYkiSuoritukset()
         vktSuoritukset.deleteAll()
+        kielitestiSuoritukset.deleteAll()
+    }
+
+    @AfterEach
+    fun tyhjennaKielitestit() {
+        kielitestiSuoritukset.deleteAll()
     }
 
     private fun auditoi(
@@ -102,4 +114,40 @@ class LukupolkujenAuditointiTest(
 
         auditoi("/yki/suoritukset/$id", "suoritus.id", id)
     }
+
+    @Test
+    fun `oppijanumerottoman kielitestin suorituksen tietosivu kirjataan auditlokiin`() {
+        val id = kielitestiSuoritukset.save(keskenerainenKielitesti(oppijanumero = null)).id!!
+
+        auditoi("/koto-kielitesti/suoritukset/$id", "suoritus.id", id)
+    }
+
+    @Test
+    fun `kielitestin oppijan sivu kirjaa naytetyn suorituksen auditlokiin`() {
+        val oppijanumero = Oid.parse("1.2.246.562.24.20281155246").getOrThrow()
+        val id = kielitestiSuoritukset.save(keskenerainenKielitesti(oppijanumero)).id!!
+
+        auditoi("/koto-kielitesti/oppijat/$oppijanumero", "suoritus.id", id)
+    }
+
+    private fun keskenerainenKielitesti(oppijanumero: Oid?) =
+        KielitestiSuoritus(
+            etunimet = "Raija Testi",
+            sukunimi = "Öhman-Testi",
+            kutsumanimi = "Raija",
+            oppijanumero = oppijanumero,
+            email = "raija@example.com",
+            suoritusaika = null,
+            oppilaitosOid = Oid.parse("1.2.246.562.10.14893989377").getOrThrow(),
+            opettajanEmail = "ope@example.com",
+            kurssiId = 1,
+            kurssi = "Kurssi 1",
+            luetunYmmartaminen = null,
+            kuullunYmmartaminen = null,
+            puhe = null,
+            kirjoittaminen = null,
+            testikieli = null,
+            tehtavapaketti = null,
+            completed = false,
+        )
 }
