@@ -1,3 +1,8 @@
+---
+name: verify
+description: Boot the server on the e2e profile without AWS or CAS and drive it over HTTP to runtime-verify a backend change. Use before committing, or when asked to check that a change works.
+---
+
 # Verify: run the server locally without AWS and drive it over HTTP
 
 Recipe for runtime-verifying backend changes without AWS credentials or CAS, using
