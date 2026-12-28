@@ -185,12 +185,14 @@ class TehtavapankkiService(
     @WithSpan
     fun getTemporaryDownloadUrl(key: String): URL? =
         useS3 { bucket ->
-            if (objectExists(bucket, key)) {
+            if (onLadattavissa(key) && objectExists(bucket, key)) {
                 createSignedGetURL(bucket, key, java.time.Duration.ofMinutes(10))
             } else {
                 null
             }
         }
+
+    private fun onLadattavissa(key: String): Boolean = key.onTehtavapaketinXml() || repository.onTehtavanTiedosto(key)
 
     /**
      * Poistaa kustakin "kansiosta" (avaimen `/`-prefiksi) duplikaatti-XML:t:
@@ -387,9 +389,11 @@ data class FailedAsset(
     val reason: String,
 )
 
+private fun String.onTehtavapaketinXml(): Boolean = lowercase().endsWith(".xml")
+
 internal fun groupTehtavapaketit(objects: List<TehtavapakettiObject>): Map<String, List<TehtavapakettiObject>> =
     objects
-        .filter { it.filename.lowercase().endsWith(".xml") }
+        .filter { it.filename.onTehtavapaketinXml() }
         .groupBy { it.filename.substringBefore("/") }
         .mapValues { (_, versions) -> versions.sortedByDescending { it.timestamp } }
         .entries
