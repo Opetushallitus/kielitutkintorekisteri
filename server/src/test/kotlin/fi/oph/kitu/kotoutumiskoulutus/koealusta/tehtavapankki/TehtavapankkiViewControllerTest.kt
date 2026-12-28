@@ -1,14 +1,19 @@
 package fi.oph.kitu.kotoutumiskoulutus.koealusta.tehtavapankki
 
 import arrow.core.Either
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import fi.oph.kitu.DBContainerConfiguration
 import fi.oph.kitu.LocalStackContainerConfiguration
 import fi.oph.kitu.LocalStackContainerConfiguration.Companion.TEST_BUCKET
+import fi.oph.kitu.auditlogs.AUDIT_LOGGER_NAME
 import fi.oph.kitu.tehtavapankki.TehtavapakettiEntity
 import fi.oph.kitu.tehtavapankki.TehtavapankkiRepository
 import fi.oph.kitu.virkailijaSession
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -26,6 +31,7 @@ import org.springframework.web.context.WebApplicationContext
 import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 
@@ -112,6 +118,40 @@ class TehtavapankkiViewControllerTest(
         assertNotNull(location)
         assertContains(location, TEST_BUCKET)
     }
+
+    @Test
+    fun `downloadRedirect kirjaa ladatun tiedoston ja lataajan auditlokiin`() {
+        val key = "42-Suomi_alkeet/2026-01-01T00:00:00-0 assets/A2 äänitiedosto.mp3"
+        s3Client.putObject({ it.bucket(TEST_BUCKET).key(key) }, RequestBody.fromString("ääni"))
+
+        val auditLogger = LoggerFactory.getLogger(AUDIT_LOGGER_NAME) as Logger
+        val loki = ListAppender<ILoggingEvent>().apply { start() }
+        auditLogger.addAppender(loki)
+        try {
+            mockMvc
+                .perform(get("/koto-tehtavapankki/lataa").param("key", "ei-olemassa.xml").session(virkailijaSession()))
+                .andExpect(status().isNotFound)
+            mockMvc
+                .perform(get("/koto-tehtavapankki/lataa").param("key", key).session(virkailijaSession()))
+                .andExpect(status().isFound)
+
+            val takaraja = System.currentTimeMillis() + 5_000
+            while (lataukset(loki).isEmpty() && System.currentTimeMillis() < takaraja) Thread.sleep(20)
+
+            val merkinta = lataukset(loki).single()
+            assertEquals(key, merkinta["tehtavapankki.s3_avain"])
+            assertNotNull(merkinta["principal.oid"])
+        } finally {
+            auditLogger.detachAppender(loki)
+            loki.stop()
+        }
+    }
+
+    private fun lataukset(loki: ListAppender<ILoggingEvent>): List<Map<String, Any?>> =
+        loki.list
+            .toList()
+            .filter { it.message == "Tehtavapankki tiedosto downloaded" }
+            .map { merkinta -> merkinta.keyValuePairs.associate { it.key to it.value } }
 
     @Test
     fun `downloadRedirect palauttaa 404 kun avainta ei loydy`() {

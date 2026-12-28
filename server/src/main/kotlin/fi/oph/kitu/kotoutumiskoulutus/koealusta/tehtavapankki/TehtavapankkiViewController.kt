@@ -1,5 +1,6 @@
 package fi.oph.kitu.kotoutumiskoulutus.koealusta.tehtavapankki
 
+import fi.oph.kitu.auditlogs.AuditLogger
 import fi.oph.kitu.tehtavapankki.TehtavapankkiRepository
 import fi.oph.kitu.webmvc.ResourceNotFoundException
 import io.opentelemetry.api.trace.Span
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam
 class TehtavapankkiViewController(
     private val tehtavapankkiService: TehtavapankkiService,
     private val tehtavapankkiRepository: TehtavapankkiRepository,
+    private val auditLogger: AuditLogger,
 ) {
     @GetMapping("")
     fun listView(): ResponseEntity<String> {
@@ -73,6 +75,9 @@ class TehtavapankkiViewController(
         @RequestParam key: String,
     ): ResponseEntity<Void> {
         val url = tehtavapankkiService.getTemporaryDownloadUrl(key) ?: throw TehtavapankkiNotFoundError()
+        auditLogger.logAllInternalOnly("Tehtavapankki tiedosto downloaded", listOf(key)) {
+            arrayOf("tehtavapankki.s3_avain" to it)
+        }
         return ResponseEntity.status(HttpStatus.FOUND).location(url.toURI()).build()
     }
 }
