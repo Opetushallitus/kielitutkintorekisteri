@@ -1,6 +1,6 @@
 # YKI-arvioijarekisteri
 
-_Päivitetty viimeksi 16.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 28.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                          |
 | ----------------------------------------------- |
@@ -294,8 +294,9 @@ Etusivun kortissa "Yleinen kielitutkinto: arvioijat" on arvioijien määrä sek�
 | Hakemussivut                              | arvioijarekisterin oikeus; haku ja tarkistus vaativat muokkauksen feature flagin |
 | `POST /yki/api/arvioija`                  | OAuth2-oikeus `YKI_TALLENNUS`                                                    |
 
-Arvioijarekisterin oikeus (`Authority.YKI_ARVIOIJAREKISTERI`) osoittaa toistaiseksi samaan
-käyttöoikeuteen kuin `YKI_TALLENNUS`, koska oma käyttöoikeus on vasta tilattu.
+Arvioijarekisterin oikeus on Otuvan käyttöoikeus `YKI_ARVIOIJAREKISTERI_KIRJOITUS`
+(`Authority.YKI_ARVIOIJAREKISTERI`). Se on erillinen Solkin `YKI_TALLENNUS`-oikeudesta, joten
+Solkin palvelukäyttäjä ei pääse muokkaamaan rekisteriä käyttöliittymän kautta.
 
 Solki-lähetys käyttää samoja tunnuksia kuin YKI-suoritusten rajapinta (`yki-api-user`,
 `yki-api-password`), ja koulutettavien lähetys käyttää oletuksena niitä myös. Hakemuspalveluun kirjaudutaan palvelukäyttäjällä (`palvelukayttaja-password`),
