@@ -68,8 +68,12 @@ class LueOiditTest(unittest.TestCase):
     def test_tyhjat_valilyonnit_bom_ja_toistot(self):
         self.assertEqual([A, B], poisto.lue_oidit([f"\ufeff{A}\r\n", "\n", f"  {B} \n", A]))
 
+    def test_testioppijan_oppijanumero_kelpaa(self):
+        testioppija = "1.2.246.562.98.11111111111"
+        self.assertEqual([A, testioppija], poisto.lue_oidit([A, testioppija]))
+
     def test_virheellinen_rivi_keskeyttaa(self):
-        for rivi in ("abc", "1.2.246.562.10.14893989377", f"{A},{B}"):
+        for rivi in ("abc", "1.2.246.562.10.14893989377", "1.2.246.562.240.11111111111", f"{A},{B}"):
             with self.assertRaises(SystemExit) as virhe:
                 poisto.lue_oidit([A, rivi])
             self.assertIn("rivi 2", str(virhe.exception))

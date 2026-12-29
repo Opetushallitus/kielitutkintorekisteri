@@ -76,6 +76,7 @@ class SearchTermsTest {
     @Test
     fun `TermKind luokittelee termit oikein`() {
         assertEquals(TermKind.HenkiloOid, TermKind.from(oppijaOid))
+        assertEquals(TermKind.HenkiloOid, TermKind.from("1.2.246.562.98.12345678901"))
         assertEquals(TermKind.OrgOid, TermKind.from(orgOid))
         assertEquals(TermKind.Number, TermKind.from("123"))
         assertEquals(TermKind.Text, TermKind.from("matti"))

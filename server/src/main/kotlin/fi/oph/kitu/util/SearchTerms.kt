@@ -3,6 +3,7 @@ package fi.oph.kitu.util
 import arrow.core.NonEmptySet
 import arrow.core.toNonEmptySetOrNull
 import fi.oph.kitu.oid.Oid.Companion.isOidOfClass
+import fi.oph.kitu.oid.Oid.Companion.isOppijanumero
 import fi.oph.kitu.oid.OidClass
 
 private val SEARCH_TERM_SEPARATOR = Regex("[\\s,;]+")
@@ -49,7 +50,7 @@ data class SearchTerms(
             companion object {
                 fun from(term: String): TermKind =
                     when {
-                        term.isOidOfClass(OidClass.OPPIJA) -> HenkiloOid
+                        term.isOppijanumero() -> HenkiloOid
                         term.isOidOfClass(OidClass.ORG) -> OrgOid
                         term.toIntOrNull() != null -> Number
                         else -> Text

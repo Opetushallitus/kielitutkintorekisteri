@@ -38,6 +38,8 @@ data class Oid private constructor(
         fun String.isOidOfClass(oidClass: OidClass): Boolean =
             trim().startsWith("${oidClass.node}.") && parse(this).isRight()
 
+        fun String.isOppijanumero(): Boolean = isOidOfClass(OidClass.OPPIJA) || isOidOfClass(OidClass.TESTIOPPIJA)
+
         fun parse(source: String?): Either<MalformedOidError, Oid> =
             try {
                 Oid(org.ietf.jgss.Oid(source?.trim())).right()
