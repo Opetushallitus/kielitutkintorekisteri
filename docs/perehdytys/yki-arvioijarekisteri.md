@@ -1,6 +1,6 @@
 # YKI-arvioijarekisteri
 
-_Päivitetty viimeksi 28.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 29.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                                          |
 | ----------------------------------------------- |
@@ -58,13 +58,13 @@ Kolme asiaa, jotka kannattaa panna merkille:
 
 ### Käyttöönoton vaihe
 
-Tilanne 14.12.2026:
+Tilanne 29.12.2026:
 
 | Ympäristö | Virkailija voi muokata | Automaattinen lähetys Solkiin | Hakemusten haku Hakemuspalvelusta | Koulutettavien lähetys Solkiin |
 | --------- | ---------------------- | ----------------------------- | --------------------------------- | ------------------------------ |
 | untuva    | kyllä                  | ei                            | ei                                | ei                             |
 | QA        | kyllä                  | kyllä                         | kyllä                             | kyllä                          |
-| tuotanto  | ei                     | ei                            | ei                                | ei                             |
+| tuotanto  | kyllä                  | kyllä                         | kyllä                             | kyllä                          |
 
 Kun muokkaus ei ole käytössä, arvioijat näkyvät listalla ja CSV-latauksessa, mutta lisäys- ja
 muokkaustoimintoja ei ole. Kun automaattinen lähetys ei ole käytössä, rajapinta ottaa Solkilta
@@ -144,8 +144,8 @@ Samassa ajossa Kielitutkintorekisteri voi lähettää Solkiin arvioijakoulutusta
 hakemus on Hakemuspalvelussa vielä käsittelyssä ja joiden kielitaitovaatimus täyttyy. Hakija
 lähetetään samalla sanomalla kuin arvioija, mutta tilassa `KOULUTETTAVA` ja ilman kauden päiviä.
 Koulutettavasta ei synny arvioijaa eikä tarkistettavaa hakemusta. Lähetyksen osoite on oma asetuksensa
-(`kitu.yki.arvioijarekisteri.koulutettavat.baseUrl`). Se on asetettu vain QA:ssa, jossa koulutettavat
-lähetetään samaan Solkin testiympäristöön kuin arvioijat.
+(`kitu.yki.arvioijarekisteri.koulutettavat.baseUrl`). Se on asetettu QA:ssa ja tuotannossa, joissa
+koulutettavat lähetetään samaan Solki-ympäristöön kuin arvioijat.
 
 | Tilanne                                                     | Mitä tapahtuu                                                                                                 |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
