@@ -710,7 +710,7 @@ object UiText {
                 val maksettu: LocalizedString get() = tr("yki.arvioijahakemus.maksu.maksettu")
                 val avoinna: LocalizedString get() = tr("yki.arvioijahakemus.maksu.avoinna")
                 val eraantynyt: LocalizedString get() = tr("yki.arvioijahakemus.maksu.eraantynyt")
-                val eiLaskua: LocalizedString get() = tr("yki.arvioijahakemus.maksu.eiLaskua")
+                val lasku: LocalizedString get() = tr("yki.arvioijahakemus.maksu.lasku")
                 val eiTiedossa: LocalizedString get() = tr("yki.arvioijahakemus.maksu.eiTiedossa")
                 val erapaiva: LocalizedString get() = tr("yki.arvioijahakemus.maksu.erapaiva")
                 val eiMaksettuVaroitus: LocalizedString get() = tr("yki.arvioijahakemus.maksu.eiMaksettuVaroitus")

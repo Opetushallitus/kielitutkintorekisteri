@@ -160,7 +160,7 @@ class ArvioijahakemusViewControllerTest(
         val lista = sivu("/yki/arvioijat/hakemukset")
         assertContains(lista, "Päätösmaksu")
         assertContains(lista, "Maksettu 3.10.2026")
-        assertContains(lista, "Ei laskua")
+        assertContains(lista, ">Lasku<")
 
         val varoitus = "Päätösmaksua ei ole kirjattu maksetuksi"
         assertFalse(sivu("/yki/arvioijat/hakemukset/maksettu/tarkista").contains(varoitus))

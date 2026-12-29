@@ -422,7 +422,7 @@
   "yki.arvioijahakemus.maksu.maksettu": "Maksettu",
   "yki.arvioijahakemus.maksu.avoinna": "Avoinna",
   "yki.arvioijahakemus.maksu.eraantynyt": "Erääntynyt",
-  "yki.arvioijahakemus.maksu.eiLaskua": "Ei laskua",
+  "yki.arvioijahakemus.maksu.lasku": "Lasku",
   "yki.arvioijahakemus.maksu.eiTiedossa": "Ei tiedossa",
   "yki.arvioijahakemus.maksu.erapaiva": "eräpäivä",
   "yki.arvioijahakemus.maksu.eiMaksettuVaroitus": "Päätösmaksua ei ole kirjattu maksetuksi hakemuspalvelussa. Varmista maksu ennen kuin vahvistat hakemuksen.",
