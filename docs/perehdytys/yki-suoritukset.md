@@ -1,6 +1,6 @@
 # YKI-suoritukset
 
-_Päivitetty viimeksi 8.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
+_Päivitetty viimeksi 29.12.2026. Sivu kuvaa Kielitutkintorekisterin tilaa tuona päivänä, eivätkä sen jälkeen tehdyt muutokset näy tässä._
 
 | Agenda                            |
 | --------------------------------- |
@@ -243,7 +243,7 @@ käynnistää käsin ([Eräajot](../db-scheduler)).
 
 | Oikeus          | Kenellä                | Mihin                                                              |
 | --------------- | ---------------------- | ------------------------------------------------------------------ |
-| `YKI_TALLENNUS` | Solkin palvelukäyttäjä | `POST` ja `DELETE /yki/api/suoritus`                               |
+| `YKI_TALLENNUS` | Solkin palvelukäyttäjä | `POST /yki/api/suoritus`                                           |
 | `READ`          | OPH-virkailija         | Kaikki sivut ja CSV-lataukset, myös tarkistusarvioinnin hyväksyntä |
 
 Oikeudet tulevat Opintopolun käyttöoikeuspalvelusta (Otuva): koneille OAuth2-tokenissa,
