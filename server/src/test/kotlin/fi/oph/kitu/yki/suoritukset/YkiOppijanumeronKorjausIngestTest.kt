@@ -34,6 +34,7 @@ import kotlin.test.assertEquals
 class YkiOppijanumeronKorjausIngestTest(
     @param:Autowired private val suoritusRepository: YkiSuoritusRepository,
     @param:Autowired private val korjausRepository: YkiOppijanumeronKorjausRepository,
+    @param:Autowired private val poistettuRepository: YkiPoistettuOppijanumeroRepository,
     @param:Autowired private val ykiApiController: YkiApiController,
     @param:Autowired private val jdbcTemplate: JdbcTemplate,
 ) {
@@ -79,6 +80,34 @@ class YkiOppijanumeronKorjausIngestTest(
         assertEquals(kolmas, viimeisin.suorittajanOID)
         assertEquals("Aalto", viimeisin.sukunimi)
         assertEquals("EST", viimeisin.kansalaisuus)
+    }
+
+    @Test
+    fun `poistetulla oppijanumerolla saapuva push jaa ilman oppijanumeroa eika tee uutta versiota`() {
+        ykiApiController.postHenkilosuoritus(push(solkinOid))
+        poistaOppijanumero()
+
+        ykiApiController.postHenkilosuoritus(push(solkinOid))
+
+        assertEquals(1, versiomaara())
+        assertEquals(null, viimeisin().suorittajanOID)
+        assertEquals(emptyList(), suoritusRepository.findKoskeenLahettamattomatSuoritukset().toList())
+    }
+
+    @Test
+    fun `poiston jalkeen muulla oppijanumerolla saapuva push tallennetaan`() {
+        ykiApiController.postHenkilosuoritus(push(solkinOid))
+        poistaOppijanumero()
+
+        ykiApiController.postHenkilosuoritus(push(korjattuOid))
+
+        assertEquals(2, versiomaara())
+        assertEquals(korjattuOid, viimeisin().suorittajanOID)
+    }
+
+    private fun poistaOppijanumero() {
+        suoritusRepository.poistaOppijanumero(solkiId, solkinOid)
+        poistettuRepository.tallennaPoistettu(solkiId, solkinOid, Instant.now())
     }
 
     private fun korjaa() {

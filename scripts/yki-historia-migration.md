@@ -121,6 +121,27 @@ V133 lisää V132:een kolme rajapinnan sääntöä, joita aiemmassa aineistossa 
 todistuskieli on pakollinen 1.4.2026 alkaen, tarkistusarvioinnin käsittelypäivä ei saa olla ennen
 saapumispäivää, ja muuttuneiden osakokeiden on oltava tarkistettujen osajoukko.
 
+### Epäluotettavien oppijanumeroiden poisto (tammikuu 2027)
+
+Osalla suorituksista on toisen henkilön oppijanumero, eikä oikeaa voida päätellä. Listatut oppijanumerot
+poistetaan siksi **jokaiselta** YKI-suoritukselta, ja niillä KOSKI-järjestelmään lähetetyt
+opiskeluoikeudet mitätöidään. Suoritukset jäävät rekisteriin ilman oppijanumeroa.
+
+`scripts/yki_oppijanumeroiden_poisto.py` lukee listan (yksi oppijanumero riviä kohden) ja lisää sen kitun
+jonotauluun RDS Data API:lla, joten OAuth2-tunnuksia ei tarvita. Poiston tekee kitun eräajo "Poista listatut
+oppijanumerot YKI-suorituksilta", joka käynnistetään db-scheduler-käyttöliittymästä. Komennot ovat skriptin
+alussa. Järjestys:
+
+1. Ota Aurora-snapshot. Se ei palauta KOSKI-järjestelmän mitätöintejä.
+2. Aja kuivaharjoitus ja käy CSV läpi. Tuoreet tutkintopäivät ovat todennäköisimmin oppijanumeron oikean
+   omistajan suorituksia, ja nekin tyhjennetään.
+3. Lisää viisi oppijanumeroa jonoon (`--limit 5`), käynnistä eräajo ja tarkista `--tila` sekä KOSKI-järjestelmä.
+4. Lisää loput, käynnistä eräajo uudelleen ja tarkista `--tila`: yhtään listattua oppijanumeroa ei saa jäädä.
+   Jos KOSKI-siirto on tallentanut suorituksen samaan aikaan, lisää oppijanumero jonoon uudelleen.
+
+Solkin uusi lähetys poistetulla oppijanumerolla tallentuu ilman oppijanumeroa, muu oppijanumero hyväksytään.
+Virkailija voi vaihtaa suoritukselle oikean oppijanumeron tietosivulla.
+
 ## Safety boundary (read first)
 
 The CSV is **sensitive personal data**. Keep it inside AWS end to end:

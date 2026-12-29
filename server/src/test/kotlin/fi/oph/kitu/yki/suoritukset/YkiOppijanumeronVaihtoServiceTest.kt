@@ -52,6 +52,7 @@ import kotlin.test.assertTrue
 class YkiOppijanumeronVaihtoServiceTest(
     @param:Autowired private val suoritusRepository: YkiSuoritusRepository,
     @param:Autowired private val korjausRepository: YkiOppijanumeronKorjausRepository,
+    @param:Autowired private val poistettuRepository: YkiPoistettuOppijanumeroRepository,
     @param:Autowired private val oppijanumeroService: OppijanumeroService,
     @param:Autowired private val koodistoService: KoodistoService,
     @param:Autowired private val koskiYkiRequestMapper: KoskiYkiRequestMapper,
@@ -82,6 +83,7 @@ class YkiOppijanumeronVaihtoServiceTest(
         YkiOppijanumeronVaihtoService(
             suoritusRepository,
             korjausRepository,
+            poistettuRepository,
             oppijanumeroService,
             koodisto,
             KoskiClient(restClientBuilder.build()),
@@ -275,6 +277,29 @@ class YkiOppijanumeronVaihtoServiceTest(
     }
 
     @Test
+    fun `poistetun oppijanumeron tilalle vaihdettu kestaa Solkin lahetyksen poistetulla oppijanumerolla`() {
+        val suoritus = tallenna(vaara, null, LocalDate.of(2025, 5, 1))
+        val tyhjennetty = poistaOppijanumero(suoritus, vaara)
+
+        service.vaihda(tyhjennetty, oikea.toString(), oikea.toString()).getOrThrow()
+
+        val korjaus = assertNotNull(korjausRepository.find(suoritus.solkiId))
+        assertEquals(vaara, korjaus.alkuperainenOid)
+        val saapuva = poistettuRepository.ilmanPoistettuaOppijanumeroa(korjaus.sovella(suoritus))
+        assertEquals(oikea, saapuva.suorittajanOID)
+    }
+
+    @Test
+    fun `poistetun oppijanumeron voi vahvistaa oikeaksi`() {
+        val suoritus = tallenna(oikea, null, LocalDate.of(2025, 5, 1))
+        val tyhjennetty = poistaOppijanumero(suoritus, oikea)
+
+        service.vaihda(tyhjennetty, oikea.toString(), oikea.toString()).getOrThrow()
+
+        assertEquals(oikea, poistettuRepository.ilmanPoistettuaOppijanumeroa(suoritus).suorittajanOID)
+    }
+
+    @Test
     fun `korjaus sovelletaan vain alkuperaisella oppijanumerolla saapuvaan suoritukseen`() {
         val suoritus = tallenna(vaara, null, LocalDate.of(2025, 5, 1))
         service.vaihda(suoritus, oikea.toString(), oikea.toString()).getOrThrow()
@@ -290,6 +315,15 @@ class YkiOppijanumeronVaihtoServiceTest(
         assertEquals("FIN", korjattu.kansalaisuus)
         assertEquals(kolmas, ohitettu.suorittajanOID)
         assertEquals(suoritus.sukunimi, ohitettu.sukunimi)
+    }
+
+    private fun poistaOppijanumero(
+        suoritus: YkiSuoritusEntity,
+        oppijanumero: Oid,
+    ): YkiSuoritusEntity {
+        suoritusRepository.poistaOppijanumero(suoritus.solkiId, oppijanumero)
+        poistettuRepository.tallennaPoistettu(suoritus.solkiId, oppijanumero, nyt)
+        return versiot(suoritus.solkiId).last()
     }
 
     private fun tallenna(
