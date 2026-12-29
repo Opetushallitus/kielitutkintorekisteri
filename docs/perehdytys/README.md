@@ -27,10 +27,13 @@ Suositeltu lukujärjestys:
 7. [Operations: hälytykset, päivitykset ja jatkuva ylläpito](./operations.md) — käsikirja:
    mikä hoituu itsestään ja vaiheet hälytykseen, jumittuneeseen Renovate-PR:ään,
    tietokantakyselyyn, konfiguraation muutokseen ja pääsylokin tarkistukseen
+8. [YKI-historiaviennit ja skriptien ajo CloudShellissä](./yki-historia-ja-cloudshell.md) — Solkin
+   CSV-viennin tutkiminen, vertailu rekisteriin ja puuttuvien suoritusten siirto sekä ohjeet
+   oman skriptin ajamiseen tuotannossa
 
 ## Tutoriaalin rakenne
 
-Kaikki tutoriaalit noudattavat samaa runkoa, joka etenee toimialasta tekniikkaan ja tekniikasta
+Tutoriaalit noudattavat samaa runkoa, joka etenee toimialasta tekniikkaan ja tekniikasta
 ylläpitoon:
 
 1. **Mikä tämä on ja kuka tekee mitä** — toimiala ja osapuolet
@@ -42,7 +45,8 @@ ylläpitoon:
 7. **Kokeile itse** — paikallinen ajo ja demo
 8. **Lisälukemista** — muu dokumentaatio ja testit, joista näkee toiminnan esimerkkeinä
 
-Operations-sivu on poikkeus: se on käsikirja, jonka osiot ovat ylläpidon tavallisia tehtäviä.
+Kaksi sivua on poikkeuksia: Operations on käsikirja, jonka osiot ovat ylläpidon tavallisia
+tehtäviä, ja YKI-historiaviennit etenee työvaiheiden järjestyksessä.
 
 Sessiossa käydään läpi osiot 1–7. Koodin yksityiskohtiin, kuten luokasta luokkaan eteneviin
 polkuihin, ei sessiossa ehditä, joten ne jäävät koodin ja testien luettaviksi.
