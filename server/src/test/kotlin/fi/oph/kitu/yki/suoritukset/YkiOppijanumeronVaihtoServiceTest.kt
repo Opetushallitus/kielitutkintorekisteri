@@ -231,6 +231,9 @@ class YkiOppijanumeronVaihtoServiceTest(
         assertIs<Either.Left<OppijanumeronVaihtoVirhe.OnrEiLoydy>>(
             service.esikatsele(suoritus, "1.2.246.562.24.99999999990"),
         )
+        assertIs<Either.Left<OppijanumeronVaihtoVirhe.OnrEiLoydy>>(
+            service.esikatsele(suoritus, "1.2.246.562.98.99999999990"),
+        )
         assertIs<Either.Left<OppijanumeronVaihtoVirhe.EiYksiloity>>(
             service.esikatsele(suoritus, "1.2.246.562.24.10691606777"),
         )

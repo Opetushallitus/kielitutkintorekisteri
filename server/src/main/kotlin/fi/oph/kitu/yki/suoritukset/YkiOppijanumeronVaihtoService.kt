@@ -14,6 +14,7 @@ import fi.oph.kitu.koski.KoskiClient
 import fi.oph.kitu.koski.KoskiYkiMappingError
 import fi.oph.kitu.koski.KoskiYkiRequestMapper
 import fi.oph.kitu.oid.Oid
+import fi.oph.kitu.oid.Oid.Companion.isOppijanumero
 import fi.oph.kitu.oppijanumero.OppijanumeroException
 import fi.oph.kitu.oppijanumero.OppijanumeroService
 import fi.oph.kitu.oppijanumero.OppijanumerorekisteriHenkilo
@@ -116,7 +117,7 @@ class YkiOppijanumeronVaihtoService(
                 Oid
                     .parse(syotetty.trim())
                     .getOrNull()
-                    ?.takeIf { it.toString().startsWith(HENKILO_OID_ETULIITE) }
+                    ?.takeIf { it.toString().isOppijanumero() }
             ensureNotNull(syotettyOid) { OppijanumeronVaihtoVirhe.VirheellinenOppijanumero }
             ensure(syotettyOid != suoritus.suorittajanOID) { OppijanumeronVaihtoVirhe.SamaOppijanumero }
 
@@ -284,7 +285,6 @@ class YkiOppijanumeronVaihtoService(
         }
 
     companion object {
-        private const val HENKILO_OID_ETULIITE = "1.2.246.562.24."
         private const val TUNTEMATON_KANSALAISUUS = "XXX"
     }
 }

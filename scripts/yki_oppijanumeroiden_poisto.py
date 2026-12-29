@@ -37,7 +37,7 @@ import os
 import re
 import sys
 
-OID = re.compile(r"1\.2\.246\.562\.24\.\d+")
+OID = re.compile(r"1\.2\.246\.562\.(?:24|98)\.\d+")
 TUOTANTOTILI = "515966535475"
 ERAKOKO = 200
 

@@ -2,6 +2,7 @@ package fi.oph.kitu.oid
 
 import fi.oph.kitu.oid.Oid
 import fi.oph.kitu.oid.Oid.Companion.isOidOfClass
+import fi.oph.kitu.oid.Oid.Companion.isOppijanumero
 import fi.oph.kitu.oid.OidClass
 import fi.oph.kitu.util.defaultObjectMapper
 import fi.oph.kitu.util.result.getOrThrow
@@ -74,6 +75,15 @@ class OidTest {
         val userOidString = "1.2.246.562.240.12345678901"
         assertTrue(userOidString.isOidOfClass(OidClass.USER))
         assertFalse(userOidString.isOidOfClass(OidClass.OPPIJA))
+    }
+
+    @Test
+    fun `oppijanumeroksi kelpaa oppijan ja testioppijan OID`() {
+        assertTrue(oppijaOidString.isOppijanumero())
+        assertTrue("1.2.246.562.98.12345678901".isOppijanumero())
+        assertFalse("1.2.246.562.240.12345678901".isOppijanumero())
+        assertFalse(orgOidString.isOppijanumero())
+        assertFalse("1.2.246.562.98.not-a-number".isOppijanumero())
     }
 
     @Test
