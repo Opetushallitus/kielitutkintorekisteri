@@ -30,8 +30,6 @@ import io.opentelemetry.instrumentation.annotations.WithSpan
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
@@ -209,14 +207,12 @@ class YkiService(
                     suoritus.eiSuoritettuna(timeService.now()),
                     updateOnConflict = false,
                 )
-            val jwtSubject = (SecurityContextHolder.getContext().authentication?.principal as? Jwt)?.subject
             auditLogger.logAllInternalOnly("Yki suoritus deleted", listOf(suoritus)) {
                 arrayOf(
                     "suoritus.id" to uusiVersio,
                     "suoritus.solki_id" to it.solkiId,
                     "suoritus.lahdejarjestelmantunnus" to it.lahdejarjestelmanTunnus,
                     "suoritus.suorittajan_oid" to it.suorittajanOID,
-                    "auth.principal_oid" to jwtSubject,
                 )
             }
         }

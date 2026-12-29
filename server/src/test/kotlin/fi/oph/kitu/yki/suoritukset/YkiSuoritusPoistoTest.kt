@@ -1,7 +1,10 @@
 package fi.oph.kitu.yki.suoritukset
 
 import arrow.core.Either
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import fi.oph.kitu.DBContainerConfiguration
+import fi.oph.kitu.auditlogs.AUDIT_LOGGER_NAME
 import fi.oph.kitu.dev.mockdata.generateRandomYkiSuoritusEntity
 import fi.oph.kitu.koski.KoskiYkiMappingError
 import fi.oph.kitu.koski.KoskiYkiRequestMapper
@@ -14,6 +17,7 @@ import fi.oph.kitu.yki.YkiService
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -26,6 +30,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import ch.qos.logback.classic.Logger as LogbackLogger
 
 @SpringBootTest
 @Import(DBContainerConfiguration::class)
@@ -257,6 +262,39 @@ class YkiSuoritusPoistoTest(
             listOf(Arviointitila.EI_SUORITUSTA),
             suoritusRepository.findSuorituksetWithUnsentArvioinninTila().map { it.arviointitila },
         )
+    }
+
+    @Test
+    fun `poisto kirjataan auditlokiin`() {
+        suoritusRepository.save(ilmoittautuminen(), false)
+        val auditLogger = LoggerFactory.getLogger(AUDIT_LOGGER_NAME) as LogbackLogger
+        val auditLoki = ListAppender<ILoggingEvent>().apply { start() }
+        auditLogger.addAppender(auditLoki)
+
+        try {
+            ykiService.poistaSuoritus(tunniste).getOrThrow()
+
+            val audit = odotaPoistonAuditointi(auditLoki)
+            assertEquals(viimeisin().id, audit["suoritus.id"])
+            assertEquals(solkiId, audit["suoritus.solki_id"])
+            assertEquals(tunniste, audit["suoritus.lahdejarjestelmantunnus"])
+            assertEquals(viimeisin().suorittajanOID, audit["suoritus.suorittajan_oid"])
+        } finally {
+            auditLogger.detachAppender(auditLoki)
+            auditLoki.stop()
+        }
+    }
+
+    private fun odotaPoistonAuditointi(auditLoki: ListAppender<ILoggingEvent>): Map<String, Any?> {
+        val loppu = System.currentTimeMillis() + 5_000
+        while (System.currentTimeMillis() < loppu) {
+            val tapahtuma =
+                synchronized(auditLoki) { auditLoki.list.toList() }
+                    .firstOrNull { it.message == "Yki suoritus deleted" }
+            if (tapahtuma != null) return tapahtuma.keyValuePairs.associate { it.key to it.value }
+            Thread.sleep(20)
+        }
+        error("Poistoa ei kirjattu auditlokiin")
     }
 
     @Test
