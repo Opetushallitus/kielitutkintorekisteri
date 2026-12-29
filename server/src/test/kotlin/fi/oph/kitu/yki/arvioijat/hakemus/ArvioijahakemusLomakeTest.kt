@@ -257,7 +257,7 @@ class ArvioijahakemusLomakeTest {
                     }
                 }
 
-        assertEquals(listOf("e2e | local-opintopolku", "qa"), profiilit)
+        assertEquals(listOf("e2e | local-opintopolku", "qa | prod"), profiilit)
     }
 
     @Test

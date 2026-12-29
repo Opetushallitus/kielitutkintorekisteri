@@ -5,6 +5,7 @@
 # vaihtoehtojen arvoja. Yksi vaihtoehto voi antaa useita tasoja, mutta nykyisellä lomakkeella
 # jokainen taso on oma vaihtoehtonsa. e2e:n ja local-opintopolkun kartoitus noudattaa QA:n
 # lomakkeen rakennetta, jotta mock-fixtuuri (opintopolku-mocks/ataru) vastaa oikeaa lomaketta.
+# Tuotannon lomakkeen oletetaan käyttävän samoja tunnisteita kuin QA:n lomake.
 # Ympäristö, jolla ei ole kartoitusta, kaatuu tuonnin alussa (ArvioijahakemusLomake.puutteet).
 
 ---
@@ -51,7 +52,7 @@ kitu.ataru.arvioijahakemus:
       tasot: { "0": [PT], "1": [KT], "2": [YT] }
 
 ---
-spring.config.activate.on-profile: qa
+spring.config.activate.on-profile: qa | prod
 kitu.ataru.arvioijahakemus:
   lomakkeenAvain: fa9c8e45-49b4-4c1b-8b42-43958fff2899
   kielikysymys: a886d639-ef13-4442-9b0f-f0818c849450

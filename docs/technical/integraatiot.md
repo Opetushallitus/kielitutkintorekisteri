@@ -488,7 +488,8 @@ QA:n lomakkeeseen ASTU-maksu kytkettiin 8.12.2026 (tilausnumeron etuliite `YKIAR
   hakemusnäkymät ovat 404). Osoite on asetettu QA:ssa
   (`https://virkailija.testiopintopolku.fi/lomake-editori`) ja tuotannossa
   (`https://virkailija.opintopolku.fi/lomake-editori`); untuvassa integraatio on pois päältä, eikä
-  sillä ole lomakkeen kartoitusta.
+  sillä ole lomakkeen kartoitusta. Tuotanto käyttää QA:n kartoitusta, koska tuotannon lomakkeella
+  oletetaan olevan samat tunnisteet.
 
 ### Vaaditut käyttöoikeudet
 
