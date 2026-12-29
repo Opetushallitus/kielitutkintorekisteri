@@ -489,6 +489,57 @@ class YkiSuoritusRepository(
             ?.let { findById(it) }
 
     @WithSpan
+    fun findKoskeenSiirretytVersiot(
+        solkiId: Int,
+        oppijanumero: Oid,
+    ): List<YkiSuoritusEntity> =
+        jdbcNamedParameterTemplate
+            .query(
+                """
+                SELECT DISTINCT ON (koski_opiskeluoikeus) id
+                FROM yki_suoritus
+                WHERE solki_id = :solki_id
+                  AND suorittajan_oid = :oppijanumero
+                  AND koski_opiskeluoikeus IS NOT NULL
+                ORDER BY koski_opiskeluoikeus, last_modified DESC, id DESC
+                """.trimIndent(),
+                mapOf("solki_id" to solkiId, "oppijanumero" to oppijanumero.toString()),
+            ) { rs, _ -> rs.getInt("id") }
+            .mapNotNull { findById(it) }
+
+    @WithSpan
+    fun findSolkiIdtOppijanumerolla(oppijanumero: Oid): List<Int> =
+        jdbcNamedParameterTemplate.query(
+            "SELECT DISTINCT solki_id FROM yki_suoritus WHERE suorittajan_oid = :oppijanumero ORDER BY solki_id",
+            mapOf("oppijanumero" to oppijanumero.toString()),
+        ) { rs, _ -> rs.getInt("solki_id") }
+
+    @WithSpan
+    fun poistaOppijanumero(
+        solkiId: Int,
+        oppijanumero: Oid,
+    ): Int =
+        jdbcNamedParameterTemplate.update(
+            """
+            UPDATE yki_suoritus
+            SET suorittajan_oid = NULL
+            WHERE solki_id = :solki_id AND suorittajan_oid = :oppijanumero
+            """.trimIndent(),
+            mapOf("solki_id" to solkiId, "oppijanumero" to oppijanumero.toString()),
+        )
+
+    @WithSpan
+    fun findOpiskeluoikeudetIlmanOppijanumeroa(solkiId: Int): List<String> =
+        jdbcNamedParameterTemplate.query(
+            """
+            SELECT DISTINCT koski_opiskeluoikeus
+            FROM yki_suoritus
+            WHERE solki_id = :solki_id AND suorittajan_oid IS NULL AND koski_opiskeluoikeus IS NOT NULL
+            """.trimIndent(),
+            mapOf("solki_id" to solkiId),
+        ) { rs, _ -> rs.getString("koski_opiskeluoikeus") }
+
+    @WithSpan
     fun merkitseOpiskeluoikeusMitatoiduksi(
         solkiId: Int,
         opiskeluoikeus: Oid,

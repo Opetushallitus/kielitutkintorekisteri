@@ -41,6 +41,15 @@ päivää. Merkintä kirjoittaa uuden version, jonka arviointitila on `EI_SUORIT
 Epäonnistunut suoritus ei pysäytä muita, mutta ajo merkitään lopuksi epäonnistuneeksi. Se yritetään uudelleen
 seuraavalla ajolla.
 
+### Poista listatut oppijanumerot YKI-suorituksilta
+
+Käynnistetään vain käsin (Run now). Käsittelee oppijanumerot, jotka on lisätty jonoon skriptillä
+`scripts/yki_oppijanumeroiden_poisto.py`: mitätöi niillä KOSKI-järjestelmään lähetetyt opiskeluoikeudet ja poistaa
+oppijanumeron jokaiselta yleisen kielitutkinnon suoritukselta. Tyhjällä jonolla ajo ei tee mitään.
+
+Epäonnistunut suoritus ei pysäytä muita, mutta ajo merkitään lopuksi epäonnistuneeksi. Se yritetään uudelleen
+seuraavalla ajolla.
+
 ## Valtionhallinnon kielitutkinnot
 
 ### Lähetä VKT-suoritukset KOSKI-palveluun

@@ -105,6 +105,8 @@ object Tietovirrat {
                     "Jos virkailija vaihtaa suorituksen oppijanumeron, aiemmin lähetetty opiskeluoikeus mitätöidään " +
                         "lähettämällä se uudelleen tilalla mitätöity, joka alkaa vaihtopäivänä. Suoritus lähetetään " +
                         "sen jälkeen uudella oppijanumerolla uutena opiskeluoikeutena.",
+                    "Jos suorituksen oppijanumero poistetaan epäluotettavana, aiemmin lähetetty opiskeluoikeus " +
+                        "mitätöidään samalla tavalla. Suoritusta ei sen jälkeen lähetetä ilman uutta oppijanumeroa.",
                 ),
         )
 

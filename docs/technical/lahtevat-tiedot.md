@@ -31,6 +31,7 @@ Sivu kertoo, mitä tietoja Kielitutkintorekisteri lähettää muihin järjestelm
 - **Huomio:** Suoritusta ei lähetetä, jos sitä ei ole arvioitu, sillä ei ole oppijanumeroa tai jonkin osakokeen arvosana on vilppi.
 - **Huomio:** Keskeytettyjä ja suorittamatta jääneitä osakokeita ei lähetetä.
 - **Huomio:** Jos virkailija vaihtaa suorituksen oppijanumeron, aiemmin lähetetty opiskeluoikeus mitätöidään lähettämällä se uudelleen tilalla mitätöity, joka alkaa vaihtopäivänä. Suoritus lähetetään sen jälkeen uudella oppijanumerolla uutena opiskeluoikeutena.
+- **Huomio:** Jos suorituksen oppijanumero poistetaan epäluotettavana, aiemmin lähetetty opiskeluoikeus mitätöidään samalla tavalla. Suoritusta ei sen jälkeen lähetetä ilman uutta oppijanumeroa.
 
 | Tieto | Pakollinen | Muoto ja sallitut arvot | Tekninen nimi |
 | --- | --- | --- | --- |

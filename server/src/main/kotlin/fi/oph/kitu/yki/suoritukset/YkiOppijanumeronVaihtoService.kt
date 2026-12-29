@@ -94,6 +94,7 @@ sealed interface OppijanumeronVaihtoVirhe {
 class YkiOppijanumeronVaihtoService(
     private val suoritusRepository: YkiSuoritusRepository,
     private val korjausRepository: YkiOppijanumeronKorjausRepository,
+    private val poistettuRepository: YkiPoistettuOppijanumeroRepository,
     private val oppijanumeroService: OppijanumeroService,
     private val koodistoService: KoodistoService,
     private val koskiClient: KoskiClient,
@@ -196,11 +197,13 @@ class YkiOppijanumeronVaihtoService(
         val nyt = timeService.now()
         val korjaaja = CurrentUser.oid() ?: error("Oppijanumeron vaihto vaatii kirjautuneen virkailijan")
         val aiempiKorjaus = korjausRepository.find(suoritus.solkiId)
+        val poistetut = poistettuRepository.findPoistetut(suoritus.solkiId)
+        val korjattavatOidit = suoritus.suorittajanOID?.let(::listOf) ?: poistetut
         val alkuperainenOid =
-            if (aiempiKorjaus != null && aiempiKorjaus.korjattuOid == suoritus.suorittajanOID) {
+            if (aiempiKorjaus != null && aiempiKorjaus.korjattuOid in korjattavatOidit) {
                 aiempiKorjaus.alkuperainenOid
             } else {
-                suoritus.suorittajanOID
+                korjattavatOidit.firstOrNull()
             }
         val uusiVersio =
             suoritus
@@ -241,6 +244,7 @@ class YkiOppijanumeronVaihtoService(
                     korjaajaOid = korjaaja,
                 ),
             )
+            poistettuRepository.peruPoisto(suoritus.solkiId, esikatselu.uusiOid)
             auditoi(suoritus, uusiId, esikatselu)
             uusiId
         }!!
@@ -292,7 +296,7 @@ private fun onrVirhe(virhe: OppijanumeroException): OppijanumeronVaihtoVirhe =
         else -> OppijanumeronVaihtoVirhe.OnrVirhe
     }
 
-private fun KoskiYkiMappingError.kuvaus(): String =
+internal fun KoskiYkiMappingError.kuvaus(): String =
     when (this) {
         is KoskiYkiMappingError.EstoSyyt -> syyt.joinToString("; ")
         is KoskiYkiMappingError.InvalidArvosana -> cause.message.orEmpty()
