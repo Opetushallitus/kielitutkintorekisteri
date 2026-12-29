@@ -19,7 +19,7 @@ enum class Maksuntila {
                 MAKSETTU -> UiText.Yki.Arvioijahakemus.Maksu.maksettu
                 AVOINNA -> UiText.Yki.Arvioijahakemus.Maksu.avoinna
                 ERAANTYNYT -> UiText.Yki.Arvioijahakemus.Maksu.eraantynyt
-                EI_LASKUA -> UiText.Yki.Arvioijahakemus.Maksu.eiLaskua
+                EI_LASKUA -> UiText.Yki.Arvioijahakemus.Maksu.lasku
                 EI_TIEDOSSA -> UiText.Yki.Arvioijahakemus.Maksu.eiTiedossa
             }
 }

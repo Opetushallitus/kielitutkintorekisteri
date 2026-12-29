@@ -388,8 +388,9 @@ sitä todisteena maksusta. Haku hakee tarkistettavalle hakemukselle laskujen til
 `GET /lomake-editori/api/maksut/list/{hakemus}` ja näyttää sen listalla ja tarkistuslomakkeella. Lomake varoittaa, jos
 maksua ei ole kirjattu, mutta ei estä vahvistusta. Reitti on Hakemuspalvelun virkailija-UI:n reitti, ei sovittu ulkoinen
 rajapinta. Sen vastauksessa on maksulinkin salaisuus ja maksajan nimet, joita kitu ei kartoita eikä tallenna.
-QA:n lomakkeeseen ASTU-maksu kytkettiin 8.12.2026 (tilausnumeron etuliite `YKIAR`); sitä ennen jokainen hakemus näytti
-"Ei laskua".
+QA:n lomakkeeseen ASTU-maksu kytkettiin 8.12.2026 (tilausnumeron etuliite `YKIAR`); sitä ennen yhdelläkään hakemuksella
+ei ollut laskua Hakemuspalvelussa. Tällainen hakemus (`EI_LASKUA`) laskutetaan käsin, ja sen maksun tilana näytetään
+"Lasku".
 
 - **Lomakkeen kartoitus on ympäristökohtainen asetus** `kitu.ataru.arvioijahakemus.*`
   (`ArvioijahakemusLomake`) tiedostossa `server/src/main/resources/arvioijahakemuslomake.yml`,
