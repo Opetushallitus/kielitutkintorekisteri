@@ -480,6 +480,7 @@ Dokumentaatio:
 - [Ulkoiset rajapintakuvaukset](https://virkailija.testiopintopolku.fi/kielitutkinnot/api-docs):
   Solkille julkaistu kuvaus rajapinnasta `POST /yki/api/suoritus`
 - `scripts/yki-historia-migration.md`: miten vuosien 2011–2026 historiadata tuotiin rekisteriin
+- [YKI-historiaviennit ja skriptien ajo CloudShellissä](./yki-historia-ja-cloudshell.md)
 - `CLAUDE.md`: tiivis muistio toteutuksen yksityiskohdista ja niiden syistä
 
 Testit, joista näkee toiminnan esimerkkeinä (`server/src/test/kotlin/fi/oph/kitu/`):
