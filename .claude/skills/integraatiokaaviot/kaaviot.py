@@ -282,6 +282,7 @@ LEGEND_BASE = [
 ]
 
 PAIVAYS = "11.11.2026"
+ARVIOIJIEN_PAIVAYS = "29.12.2026"
 SUB = f"Kielitutkintorekisterin (kitu) ja KIOS-ilmoittautumisjärjestelmän integraatiot · tilanne {PAIVAYS}"
 
 
@@ -455,7 +456,7 @@ def yki_arvioijat():
     s = Svg(
         860,
         "YKI – arvioijarekisteri: tietovirrat",
-        f"Kielitutkintorekisteri (kitu) on YKI-arvioijarekisterin master · tilanne {PAIVAYS}",
+        f"Kielitutkintorekisteri (kitu) on YKI-arvioijarekisterin master · tilanne {ARVIOIJIEN_PAIVAYS}",
     )
     s.legend([("kitu", "Kielitutkintorekisteri"), ("oph", "Muu OPH-palvelu"), ("ulkoinen", "Ulkoinen palvelu"), ("toimija", "Käyttäjä")])
     s.lane("toimijat", 20, 70, 230, 570, "Käyttäjät")
@@ -472,8 +473,7 @@ def yki_arvioijat():
         280,
         76,
         "Hakemuspalvelu",
-        ["arvioijahakemuslomake", "integraatio ei vielä käytössä"],
-        "ei-kaytossa",
+        ["arvioijahakemuslomake"],
     )
     s.box(
         "solki",
@@ -500,10 +500,9 @@ def yki_arvioijat():
     s.arrow(
         "kitu-hakee-atarusta",
         [(710, 170), (1100, 320)],
-        ["arvioijahakemukset → virkailijan tarkistettaviksi", "kitu hakee · CAS · öisin ja pyydettäessä · ei vielä käytössä"],
+        ["arvioijahakemukset → virkailijan tarkistettaviksi", "kitu hakee · CAS · öisin ja pyydettäessä"],
         905,
         232,
-        extra_cls="ei-kaytossa",
         kind="pull",
     )
     s.arrow(

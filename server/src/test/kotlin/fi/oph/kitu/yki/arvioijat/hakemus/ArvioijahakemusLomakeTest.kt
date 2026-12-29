@@ -18,6 +18,7 @@ import org.springframework.boot.context.properties.source.ConfigurationPropertyS
 import org.springframework.boot.env.YamlPropertySourceLoader
 import org.springframework.core.io.ByteArrayResource
 import org.springframework.core.io.ClassPathResource
+import org.springframework.core.io.support.PropertiesLoaderUtils
 import tools.jackson.databind.JsonNode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -256,7 +257,27 @@ class ArvioijahakemusLomakeTest {
                     }
                 }
 
-        assertEquals(listOf("e2e | local-opintopolku", "qa"), profiilit)
+        assertEquals(listOf("e2e | local-opintopolku", "qa | prod"), profiilit)
+    }
+
+    @Test
+    fun `jokaisella ymparistolla jossa ataru on kaytossa on lomakekartoitus`() {
+        val kartoitetut =
+            YamlPropertySourceLoader()
+                .load("arvioijahakemuslomake", ClassPathResource("arvioijahakemuslomake.yml"))
+                .mapNotNull { it.getProperty("spring.config.activate.on-profile")?.toString() }
+                .flatMap { it.split("|") }
+                .map { it.trim() }
+        val ataruKaytossa =
+            listOf("untuva", "qa", "prod").filter {
+                PropertiesLoaderUtils
+                    .loadProperties(ClassPathResource("application-$it.properties"))
+                    .getProperty("kitu.ataru.service.url")
+                    .orEmpty()
+                    .isNotBlank()
+            }
+
+        assertEquals(emptyList(), ataruKaytossa - kartoitetut.toSet(), "lomakekartoitus puuttuu")
     }
 
     @Test

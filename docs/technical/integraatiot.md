@@ -38,8 +38,9 @@ selvitettäviin asioihin:
 1. Kitu lähettää Solkiin koulutettavina hakijat, joiden hakemus on Hakemuspalvelussa käsittelyssä ja
    joiden kielitaitovaatimus on merkitty täyttyväksi (haetut kielet ja tasot), jotta Solki voi kutsua
    hakijat arvioijakoulutukseen (ks. [Koulutettavat](#koulutettavat)). Lähetys on toteutettu, ja se on
-   päällä vain QA:ssa. Sopimatta on, kouluttaako Solki arvioijat tuotannossa vai
-   erillisessä koulutusympäristössä; osoite on siksi oma asetuksensa.
+   päällä QA:ssa ja tuotannossa, molemmissa samaan Solki-ympäristöön kuin arvioijat. Sopimatta on,
+   kouluttaako Solki arvioijat tuotannossa vai erillisessä koulutusympäristössä; osoite on siksi oma
+   asetuksensa.
 2. Arvioijakoulutuksen harjoitusarvioinnit tehdään oikeista tutkintosuorituksista, ja
    harjoittelija näkee tutkinnon suorittajan nimen. Selvitettävänä ovat käyttöoikeudet
    koulutusympäristöön, harjoitusmateriaalit ja henkilötietojen käsittely.
@@ -261,8 +262,8 @@ ja hakemussivun painikkeesta):
 
 - Osoite ja tunnukset ovat omia asetuksiaan: `kitu.yki.arvioijarekisteri.koulutettavat.baseUrl`,
   `.username` ja `.password`. Tunnukset ovat oletuksena samat kuin arvioijien lähetyksessä. Tyhjä
-  osoite tarkoittaa, ettei koulutettavia lähetetä. QA:ssa osoite on sama Solkin testiympäristö kuin
-  arvioijien lähetyksessä (`${kitu.yki.baseUrl}`); untuvassa ja tuotannossa se on tyhjä. Lähetys
+  osoite tarkoittaa, ettei koulutettavia lähetetä. QA:ssa ja tuotannossa osoite on sama Solki-ympäristö
+  kuin arvioijien lähetyksessä (`${kitu.yki.baseUrl}`); untuvassa se on tyhjä. Lähetys
   ei riipu arvioijarekisterin integraation feature flagista.
 - Nimet ja syntymäpäivä tulevat oppijanumerorekisteristä, kielet ja tasot hakemukselta. Yhteystiedoissa
   hakemus voittaa oppijanumerorekisterin.
@@ -348,7 +349,7 @@ kytkimestä:
 
 ### Kytkin `kitu.yki.arvioijarekisteri.integraatio.enabled`
 
-Ohjaa molempia suuntia. Kytkin on päällä QA:ssa (14.12.2026 alkaen); untuvassa ja tuotannossa se on pois.
+Ohjaa molempia suuntia. Kytkin on päällä QA:ssa ja tuotannossa; untuvassa se on pois.
 
 - **Päällä:** lähetys on käytössä ja sisääntulo kavennetaan yhteystietoihin.
 - **Pois:** lähetettävät rivit jäävät jonoon ja lähtevät takautuvasti kytkimen avautuessa, ja
@@ -484,9 +485,11 @@ QA:n lomakkeeseen ASTU-maksu kytkettiin 8.12.2026 (tilausnumeron etuliite `YKIAR
   Vahvistus ei kysy Hakemuspalvelua uudelleen, joten hakemuksen tila kannattaa päivittää napista ennen
   tarkistusta.
 - `kitu.ataru.service.url` tyhjä = integraatio pois päältä (ei asiakasta, hakupalvelua eikä eräajoa;
-  hakemusnäkymät ovat 404). Osoite on asetettu vain QA:ssa
-  (`https://virkailija.testiopintopolku.fi/lomake-editori`); untuvassa ja tuotannossa integraatio on
-  pois päältä, eikä niillä ole lomakkeen kartoitusta.
+  hakemusnäkymät ovat 404). Osoite on asetettu QA:ssa
+  (`https://virkailija.testiopintopolku.fi/lomake-editori`) ja tuotannossa
+  (`https://virkailija.opintopolku.fi/lomake-editori`); untuvassa integraatio on pois päältä, eikä
+  sillä ole lomakkeen kartoitusta. Tuotanto käyttää QA:n kartoitusta, koska tuotannon lomakkeella
+  oletetaan olevan samat tunnisteet.
 
 ### Vaaditut käyttöoikeudet
 

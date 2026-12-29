@@ -147,7 +147,7 @@ truth for layout; every coordinate is set by hand in it (no auto-layout).
 - Ataru is labelled **Hakemuspalvelu** in every diagram; "ataru" is only the name in code.
 - Classes: `kitu`, `kios`, `oph` (other OPH service), `ulkoinen` (Solki, Koealusta, Paytrail,
   Suomi.fi), `infra` (S3), `toimija` (people). `ei-kaytossa` greys out integrations that exist in
-  code but are off in every real environment (currently Ataru: `kitu.ataru.service.url` empty).
+  code but are off in every real environment (currently none; Ataru is on in QA and prod).
 - Lanes: Käyttäjät | KIOS side (or Kielitestialusta) | kitu + KOSKI + Oma Opintopolku; shared OPH
   services (ONR, Koodisto, Organisaatiopalvelu, Otuva) are text boxes in a bottom strip, **without
   arrows** — say who uses them for what, prefixed `KIOS:` / `kitu:`.
@@ -197,5 +197,5 @@ column, number, title, lines, questions)`), `p.decision`, `p.end`, and `p.connec
   `modifiedAt` when an HTT grade is edited, so corrected grades likely never re-sync to kitu.
 - Kotoutumiskoulutus data goes nowhere outside kitu (no KOSKI, no KIOS).
 - YKI arvioija → Solki automatic sending (`kitu.yki.arvioijarekisteri.integraatio.enabled`) is on
-  only in QA (since 14.12.2026); in untuva and prod only the virkailija's manual send works. The
+  in QA and prod; in untuva only the virkailija's manual send works. The
   arrow is drawn as `heti`, because that is how it behaves when switched on.
